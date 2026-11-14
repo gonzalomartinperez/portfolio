@@ -2,14 +2,14 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { listenForExposures } from "./adapters/exposure";
-import { createAnalyticsTransport } from "./adapters/http";
-import { listenForInteractions } from "./adapters/interactions";
-import { listenForPublicClicks } from "./adapters/public-clicks";
-import { createExposureSession } from "./application/exposure-session";
-import { createMeasurementBudget } from "./application/measurement-budget";
-import { createPageVisits } from "./application/page-visits";
-import type { InteractionIntent } from "./domain/interactions";
+import { createExposureSession } from "../application/exposure-session";
+import { createMeasurementBudget } from "../application/measurement-budget";
+import { createPageVisits } from "../application/page-visits";
+import type { InteractionIntent } from "../domain/interactions";
+import { listenForExposures } from "./exposure";
+import { createAnalyticsTransport } from "./http";
+import { listenForInteractions } from "./interactions";
+import { listenForPublicClicks } from "./public-clicks";
 
 function createRuntime(endpoint: string) {
   const transport = createAnalyticsTransport(endpoint, {

@@ -15,7 +15,7 @@ const Assistant = dynamic(() => import("@/features/assistant/entry"), {
   loading: AssistantLoading,
 });
 
-export function AssistantHost() {
+export function AssistantSurface() {
   const routePathname = usePathname();
   // A localized missing route can hydrate from a differently routed server fallback.
   const [pathname, setPathname] = useState("");
