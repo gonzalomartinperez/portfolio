@@ -1,0 +1,15 @@
+{
+  "$comment": "Widget performance ratchet (PF-M2-W; widget plan sections 9 and 11). mode warn: tools/widget-gates.ts reports budget misses and exits 0. warnSince plus enforceAfterDays is the date after which PF-M2-11 expects mode enforce. Budgets are proposals; PF-M5-W measures the real panel chunk and may re-record them.",
+  "version": 1,
+  "mode": "warn",
+  "warnSince": "2026-11-14",
+  "enforceAfterDays": 14,
+  "budgets": {
+    "panelJsGzMaxBytes": 61440,
+    "panelCssGzMaxBytes": 8192,
+    "launcherGzMaxBytes": 2560,
+    "inpMaxMs": 200,
+    "loafMaxMs": 100
+  },
+  "warnAtRatio": 0.9
+}
