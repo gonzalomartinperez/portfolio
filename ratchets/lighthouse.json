@@ -1,0 +1,73 @@
+{
+  "$comment": "Lighthouse ratchet (PF-M2-7). mode warn: budget misses are warnings, a regression beyond `noise` against `baseline` fails. warnSince is read by PF-M2-11, which rejects a gate that stays in warn mode for over 14 days. The nightly Lighthouse job uploads summary.json; a follow-up PR re-records the baseline from that artifact with `--update --source ci-nightly` (warnSince changes only when mode changes). Provisional baseline measured 2026-11-14 on a 4 vCPU WSL host at load average 45-100: no3d lane is the median of 3 runs on / and /cv, default lane is 1 run on / and /cv; the other six routes have no baseline yet and are checked against budgets only. TBT and LCP are inflated by host load (audit.md measured the quiet-machine reference); treat as an upper bound until the baseline is re-recorded from the nightly artifact.",
+  "version": 1,
+  "mode": "warn",
+  "warnSince": "2026-11-14",
+  "source": "local-provisional",
+  "tool": "lighthouse 13.5.0",
+  "date": "2026-11-14",
+  "runs": {
+    "no3d": 3,
+    "default": 1
+  },
+  "budgets": {
+    "perfMin": 0.9,
+    "a11yMin": 1,
+    "bpMin": 0.95,
+    "seoMin": 0.95,
+    "lcpMaxMs": 2000,
+    "clsMax": 0.05,
+    "tbtMaxMs": 200
+  },
+  "noise": {
+    "perfDrop": 0.05,
+    "a11yDrop": 0.01,
+    "bpDrop": 0.05,
+    "seoDrop": 0.05,
+    "lcpRatio": 0.15,
+    "tbtRatio": 0.25,
+    "clsRise": 0.02
+  },
+  "baseline": {
+    "no3d": {
+      "/": {
+        "perf": 0.36,
+        "a11y": 1,
+        "bp": 0.96,
+        "seo": 1,
+        "lcp": 5512.8892,
+        "cls": 0,
+        "tbt": 82062
+      },
+      "/cv": {
+        "perf": 0.39,
+        "a11y": 1,
+        "bp": 0.96,
+        "seo": 1,
+        "lcp": 4871.575200000001,
+        "cls": 0,
+        "tbt": 20752
+      }
+    },
+    "default": {
+      "/": {
+        "perf": 0.32,
+        "a11y": 1,
+        "bp": 1,
+        "seo": 1,
+        "lcp": 27175.374900000003,
+        "cls": 0.003637684281098313,
+        "tbt": 83828
+      },
+      "/cv": {
+        "perf": 0.32,
+        "a11y": 1,
+        "bp": 1,
+        "seo": 1,
+        "lcp": 8965.7458,
+        "cls": 0,
+        "tbt": 46332
+      }
+    }
+  }
+}

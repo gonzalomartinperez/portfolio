@@ -10,7 +10,7 @@ type MutableFixture = Record<string, any>;
 
 const SHA = "a".repeat(40);
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle", "dast"];
+const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle", "dast", "lighthouse"];
 const CORE_NAMES: Record<string, string> = {
   workflows: "Workflow validation",
   secrets: "Secret scan",
@@ -28,6 +28,7 @@ const NIGHTLY_NAMES: Record<string, string> = {
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
+  lighthouse: "Nightly Lighthouse gate",
   checks: "Nightly required checks",
 };
 function gate(name: string, prerequisites: string[]) {
@@ -76,6 +77,7 @@ function fixture(profile = "core"): MutableFixture {
           links: "quality",
           bundle: "quality",
           dast: "quality",
+          lighthouse: "quality",
         };
   for (const [id, prerequisite] of Object.entries(dependencies)) jobs[id].needs = prerequisite;
   for (const id of profile === "core" ? ["hosting", "browser"] : ["browser", "visual"]) {
@@ -348,7 +350,7 @@ reject(
   /quality: must need exactly prepare/,
   "nightly",
 );
-for (const id of ["browser", "visual", "links", "bundle", "dast"]) {
+for (const id of ["browser", "visual", "links", "bundle", "dast", "lighthouse"]) {
   reject(
     `Nightly ${id} requires quality`,
     (w) => {
