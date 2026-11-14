@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { test } from "vitest";
+
+type BiomeReport = {
+  summary: { warnings: number; infos: number };
+};
+
+const ratchet = JSON.parse(
+  readFileSync(new URL("../../ratchets/static.json", import.meta.url), "utf8"),
+) as { biomeWarnings: number; biomeInfos: number };
+
+test("Biome warnings and infos stay within the static ratchet", () => {
+  const report = execFileSync("npx", ["biome", "check", ".", "--reporter=json"], {
+    cwd: new URL("../..", import.meta.url),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  const { summary } = JSON.parse(report) as BiomeReport;
+
+  assert.ok(
+    summary.warnings <= ratchet.biomeWarnings,
+    `Biome warnings ${summary.warnings} exceed ${ratchet.biomeWarnings}`,
+  );
+  assert.ok(
+    summary.infos <= ratchet.biomeInfos,
+    `Biome infos ${summary.infos} exceed ${ratchet.biomeInfos}`,
+  );
+});
