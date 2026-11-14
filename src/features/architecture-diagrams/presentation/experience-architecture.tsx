@@ -66,16 +66,23 @@ export function ExperienceArchitecture({
 }) {
   if (!isArchitectureDiagramEnabled(kind)) return null;
   const content = descriptions[kind][locale];
+  const endId = `${kind}-diagram-end`;
   return (
-    <figure className={`${styles.figure} ${styles[kind]}`} aria-label={content.title}>
-      <div className={styles.heading}>
-        <p className={styles.eyebrow}>{locale === "es" ? "Sistema" : "System"}</p>
-        <h4>{content.title}</h4>
-      </div>
-      <div className={styles.canvas}>
-        <ArchitectureCanvasLoader kind={kind} locale={locale} />
-      </div>
-      <figcaption className={styles.caption}>{content.summary}</figcaption>
-    </figure>
+    <>
+      <a className={styles.skip} href={`#${endId}`}>
+        {locale === "es" ? "Omitir el diagrama" : "Skip diagram"}
+      </a>
+      <figure className={`${styles.figure} ${styles[kind]}`} aria-label={content.title}>
+        <div className={styles.heading}>
+          <p className={styles.eyebrow}>{locale === "es" ? "Sistema" : "System"}</p>
+          <h3>{content.title}</h3>
+        </div>
+        <div className={styles.canvas}>
+          <ArchitectureCanvasLoader kind={kind} locale={locale} />
+        </div>
+        <figcaption className={styles.caption}>{content.summary}</figcaption>
+      </figure>
+      <div id={endId} data-diagram-end tabIndex={-1} className={styles.end} />
+    </>
   );
 }
