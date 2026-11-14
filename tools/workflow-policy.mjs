@@ -25,6 +25,9 @@ const NIGHTLY = [
   "dast",
   "lighthouse",
 ];
+// Not in the required aggregate until the first green nightly run (PF-M2-8); its spec step alone
+// may set continue-on-error.
+const NIGHTLY_ADVISORY = ["fluidity"];
 const CORE_NAMES = {
   policy: "Branch policy",
   quality: "Quality checks",
@@ -43,6 +46,7 @@ const NIGHTLY_NAMES = {
   quality: "Nightly quality checks",
   browser: `Nightly browser tests (\${{ matrix.shard }}/8)`,
   visual: "Nightly visual checks",
+  fluidity: "Nightly fluidity checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
@@ -251,7 +255,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
   const expectedIds =
     profile === "core"
       ? ["classify", "policy", "security", ...CORE, "ci-gate"]
-      : [...NIGHTLY, "checks"];
+      : [...NIGHTLY, ...NIGHTLY_ADVISORY, "checks"];
   if (!sameSet(Object.keys(workflow.jobs), expectedIds))
     errors.push(`${profile}: expected job IDs ${expectedIds.join(", ")}`);
   if (profile === "core" ? workflow.name !== "CI" : workflow.name !== "Nightly") {
@@ -363,7 +367,15 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
         errors.push(`${id}: step must be a mapping`);
         continue;
       }
-      if ("continue-on-error" in step) errors.push(`${id}: step continue-on-error is forbidden`);
+      if (
+        "continue-on-error" in step &&
+        !(
+          profile === "nightly" &&
+          NIGHTLY_ADVISORY.includes(id) &&
+          step["continue-on-error"] === true
+        )
+      )
+        errors.push(`${id}: step continue-on-error is forbidden`);
       if ("uses" in step) inspectAction(step.uses, id, errors);
     }
   }
@@ -397,12 +409,15 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
           mutation: ["prepare"],
           browser: ["quality"],
           visual: ["quality"],
+          fluidity: ["quality"],
           links: ["quality"],
           bundle: ["quality"],
           dast: ["quality"],
           lighthouse: ["quality"],
         };
-  for (const id of profile === "core" ? ["policy", "security", ...CORE] : prerequisites) {
+  for (const id of profile === "core"
+    ? ["policy", "security", ...CORE]
+    : [...prerequisites, ...NIGHTLY_ADVISORY]) {
     const required = [...(profile === "core" ? ["classify"] : []), ...(dependencies[id] ?? [])];
     if (
       profile === "core" &&

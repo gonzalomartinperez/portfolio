@@ -69,6 +69,7 @@ const fullMatrixProjects = [
 
 export default defineConfig({
   testDir: "./tests/browser",
+  testIgnore: "**/fluidity.spec.ts",
   outputDir: ".artifacts/playwright/results",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

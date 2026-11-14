@@ -47,6 +47,7 @@ const NIGHTLY_NAMES: Record<string, string> = {
   quality: "Nightly quality checks",
   browser: `Nightly browser tests (\${{ matrix.shard }}/8)`,
   visual: "Nightly visual checks",
+  fluidity: "Nightly fluidity checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
@@ -80,7 +81,7 @@ function hardenRunner() {
 function fixture(profile = "core"): MutableFixture {
   const prerequisites = profile === "core" ? CORE : NIGHTLY;
   const jobs: Record<string, MutableFixture> = Object.fromEntries(
-    prerequisites.map((id) => [
+    [...prerequisites, ...(profile === "core" ? [] : ["fluidity"])].map((id) => [
       id,
       {
         name: profile === "core" ? CORE_NAMES[id] : NIGHTLY_NAMES[id],
@@ -98,13 +99,16 @@ function fixture(profile = "core"): MutableFixture {
           mutation: "prepare",
           browser: "quality",
           visual: "quality",
+          fluidity: "quality",
           links: "quality",
           bundle: "quality",
           dast: "quality",
           lighthouse: "quality",
         };
   for (const [id, prerequisite] of Object.entries(dependencies)) jobs[id].needs = prerequisite;
-  for (const id of profile === "core" ? ["hosting", "browser"] : ["browser", "visual"]) {
+  for (const id of profile === "core"
+    ? ["hosting", "browser"]
+    : ["browser", "visual", "fluidity"]) {
     jobs[id].container = { image: "reviewed-container" };
     jobs[id].steps.shift();
   }
@@ -324,6 +328,27 @@ reject(
   },
   /continue-on-error is forbidden/,
 );
+test("nightly fluidity may ignore only its own step failure", () => {
+  const workflow = fixture("nightly");
+  workflow.jobs.fluidity.steps[1]["continue-on-error"] = true;
+  assert.deepEqual(validate(workflow, "nightly"), []);
+});
+reject(
+  "Nightly fluidity cannot be a required prerequisite",
+  (w) => {
+    w.jobs.checks.needs.push("fluidity");
+  },
+  /aggregate must need exactly/,
+  "nightly",
+);
+reject(
+  "Nightly rejects ignored step failures outside fluidity",
+  (w) => {
+    w.jobs.browser.steps[0]["continue-on-error"] = true;
+  },
+  /step continue-on-error is forbidden/,
+  "nightly",
+);
 reject(
   "Core rejects path filters that can omit required checks",
   (w) => {
@@ -374,7 +399,7 @@ reject(
   /quality: must need exactly prepare/,
   "nightly",
 );
-for (const id of ["browser", "visual", "links", "bundle", "dast", "lighthouse"]) {
+for (const id of ["browser", "visual", "fluidity", "links", "bundle", "dast", "lighthouse"]) {
   reject(
     `Nightly ${id} requires quality`,
     (w) => {

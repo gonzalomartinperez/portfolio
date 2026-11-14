@@ -49,7 +49,7 @@ Part of the [master plan](README.md). Applies [ecosystem.md](ecosystem.md) secti
 | Accessibility | Screen-reader checklist | manual NVDA and VoiceOver | new patterns (transitions, hero controls, diagram) | signed checklist | release |
 | Performance | Lighthouse budgets | `tools/lighthouse-gate.ts` (13.5, median of 5) | home, `/work`, both case studies, `/about`, `/cv`, `/es`, `/stack` | section 2 | PR on code changes (home, `no3d` lane, 3 runs; there is no `scene` classify group yet, so it runs on every code PR and stays cheap), nightly full (both lanes: 5 runs `no3d`, 3 runs `default`), release |
 | Performance | Bundle budgets | `test:budget` extended with `ratchets/bundle.json` | per-route JS, CSS, fonts, textures, hero chunk, page height | ratchet | PR |
-| Performance | Fluidity: frame time, LoAF, INP | Playwright with CDP throttling and `PerformanceObserver` | hero journey, route transitions, five interactions; full and reduced-motion lanes | p95 <= 20 ms, p99 <= 33 ms, 0 LoAF > 100 ms, INP <= 150 ms | nightly; PR on `scene` changes |
+| Performance | Fluidity: frame time, LoAF, INP | Playwright with CDP throttling and `PerformanceObserver` | hero journey, route transitions, five interactions; full and reduced-motion lanes | p95 <= 20 ms, p99 <= 33 ms, 0 LoAF > 100 ms, INP <= 150 ms | nightly; PR on `scene` changes: deferred (no classify `scene` group yet) |
 | Performance | GPU lane, RUM | scheduled run on the owner's GPU machine; `web-vitals` after MV | frame time per tier | hero-particles.md 11.5 | weekly; MV |
 | Performance | API latency, TTFT | not applicable | no API in this repo | - | - |
 | Load and resilience | Load, stress, soak | not applicable | static site on managed hosting; no streams served here | - | - |
@@ -113,6 +113,16 @@ Content uses TypeScript schemas and static-source guards in `content.test.ts`, w
 no runtime schema validator to fuzz. The suite fuzzes the exported content identifier
 lookups and CV snapshot/inline parsers instead; malformed CV structures may reject
 with `AssertionError` or `TypeError`, while successful links must be HTTPS.
+
+### Fluidity and GPU lane cadence (PF-M2-8)
+
+`tests/browser/fluidity.spec.ts` runs through `playwright.fluidity.config.ts` (Chromium `desktop`, CDP 4x CPU throttle, full and `reduced` lanes) and is ignored by the default browser config, so the PR shards and the planner never see it. It runs in the nightly `fluidity` job and writes `.artifacts/fluidity/*.json` plus a `$GITHUB_STEP_SUMMARY` table. The job is advisory: its spec step uses `continue-on-error` and the job is not in the `checks` aggregate; it joins the gate after the first green nightly. The PR trigger on `scene` changes is deferred: `.github/ci-profile.json` has no `scene` group, a coordinator decision.
+
+Hard failures (the spec goes red): functional errors (a selector or navigation breaks), fewer than 5 sampled frames or no Event Timing interaction, more than 10 page-owned rAF callbacks in 2 s idle in the reduced lane, and a regression beyond the ratchet tolerance for a key that has a baseline. Warn-only (annotation and summary row): misses against p95 <= 20 ms, p99 <= 33 ms, 0 LoAF > 100 ms and INP <= 150 ms, and keys with no baseline. `tools/fluidity-budget.ts` compares against `ratchets/fluidity.json`; in `enforce` mode, from `warnSince` plus `enforceAfterDays` (2026-11-14 plus 14 days), threshold misses and missing baselines also fail (PF-M2-11).
+
+Baseline runbook: after a nightly has run, download the `nightly-fluidity` artifact, run `node tools/fluidity-budget.ts record <dir> ratchets/fluidity.json ci-nightly "<note>"`, and open a PR with the updated ratchet. Local runs on a loaded host are not valid baselines.
+
+The GPU lane runs weekly on the owner's machine as a manual checklist item (hero-particles.md 11.5), with no workflow.
 
 ## 4. Runner and mutation decision (E7, PF-D8)
 
