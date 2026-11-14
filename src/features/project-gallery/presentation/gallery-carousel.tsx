@@ -5,6 +5,7 @@ import { cn } from "@/shared/styles/cn";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { stepWithinVisible } from "../domain/lightbox-navigation";
 import styles from "./gallery-carousel.module.css";
 
 export type GallerySlide = {
@@ -134,10 +135,10 @@ export function GalleryCarousel({
   const closeLabel = locale === "es" ? "Cerrar galería" : "Close gallery";
   const enlargeLabel = locale === "es" ? "Ampliar" : "Enlarge";
 
+  const visibleIndices = visibleSlides.map((slide) => slides.indexOf(slide));
+
   function navigate(delta: number) {
-    setActiveIndex((index) =>
-      index === null ? null : (index + delta + slides.length) % slides.length,
-    );
+    setActiveIndex((index) => stepWithinVisible(visibleIndices, index, delta));
   }
 
   return (

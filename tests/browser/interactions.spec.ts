@@ -129,6 +129,26 @@ test("gallery enlargement supports Escape and restores focus", { tag: "@journey"
   await expect(trigger).toBeFocused();
 });
 
+test("lightbox stays inside the active gallery filter", async ({ page }) => {
+  await page.goto("/work/filomena");
+  await page.getByRole("button", { name: "Exam preparation" }).click();
+  const triggers = page.getByRole("link", { name: /^Enlarge:/ });
+  const visible = await triggers.evaluateAll((links) =>
+    links.map((link) => (link as HTMLAnchorElement).getAttribute("href")),
+  );
+  expect(visible.length).toBeGreaterThan(1);
+  await triggers.first().click();
+  const image = page.getByRole("dialog").locator("img");
+  const endsWith = (path: string | null | undefined) =>
+    new RegExp(`${(path ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+  for (let step = 1; step <= visible.length; step += 1) {
+    await page.keyboard.press("ArrowRight");
+    await expect(image).toHaveAttribute("src", endsWith(visible[step % visible.length]));
+  }
+  await page.keyboard.press("ArrowLeft");
+  await expect(image).toHaveAttribute("src", endsWith(visible.at(-1)));
+});
+
 test("real WebGL context loss preserves content and recovers", async ({ page }) => {
   await page.goto("/");
   const scene = page.locator("[data-scene]");
