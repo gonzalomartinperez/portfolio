@@ -1,0 +1,4 @@
+# OWASP ZAP baseline rule actions: id<TAB>IGNORE|WARN|FAIL<TAB>name
+# The nightly gate is tools/zap-gate.mjs, which fails on High alerts only, so no rule is
+# promoted to FAIL here. Entries below record reviewed, deliberate findings.
+10055	WARN	CSP (script-src and default-src are deliberately absent; see next.config.mjs)

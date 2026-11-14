@@ -389,11 +389,83 @@ jobs:
       - name: Verify tracked sources and baselines remain unchanged
         run: git diff --exit-code
 
+  dast:
+    name: Nightly ZAP baseline scan
+    permissions:
+      contents: read
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI_SOURCE_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_HEAD_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_ARTIFACT_SHA256: ${{ needs.quality.outputs.archive_sha256 }}
+    steps:
+      - name: Harden the runner (egress audit)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the frozen candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.quality.outputs.source_sha }}
+          persist-credentials: false
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Download this run's reviewed build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/portfolio-ci-build
+      - name: Verify the archive before extraction
+        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+      - name: Restore the reviewed production build
+        run: |
+          tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
+          node tools/ci-build-artifact.mjs restore
+      - name: Serve the production build on loopback
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3170 > /tmp/portfolio-dast-server.log 2>&1 &
+          echo "$!" > /tmp/portfolio-dast-server.pid
+          for _ in $(seq 1 60); do
+            curl --silent --fail --output /dev/null http://127.0.0.1:3170/ && exit 0
+            sleep 1
+          done
+          cat /tmp/portfolio-dast-server.log
+          exit 1
+      # Reports are written to the workspace and uploaded by the action. Issue writing is off so
+      # the job needs no write token; the High-only gate is the next step, not ZAP's exit code.
+      - name: Run the OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://127.0.0.1:3170
+          docker_name: ghcr.io/zaproxy/zaproxy@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af # stable, 2026-11-14
+          rules_file_name: config/zap-rules.tsv
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: nightly-zap-baseline
+      - name: Fail on high-risk alerts only
+        run: node tools/zap-gate.mjs report_json.json
+      - name: Stop the local server
+        if: always()
+        run: |
+          if [ -s /tmp/portfolio-dast-server.pid ]; then kill "$(cat /tmp/portfolio-dast-server.pid)" || true; fi
+      - name: Verify tracked sources remain unchanged
+        run: git diff --exit-code
+
   checks:
     name: Nightly required checks
     permissions: {}
     if: always()
-    needs: [prepare, quality, browser, visual, links, bundle]
+    needs: [prepare, quality, browser, visual, links, bundle, dast]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -405,10 +477,12 @@ jobs:
           VISUAL_RESULT: ${{ needs.visual.result }}
           LINKS_RESULT: ${{ needs.links.result }}
           BUNDLE_RESULT: ${{ needs.bundle.result }}
+          DAST_RESULT: ${{ needs.dast.result }}
         run: |
           test "$PREPARE_RESULT" = success &&
           test "$QUALITY_RESULT" = success &&
           test "$BROWSER_RESULT" = success &&
           test "$VISUAL_RESULT" = success &&
           test "$LINKS_RESULT" = success &&
-          test "$BUNDLE_RESULT" = success
+          test "$BUNDLE_RESULT" = success &&
+          test "$DAST_RESULT" = success
