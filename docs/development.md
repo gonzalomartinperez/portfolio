@@ -158,7 +158,13 @@ the `Visual baselines` workflow (`visual-baselines.yml`) on the branch, download
 `visual-baselines` artifact, copy its PNGs into `tests/browser/__screenshots__/visual/`
 and commit them in a PR. The workflow has `contents: read` and never pushes. Inspect the
 images in the PR before approving; any intended UI change needs a regenerated set.
-`npx playwright test --project=visual --list` shows the matrix without running it.
+The `visual` project is registered only when `CI` or `VISUAL=1` is set, so a plain local
+`npx playwright test` skips it; `VISUAL=1 npx playwright test --project=visual --list` shows
+the matrix without running it. Masks use `data-scene` and `data-tool-row`. The 390 px cases
+use desktop Chrome emulation, not a mobile device, and home coverage is mostly the header
+because the hero is masked. The workflow re-runs the project with `--update-snapshots=none`
+before uploading to prove stability. The nightly visual job summary prints
+`visual: bootstrap (no baselines)` (also its `baseline_state` output) while no baselines are committed.
 Follow-up: run the visual project on affected routes in PRs (not yet enabled).
 
 ### Task-specific QA

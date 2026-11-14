@@ -234,6 +234,8 @@ jobs:
     permissions:
       contents: read
     needs: quality
+    outputs:
+      baseline_state: ${{ steps.baselines.outputs.state }}
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:7852dc5a7d72f5fe458a597d690f6c42fbc8e9e26ddfa95f8e6ef552558d9bbf
@@ -279,12 +281,16 @@ jobs:
       - name: Verify every preinstalled browser runtime
         run: node tools/check-browser-runtime.mjs
       - name: Select pixel baselines (bootstrap rule)
+        id: baselines
         run: |
           baselines="$(find tests/browser/__screenshots__/visual -name '*.png' 2>/dev/null | wc -l)"
           if [ "$baselines" -eq 0 ]; then
+            echo "state=bootstrap" >> "$GITHUB_OUTPUT"
+            echo "visual: bootstrap (no baselines)" >> "$GITHUB_STEP_SUMMARY"
             echo "::warning title=No visual baselines::tests/browser/__screenshots__/visual is empty; pixel comparisons are skipped until the visual-baselines workflow output is committed."
             grep -v '^\[visual\] ' .artifacts/ci/nightly/visual.txt > .artifacts/ci/nightly/visual-selected.txt
           else
+            echo "state=compared" >> "$GITHUB_OUTPUT"
             cp .artifacts/ci/nightly/visual.txt .artifacts/ci/nightly/visual-selected.txt
           fi
       - name: Run the reviewed visual assertions

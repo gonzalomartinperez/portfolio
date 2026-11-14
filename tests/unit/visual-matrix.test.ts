@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync, readdirSync } from "node:fs";
 import test from "node:test";
-import config from "../../playwright.config.ts";
 import { excludePixelBaselines } from "../../tools/browser-ci-planner.mjs";
 import { visualCases, visualRoutes } from "../browser/visual-matrix.ts";
 
@@ -28,7 +28,23 @@ test("every route covers both themes, both standard widths and a reduced-motion 
   for (const width of [320, 390, 768, 1280, 1920]) assert.ok(widths.has(width));
 });
 
-test("the visual project is isolated from the default projects and PR lanes", () => {
+test("committed baselines are either absent or exactly the matrix", () => {
+  const directory = "tests/browser/__screenshots__/visual";
+  const present = existsSync(directory)
+    ? readdirSync(directory).filter((file) => file.endsWith(".png"))
+    : [];
+  if (present.length === 0) return;
+  assert.deepEqual(
+    present.sort(),
+    visualCases()
+      .map((item) => item.name)
+      .sort(),
+  );
+});
+
+test("the visual project is isolated from the default projects and PR lanes", async () => {
+  process.env.VISUAL = "1";
+  const { default: config } = await import("../../playwright.config.ts");
   const projects = config.projects ?? [];
   const visual = projects.find((project) => project.name === "visual");
   assert.equal(visual?.testMatch, "visual.spec.ts");

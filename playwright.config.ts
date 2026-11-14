@@ -8,6 +8,21 @@ if (externalOrigin && !/^https?:\/\/(?:127\.0\.0\.1|localhost):\d{4,5}$/.test(ex
   throw new Error("Browser tests require a loopback production server");
 }
 
+// Pixel baselines are valid only from the pinned container, so the project is registered
+// only in CI or with VISUAL=1; a plain local `npx playwright test` never writes PNGs.
+const visualProject = {
+  // Pixel baselines exist only for the pinned container; the CI job regenerates them.
+  name: "visual",
+  testMatch: "visual.spec.ts",
+  snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",
+  use: {
+    ...devices["Desktop Chrome"],
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+  },
+};
+const includeVisual = Boolean(process.env.CI) || process.env.VISUAL === "1";
+
 export default defineConfig({
   testDir: "./tests/browser",
   outputDir: ".artifacts/playwright/results",
@@ -39,17 +54,6 @@ export default defineConfig({
     },
     { name: "mobile", testIgnore: "visual.spec.ts", use: { ...devices["Pixel 7"] } },
     {
-      // Pixel baselines exist only for the pinned container; the CI job regenerates them.
-      name: "visual",
-      testMatch: "visual.spec.ts",
-      snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1280, height: 800 },
-        deviceScaleFactor: 1,
-      },
-    },
-    {
       name: "assistant-firefox",
       testMatch: "assistant.spec.ts",
       use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 1000 } },
@@ -69,6 +73,7 @@ export default defineConfig({
       testMatch: "analytics-interactions.spec.ts",
       use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 1000 } },
     },
+    ...(includeVisual ? [visualProject] : []),
   ],
   webServer: externalOrigin
     ? undefined

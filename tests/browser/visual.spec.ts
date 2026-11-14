@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { viewportHeight, visualCases } from "./visual-matrix";
 
+// Masks use stable data hooks: WebGL canvases, the hero scene and the moving tool rows.
+// 390 px cases are desktop Chrome emulation, not a mobile device. Home coverage is mostly
+// the header because the hero is masked.
 // Baselines are valid only from the pinned Playwright container; see docs/development.md.
-const MASKED = 'canvas, video, [data-scene], [class*="arousel"], [class*="marquee"]';
+const MASKED = "canvas, video, [data-scene], [data-tool-row]";
 
 for (const item of visualCases()) {
   test(`${item.route.slug} ${item.theme} ${item.width}${item.reducedMotion ? " reduced-motion" : ""}`, async ({
