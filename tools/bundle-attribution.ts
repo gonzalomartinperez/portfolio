@@ -7,7 +7,7 @@
  * "Initial JS" is the gzip size of every `<script src>` a prerendered page loads, excluding
  * `noModule` polyfills that modern browsers skip. Attribution splits each chunk's gzip bytes across
  * its source modules in proportion to their pre-minification size, so it ranks contributors; it is
- * not an exact per-module compressed size. Without `.next/bundle-modules.json` only totals are shown.
+ * not an exact per-module compressed size. After --write-ratchet run `npx biome format --write ratchets/bundle.json`. Without `.next/bundle-modules.json` only totals are shown.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

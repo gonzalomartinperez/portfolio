@@ -8,10 +8,7 @@
     "reading": 90,
     "home": 110
   },
-  "homeRoutes": [
-    "/",
-    "/es"
-  ],
+  "homeRoutes": ["/", "/es"],
   "slackKiB": 1,
   "measuredKiB": {
     "/about": 182.8,
