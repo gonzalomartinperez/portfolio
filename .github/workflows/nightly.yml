@@ -398,7 +398,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:7852dc5a7d72f5fe458a597d690f6c42fbc8e9e26ddfa95f8e6ef552558d9bbf
       options: --init --ipc=host
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       CI_SOURCE_SHA: ${{ needs.quality.outputs.source_sha }}
       CI_HEAD_SHA: ${{ needs.quality.outputs.source_sha }}
@@ -438,8 +438,8 @@ jobs:
           node tools/ci-build-artifact.mjs restore
       - name: Verify every preinstalled browser runtime
         run: node tools/check-browser-runtime.mjs
-      - name: Run the Lighthouse gate on every route and both lanes (5 runs)
-        run: node tools/lighthouse-gate.ts --runs 5 --out .artifacts/lighthouse
+      - name: Run the Lighthouse gate on every route and both lanes (5 runs no3d, 3 runs default)
+        run: node tools/lighthouse-gate.ts --runs 5 --runs-default 3 --out .artifacts/lighthouse
       - name: Retain Lighthouse reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

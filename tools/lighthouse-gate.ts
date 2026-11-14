@@ -87,7 +87,7 @@ export type Ratchet = {
   source: string;
   tool: string;
   date: string;
-  runs: number;
+  runs: Record<string, number>;
   budgets: Budgets;
   noise: Noise;
   baseline: Record<string, Record<string, Metrics>>;
@@ -216,7 +216,23 @@ type Options = {
   outDir: string;
   ratchetPath: string;
   update: boolean;
+  source?: string;
+  defaultLaneRuns?: number;
 };
+
+export function loopbackOrigin(value: string): string {
+  const url = new URL(value);
+  if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.port)
+    throw new Error("--origin must be an http://127.0.0.1:<port> loopback server");
+  return url.origin;
+}
+
+export function runsForLane(
+  options: Pick<Options, "runs" | "defaultLaneRuns">,
+  lane: Lane,
+): number {
+  return lane === "default" ? (options.defaultLaneRuns ?? options.runs) : options.runs;
+}
 
 export function parseArgs(argv: readonly string[]): Options {
   const options: Options = {
@@ -234,17 +250,24 @@ export function parseArgs(argv: readonly string[]): Options {
       if (!value) throw new Error(`${flag} needs a value`);
       return value;
     };
-    if (flag === "--origin") options.origin = next();
+    if (flag === "--origin") options.origin = loopbackOrigin(next());
     else if (flag === "--routes") options.routes = next().split(",");
     else if (flag === "--lanes") options.lanes = next().split(",") as Lane[];
     else if (flag === "--runs") options.runs = Number(next());
     else if (flag === "--out") options.outDir = next();
     else if (flag === "--ratchet") options.ratchetPath = next();
     else if (flag === "--update") options.update = true;
+    else if (flag === "--source") options.source = next();
+    else if (flag === "--runs-default") options.defaultLaneRuns = Number(next());
     else throw new Error(`Unknown argument ${flag}`);
   }
   if (!Number.isInteger(options.runs) || options.runs < 1)
     throw new Error("--runs must be a positive integer");
+  if (
+    options.defaultLaneRuns !== undefined &&
+    (!Number.isInteger(options.defaultLaneRuns) || options.defaultLaneRuns < 1)
+  )
+    throw new Error("--runs-default must be a positive integer");
   for (const lane of options.lanes)
     if (!LANES.includes(lane)) throw new Error(`Unknown lane ${lane}`);
   for (const route of options.routes)
@@ -259,6 +282,14 @@ async function freePort(): Promise<number> {
   const port = typeof address === "object" && address ? address.port : 0;
   await new Promise<void>((resolve) => server.close(() => resolve()));
   return port;
+}
+
+function removeProfile(profile: string) {
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+  } catch {
+    // Cleanup must never mask the measurement result.
+  }
 }
 
 async function launchChrome(executable: string, lane: Lane) {
@@ -279,23 +310,40 @@ async function launchChrome(executable: string, lane: Lane) {
     ],
     { stdio: "ignore" },
   );
-  for (let attempt = 0; attempt < 100; attempt++) {
+  let spawnError: Error | undefined;
+  child.on("error", (error) => {
+    spawnError = error;
+  });
+  let ready = false;
+  for (let attempt = 0; attempt < 100 && !ready; attempt++) {
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
-      if (response.ok) break;
+      ready = (await fetch(`http://127.0.0.1:${port}/json/version`)).ok;
     } catch {
-      // Chrome is still starting.
+      // Chromium is still starting.
     }
-    if (child.exitCode !== null) throw new Error("Chromium exited before DevTools was ready");
+    if (ready) break;
+    if (spawnError || child.exitCode !== null) break;
     await delay(100);
   }
+  if (!ready) {
+    child.kill("SIGKILL");
+    removeProfile(profile);
+    throw new Error(
+      spawnError
+        ? `Chromium failed to start: ${spawnError.message}`
+        : `Chromium DevTools was not ready on port ${port} (lane ${lane}, exit code ${child.exitCode})`,
+    );
+  }
+  child.once("exit", () => removeProfile(profile));
   return {
     port,
     async stop() {
-      child.kill("SIGTERM");
-      await delay(500);
-      if (child.exitCode === null) child.kill("SIGKILL");
-      rmSync(profile, { recursive: true, force: true });
+      if (child.exitCode === null) {
+        child.kill("SIGTERM");
+        await delay(500);
+        if (child.exitCode === null) child.kill("SIGKILL");
+      }
+      removeProfile(profile);
     },
   };
 }
@@ -316,15 +364,18 @@ async function main() {
   const origin = options.origin ?? (server as { origin: string }).origin;
   mkdirSync(options.outDir, { recursive: true });
   const results: Record<string, Record<string, Metrics>> = {};
+  const runsUsed: Record<string, number> = {};
   try {
     for (const lane of options.lanes) {
       results[lane] = {};
+      const laneRuns = runsForLane(options, lane);
+      runsUsed[lane] = laneRuns;
       const chrome = await launchChrome(executable, lane);
       try {
         for (const route of options.routes) {
           const runs: Metrics[] = [];
           const reports: { metrics: Metrics; json: string; html: string }[] = [];
-          for (let run = 1; run <= options.runs; run++) {
+          for (let run = 1; run <= laneRuns; run++) {
             const started = Date.now();
             let attempt = 0;
             let measured: { metrics: Metrics; json: string; html: string } | undefined;
@@ -354,7 +405,7 @@ async function main() {
             runs.push(metrics);
             reports.push(measured);
             console.log(
-              `${lane} ${route} run ${run}/${options.runs}: perf ${metrics.perf} LCP ${Math.round(metrics.lcp)} TBT ${Math.round(metrics.tbt)} CLS ${metrics.cls.toFixed(3)} (${Math.round((Date.now() - started) / 1000)} s)`,
+              `${lane} ${route} run ${run}/${laneRuns}: perf ${metrics.perf} LCP ${Math.round(metrics.lcp)} TBT ${Math.round(metrics.tbt)} CLS ${metrics.cls.toFixed(3)} (${Math.round((Date.now() - started) / 1000)} s)`,
             );
           }
           const med = medianMetrics(runs);
@@ -377,14 +428,15 @@ async function main() {
   }
   writeFileSync(
     path.join(options.outDir, "summary.json"),
-    `${JSON.stringify({ runs: options.runs, results }, null, 2)}\n`,
+    `${JSON.stringify({ runs: runsUsed, results }, null, 2)}\n`,
   );
 
   if (options.update) {
     for (const [lane, routes] of Object.entries(results)) {
       ratchet.baseline[lane] = { ...ratchet.baseline[lane], ...routes };
     }
-    ratchet.runs = options.runs;
+    ratchet.runs = { ...ratchet.runs, ...runsUsed };
+    if (options.source) ratchet.source = options.source;
     ratchet.date = new Date().toISOString().slice(0, 10);
     writeFileSync(options.ratchetPath, `${JSON.stringify(ratchet, null, 2)}\n`);
     console.log(`Baseline written to ${options.ratchetPath}`);

@@ -5,6 +5,7 @@ import {
   evaluateBudgets,
   evaluateGate,
   evaluateRegressions,
+  loopbackOrigin,
   type Metrics,
   median,
   medianMetrics,
@@ -12,6 +13,7 @@ import {
   type Noise,
   parseArgs,
   type Ratchet,
+  runsForLane,
 } from "../../tools/lighthouse-gate.ts";
 
 const budgets: Budgets = {
@@ -43,7 +45,7 @@ function ratchet(mode: "warn" | "enforce", baseline: Metrics): Ratchet {
     source: "test",
     tool: "lighthouse 13.5.0",
     date: "2026-11-14",
-    runs: 5,
+    runs: { no3d: 5 },
     budgets,
     noise,
     baseline: { no3d: { "/": baseline } },
@@ -160,4 +162,26 @@ test("parseArgs applies defaults and rejects bad input", () => {
   assert.throws(() => parseArgs(["--runs", "0"]));
   assert.throws(() => parseArgs(["--routes", "cv"]));
   assert.throws(() => parseArgs(["--bogus"]));
+});
+
+test("lane run counts and loopback origin validation", () => {
+  const options = parseArgs([
+    "--runs",
+    "5",
+    "--runs-default",
+    "3",
+    "--origin",
+    "http://127.0.0.1:3000/x",
+  ]);
+  assert.equal(runsForLane(options, "no3d"), 5);
+  assert.equal(runsForLane(options, "default"), 3);
+  assert.equal(options.origin, "http://127.0.0.1:3000");
+  assert.equal(runsForLane(parseArgs(["--runs", "4"]), "default"), 4);
+  for (const bad of [
+    "https://127.0.0.1:3000",
+    "http://example.com:80",
+    "http://127.0.0.1",
+    "http://localhost:3000",
+  ])
+    assert.throws(() => loopbackOrigin(bad), /loopback/);
 });

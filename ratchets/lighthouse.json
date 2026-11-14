@@ -1,12 +1,15 @@
 {
-  "$comment": "Lighthouse ratchet (PF-M2-7). mode warn: budget misses are warnings, a regression beyond `noise` against `baseline` fails. warnSince is read by PF-M2-11, which rejects a gate that stays in warn mode for over 14 days. The nightly Lighthouse job replaces the provisional baseline. Provisional baseline measured 2026-11-14 on a 4 vCPU WSL host at load average 45-100: no3d lane is the median of 3 runs on / and /cv, default lane is 1 run on / and /cv; the other six routes have no baseline yet and are checked against budgets only. TBT and LCP are inflated by host load (audit.md measured the quiet-machine reference); treat as an upper bound until the nightly replaces it.",
+  "$comment": "Lighthouse ratchet (PF-M2-7). mode warn: budget misses are warnings, a regression beyond `noise` against `baseline` fails. warnSince is read by PF-M2-11, which rejects a gate that stays in warn mode for over 14 days. The nightly Lighthouse job uploads summary.json; a follow-up PR re-records the baseline from that artifact with `--update --source ci-nightly` (warnSince changes only when mode changes). Provisional baseline measured 2026-11-14 on a 4 vCPU WSL host at load average 45-100: no3d lane is the median of 3 runs on / and /cv, default lane is 1 run on / and /cv; the other six routes have no baseline yet and are checked against budgets only. TBT and LCP are inflated by host load (audit.md measured the quiet-machine reference); treat as an upper bound until the baseline is re-recorded from the nightly artifact.",
   "version": 1,
   "mode": "warn",
   "warnSince": "2026-11-14",
   "source": "local-provisional",
   "tool": "lighthouse 13.5.0",
   "date": "2026-11-14",
-  "runs": 3,
+  "runs": {
+    "no3d": 3,
+    "default": 1
+  },
   "budgets": {
     "perfMin": 0.9,
     "a11yMin": 1,
