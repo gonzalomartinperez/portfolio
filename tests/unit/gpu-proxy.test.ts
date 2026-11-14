@@ -53,6 +53,14 @@ test("an empty baseline is a note, an unsupported LoAF is skipped, no measuremen
   );
   const ratchet: GpuRatchet = { version: 1, tolerance, baseline: { release: null, measured: {} } };
   assert.deepEqual(evaluateRun([], ratchet).failures, ["no gpu-proxy measurements were produced"]);
+  const recorded: GpuRatchet = {
+    ...ratchet,
+    baseline: { release: "v1", measured: { gone: base } },
+  };
+  assert.match(
+    evaluateRun([{ key: "k", measured: base }], recorded).failures[0] ?? "",
+    /gone: baseline exists/,
+  );
   assert.match(
     markdownSummary([{ key: "k", measured: { ...base, loafOver100: null } }], []),
     /\| k \| 100 \| 20 \| n\/a \|/,

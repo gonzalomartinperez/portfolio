@@ -85,10 +85,16 @@ export function quarantineProblems(
 
 const escapeTitle = (title: string) => title.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
-/** Regular expression matching any quarantined test title, or undefined for an empty quarantine. */
+/**
+ * Regular expression matching quarantined tests, or undefined for an empty quarantine. Playwright
+ * greps the full title path (describe titles, test title, then ` @tag` suffixes), so an entry must
+ * start at a word boundary and end the title, allowing only trailing tags.
+ */
 export function quarantinePattern(entries: readonly QuarantineEntry[]): RegExp | undefined {
   const titles = entries
     .map((entry) => entry.test)
     .filter((test) => typeof test === "string" && test);
-  return titles.length ? new RegExp(titles.map(escapeTitle).join("|")) : undefined;
+  return titles.length
+    ? new RegExp(`(?:^|\\s)(?:${titles.map(escapeTitle).join("|")})(?:\\s+@\\S+)*$`)
+    : undefined;
 }

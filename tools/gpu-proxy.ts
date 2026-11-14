@@ -91,6 +91,9 @@ export function evaluateRun(artifacts: readonly GpuArtifact[], ratchet: GpuRatch
     notes.push(...result.notes);
   }
   if (!artifacts.length) failures.push("no gpu-proxy measurements were produced");
+  const seen = new Set(artifacts.map((artifact) => artifact.key));
+  for (const key of Object.keys(ratchet.baseline.measured))
+    if (!seen.has(key)) failures.push(`${key}: baseline exists but this run produced no result`);
   return { failures, notes };
 }
 

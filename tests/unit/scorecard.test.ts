@@ -109,7 +109,7 @@ test("regressions fail beyond tolerance and pass inside it", () => {
     lighthouse: { no3d: { "/": { perf: 0.46, lcp: 4600, tbt: 1250, cls: 0.02 } } },
     fluidity: { "full/hero": { frameP95Ms: 25, frameP99Ms: 37.5, loafOver100: 1, inpMaxMs: 141 } },
     a11y: { critical: 0, serious: 0, moderate: 1, minor: 0, tabStops: { "en:/": 12 } },
-    flake: { requiredFlaky: 0 },
+    flake: { requiredFlaky: 0, failing: 0 },
   };
   assert.deepEqual(regressionFindings(ratchets, ok), []);
   const bad: Measurements = {
@@ -118,7 +118,7 @@ test("regressions fail beyond tolerance and pass inside it", () => {
     lighthouse: { no3d: { "/": { perf: 0.44, lcp: 4601, tbt: 1251, cls: 0.03 } } },
     fluidity: { "full/hero": { frameP95Ms: 25.1, frameP99Ms: 38, loafOver100: 2, inpMaxMs: 142 } },
     a11y: { critical: 0, serious: 1, moderate: 2, minor: 0, tabStops: { "en:/": 13 } },
-    flake: { requiredFlaky: 1 },
+    flake: { requiredFlaky: 1, failing: 0 },
   };
   const messages = regressionFindings(ratchets, bad).map((f) => `${f.source}: ${f.message}`);
   for (const expected of [
@@ -169,7 +169,7 @@ test("axes fill inputs from measurements and leave judgement axes evaluator-only
   const m: Measurements = {
     coverage: { lines: 90, branches: 42.5, functions: 1, statements: 1 },
     mutation: { score: 75, killed: 1, survived: 0, noCoverage: 0 },
-    flake: { requiredFlaky: 0 },
+    flake: { requiredFlaky: 0, failing: 0 },
     a11y: { critical: 0, serious: 0, moderate: 0, minor: 0, tabStops: {} },
   };
   const axes = buildAxes(skeleton, {}, m, () => true);
@@ -284,6 +284,60 @@ test("--ratchets-only checks only the warn age and writes nothing", () => {
   assert.throws(() => readFileSync(out));
   assert.equal(
     main(["--ratchets", ratchetDir, "--ratchets-only", "--today", "2027-01-01"], {}, () => {}),
+    1,
+  );
+});
+
+test("warn-age validation reports malformed dates and day counts as findings", () => {
+  const bad = {
+    a: { mode: "warn", warnSince: "11/14/2026" },
+    b: { mode: "warn", warnSince: "2026-11-14", enforceAfterDays: -1 },
+    c: { mode: "warn", warnSince: "2026-11-14", enforceAfterDays: 1.5 },
+    d: { mode: "warn", warnSince: "2026-11-14", enforceAfterDays: "7" },
+    e: { mode: "warn", warnSince: "2026-11-14", enforceAfterDays: 0 },
+  };
+  const found = warnAgeFindings(bad, "2026-11-14");
+  assert.deepEqual(
+    found.map((f) => f.source),
+    ["a", "b", "c", "d"],
+  );
+  assert.deepEqual(
+    warnAgeFindings(bad, "2026-11-15").map((f) => f.source),
+    ["a", "b", "c", "d", "e"],
+  );
+  assert.equal(warnAgeFindings(bad, "today")[0]?.source, "clock");
+});
+
+test("flake failing tests are regressions and --require turns missing inputs into failures", () => {
+  const found = regressionFindings({}, { flake: { requiredFlaky: 0, failing: 2 } });
+  assert.match(found[0]?.message ?? "", /2 required test/);
+  const { ratchetDir, root } = workspace();
+  const args = [
+    "--ratchets",
+    ratchetDir,
+    "--out",
+    path.join(root, "o.json"),
+    "--today",
+    "2026-11-15",
+  ];
+  const artifacts = path.join(root, "art");
+  mkdirSync(artifacts);
+  assert.equal(
+    main([...args, "--artifacts", artifacts], {}, () => {}),
+    0,
+  );
+  assert.equal(
+    main([...args, "--artifacts", artifacts, "--require", "coverage,flake"], {}, () => {}),
+    1,
+  );
+  const card = JSON.parse(readFileSync(path.join(root, "o.json"), "utf8"));
+  const levels = Object.fromEntries(
+    card.findings.map((f: { message: string; level: string }) => [f.message, f.level]),
+  );
+  assert.equal(levels["missing coverage/coverage-summary.json"], "fail");
+  assert.equal(levels["missing nightly-mutation/mutation.json"], "warn");
+  assert.equal(
+    main([...args, "--artifacts", artifacts, "--require", "nope"], {}, () => {}),
     1,
   );
 });

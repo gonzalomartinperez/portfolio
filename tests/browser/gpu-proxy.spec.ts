@@ -23,13 +23,12 @@ async function installProbe(page: Page) {
       nativeRaf(loop);
     };
     let observer: PerformanceObserver | undefined;
-    try {
+    // WebKit has no Long Animation Frame API: record null instead of an empty (passing) list.
+    if (PerformanceObserver.supportedEntryTypes?.includes("long-animation-frame")) {
       observer = new PerformanceObserver((list) => {
         if (running) for (const entry of list.getEntries()) loafDurations?.push(entry.duration);
       });
       observer.observe({ type: "long-animation-frame", buffered: false });
-    } catch {
-      observer = undefined; // WebKit has no Long Animation Frame API; LoAF stays null.
     }
     document.addEventListener("visibilitychange", () => {
       last = 0;
@@ -72,17 +71,24 @@ for (const tier of tiers) {
     await page.goto("/");
     await expect(page.locator("[data-scene]")).toBeVisible();
     await settle(page, 1_000);
-    await page.evaluate(() =>
-      (window as unknown as { __gpuProxy: { start(): void } }).__gpuProxy.start(),
-    );
-    for (const fraction of [0.25, 0.5, 0.75, 1, 0.5, 0]) {
-      await page.evaluate((value) => scrollTo(0, innerHeight * value), fraction);
-      await settle(page, 350);
+    // Median of three scroll passes by frame p95 keeps one noisy pass from deciding a release.
+    const passes: ReturnType<typeof summarize>[] = [];
+    for (let pass = 0; pass < 3; pass += 1) {
+      await page.evaluate(() =>
+        (window as unknown as { __gpuProxy: { start(): void } }).__gpuProxy.start(),
+      );
+      for (const fraction of [0.25, 0.5, 0.75, 1, 0.5, 0]) {
+        await page.evaluate((value) => scrollTo(0, innerHeight * value), fraction);
+        await settle(page, 350);
+      }
+      const raw = await page.evaluate(() =>
+        (window as unknown as { __gpuProxy: { stop(): Raw } }).__gpuProxy.stop(),
+      );
+      passes.push(summarize(raw.frameDeltas, raw.loafDurations));
     }
-    const raw = await page.evaluate(() =>
-      (window as unknown as { __gpuProxy: { stop(): Raw } }).__gpuProxy.stop(),
-    );
-    const measured = summarize(raw.frameDeltas, raw.loafDurations);
+    passes.sort((a, b) => a.frameP95Ms - b.frameP95Ms);
+    const measured = passes[1] ?? passes[0];
+    if (!measured) throw new Error("no gpu-proxy passes ran");
     expect(measured.frames, "sampled frames").toBeGreaterThanOrEqual(5);
     const key = `${info.project.name}/${tier}`;
     mkdirSync(".artifacts/gpu-proxy", { recursive: true });

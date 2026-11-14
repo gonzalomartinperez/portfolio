@@ -35,7 +35,7 @@ export interface Measurements {
     minor: number;
     tabStops: Record<string, number>;
   };
-  flake?: { requiredFlaky: number };
+  flake?: { requiredFlaky: number; failing: number };
   bundle?: { homeJsGzKiB: number };
 }
 
@@ -54,26 +54,39 @@ export function addDays(date: string, days: number): string {
 }
 
 /** A ratchet in warn mode must be enforced (or removed) within `enforceAfterDays` (default 14). */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isIsoDate = (value: unknown): value is string =>
+  typeof value === "string" && ISO_DATE.test(value) && !Number.isNaN(Date.parse(value));
+
 export function warnAgeFindings(ratchets: Record<string, Json>, today: string): Finding[] {
   const findings: Finding[] = [];
+  const fail = (source: string, message: string) =>
+    findings.push({ level: "fail", source, message });
+  if (!isIsoDate(today)) {
+    fail("clock", `today must be YYYY-MM-DD, got ${JSON.stringify(today)}`);
+    return findings;
+  }
   for (const [name, ratchet] of Object.entries(ratchets)) {
     if (ratchet.mode !== "warn") continue;
-    if (typeof ratchet.warnSince !== "string" || Number.isNaN(Date.parse(ratchet.warnSince))) {
-      findings.push({
-        level: "fail",
-        source: name,
-        message: "mode warn without a valid warnSince",
-      });
+    if (!isIsoDate(ratchet.warnSince)) {
+      fail(name, "mode warn without a valid YYYY-MM-DD warnSince");
       continue;
     }
-    const days = num(ratchet.enforceAfterDays) ?? DEFAULT_WARN_DAYS;
+    const configured = ratchet.enforceAfterDays;
+    if (
+      configured !== undefined &&
+      (typeof configured !== "number" || !Number.isInteger(configured) || configured < 0)
+    ) {
+      fail(name, "enforceAfterDays must be a non-negative integer");
+      continue;
+    }
+    const days = configured ?? DEFAULT_WARN_DAYS;
     const deadline = addDays(ratchet.warnSince, days);
     if (today > deadline)
-      findings.push({
-        level: "fail",
-        source: name,
-        message: `warn mode since ${ratchet.warnSince} exceeded ${days} days (deadline ${deadline}); switch to enforce`,
-      });
+      fail(
+        name,
+        `warn mode since ${ratchet.warnSince} exceeded ${days} days (deadline ${deadline}); switch to enforce`,
+      );
   }
   return findings;
 }
@@ -173,7 +186,10 @@ export function loadMeasurements(
   });
   measurements.flake = need("nightly-flake/report.json", (raw) =>
     isRecord(raw) && num(raw.requiredFlaky) !== undefined
-      ? { requiredFlaky: raw.requiredFlaky as number }
+      ? {
+          requiredFlaky: raw.requiredFlaky as number,
+          failing: Array.isArray(raw.failing) ? raw.failing.length : 0,
+        }
       : undefined,
   );
   measurements.bundle = need("nightly-bundle/summary.json", (raw) =>
@@ -295,6 +311,11 @@ export function regressionFindings(ratchets: Record<string, Json>, m: Measuremen
     }
   }
 
+  if (m.flake && m.flake.failing > 0)
+    fail(
+      "flake",
+      `${m.flake.failing} required test(s) failed in every repetition of the flake run`,
+    );
   if (m.flake && m.flake.requiredFlaky > 0)
     fail("flake", `${m.flake.requiredFlaky} required test(s) flaky in the nightly repeat run`);
   return out;
@@ -367,7 +388,7 @@ export const CRITERIA: Record<string, { judged?: boolean; criteria: Criterion[] 
         id: "flakeFree",
         weight: 0.15,
         kind: "bool",
-        value: (m) => (m.flake ? m.flake.requiredFlaky === 0 : undefined),
+        value: (m) => (m.flake ? m.flake.requiredFlaky === 0 && m.flake.failing === 0 : undefined),
       },
       {
         id: "propertySuites",
@@ -565,6 +586,17 @@ export function readRatchets(dir: string): Record<string, Json> {
   return ratchets;
 }
 
+/** Inputs `--require` can turn from warnings into failures, by the artifact path they come from. */
+export const REQUIRED_INPUTS: Record<string, string[]> = {
+  coverage: ["coverage/"],
+  mutation: ["nightly-mutation/"],
+  lighthouse: ["nightly-lighthouse/"],
+  flake: ["nightly-flake/"],
+  fluidity: ["nightly-fluidity/"],
+  a11y: ["nightly-a11y/"],
+  bundle: ["nightly-bundle/"],
+};
+
 const flag = (args: string[], name: string) => {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : undefined;
@@ -590,8 +622,21 @@ export function main(
             : [],
         )
       : { measurements: {} as Measurements, missing: ["--artifacts not given"] };
+    const required = (flag(args, "--require") ?? "").split(",").filter(Boolean);
     for (const file of measured.missing)
-      findings.push({ level: "warn", source: "artifacts", message: `missing ${file}` });
+      findings.push({
+        level:
+          required.length > 0 && file.startsWith("--")
+            ? "fail"
+            : required.some((key) => REQUIRED_INPUTS[key]?.some((p) => file.startsWith(p)))
+              ? "fail"
+              : "warn",
+        source: "artifacts",
+        message: `missing ${file}`,
+      });
+    for (const key of required)
+      if (!REQUIRED_INPUTS[key])
+        findings.push({ level: "fail", source: "artifacts", message: `unknown --require ${key}` });
     findings.push(...regressionFindings(ratchets, measured.measurements));
     const skeleton = ratchets.scorecard ?? {};
     const axes = buildAxes(skeleton, ratchets, measured.measurements, existsSync);

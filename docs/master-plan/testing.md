@@ -136,6 +136,10 @@ The nightly `flake` job runs the `@journey` specs on `desktop` and `iphone-webki
 
 Forcing hero tier 1 and tier 2 is blocked: the hero has no tiers yet (tiering, the governor and a QA override arrive with hero v2, hero-particles.md section 7), and the only QA parameters today are `sceneProgress` and `sceneTime`. The lane therefore runs with automatic tiering and records `tier: auto`; once the hero exposes an override, set `GPU_PROXY_TIERS=1,2` in the workflow. Software GL measures regressions, not mobile GPU time: the owner device checklist on real hardware stays a manual M5 and M7 step.
 
+Release checklist step: after each release to `main`, download the `release-gpu-proxy` artifact of the release run and record it with `node tools/gpu-proxy.ts record <dir> ratchets/gpu-proxy.json <release>` in a PR; until then the next run only notes that there is no baseline. A baseline key with no result in a run fails the lane. Each project records the median of three scroll passes by frame p95.
+
+Ratchet deadline: `ratchets/lighthouse.json` has been in warn mode since 2026-11-14, so it must be re-baselined from the CI nightly artifact and switched to `enforce` by 2026-11-28, otherwise `test:ratchets` fails every PR from 2026-11-29.
+
 ## 6. Environment notes
 
 Visual and hero baselines are valid only in the pinned Playwright container with software GL (`mcr.microsoft.com/playwright:v1.64.1-noble@sha256` as in `nightly.yml`); Playwright WebKit on Linux is not Safari and renders WebGL in software, so it checks behaviour, not frame time. The two unit tests that need git history run with `fetch-depth: 0` in CI and create a temp repository locally (PF-M3-14).

@@ -149,6 +149,13 @@ test("quarantinePattern escapes titles and is undefined when empty", () => {
   assert.ok(pattern?.test("desktop › routes.spec.ts › a (b) [c]."));
   assert.ok(pattern?.test("x/y"));
   assert.equal(pattern?.test("a b c"), false);
+  assert.ok(pattern?.test("routes.spec.ts a (b) [c]. @journey @slow"));
+  const short = quarantinePattern([entry("login")]);
+  assert.ok(short?.test("desktop routes.spec.ts auth login"));
+  assert.ok(short?.test("login @journey"));
+  assert.equal(short?.test("auth login redirects"), false);
+  assert.equal(short?.test("auth relogin"), false);
+  assert.equal(short?.test("login is shown after logout"), false);
   assert.deepEqual(parseQuarantine({ entries: [entry("a")] }), [entry("a")]);
   assert.deepEqual(parseQuarantine("nope"), []);
   assert.equal(addDays("2026-11-28", 7), "2026-12-05");
@@ -203,4 +210,20 @@ test("main check fails on a quarantine past its deadline", () => {
     main(["check", "--file", file, "--total", "100", "--today", "2026-11-18"], {}, () => {}),
     1,
   );
+});
+
+test("the same test title in different describe blocks is counted separately", () => {
+  const twice = {
+    suites: [
+      {
+        title: "x.spec.ts",
+        suites: [
+          { title: "one", specs: [{ title: "t", tests: [testCase("p", "passed")] }] },
+          { title: "two", specs: [{ title: "t", tests: [testCase("p", "failed")] }] },
+        ],
+      },
+    ],
+  };
+  assert.equal(collectRuns(twice).length, 2);
+  assert.equal(buildReport(collectRuns(twice), "x").requiredFlaky, 0);
 });

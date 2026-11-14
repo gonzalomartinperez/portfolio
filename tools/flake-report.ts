@@ -46,7 +46,7 @@ export function collectRuns(report: unknown): RunCounts[] {
         const last = results.at(-1);
         const status = isRecord(last) ? String(last.status) : "";
         const project = typeof test.projectName === "string" ? test.projectName : "";
-        const key = `${project}::${file}::${spec.title}`;
+        const key = `${project}::${file}::${[...here, spec.title].join(" > ")}`;
         const entry = byKey.get(key) ?? {
           key,
           title: spec.title,

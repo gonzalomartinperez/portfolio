@@ -778,7 +778,7 @@ jobs:
       - name: Measure unit coverage for the scorecard
         run: npm run test:coverage
       # A pattern (not a name) keeps a missing artifact from failing the job; the scorecard tool
-      # reports every absent input as a warning instead.
+      # reports an absent input as a warning, or as a failure for the --require list below.
       - name: Download the mutation report
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -789,18 +789,13 @@ jobs:
         with:
           pattern: nightly-lighthouse
           path: .artifacts
-      - name: Download fluidity output when the lane produced it
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: nightly-fluidity
-          path: .artifacts
       - name: Download the flake report
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: nightly-flake
           path: .artifacts
       - name: Write the scorecard and check every ratchet
-        run: npm run scorecard -- --artifacts .artifacts
+        run: npm run scorecard -- --artifacts .artifacts --require coverage,mutation,lighthouse,flake
       - name: Retain the scorecard
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
