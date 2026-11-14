@@ -34,6 +34,7 @@ or distributing them, including notices in installed packages and source files.
 
 | Material | Existing notices and provenance |
 | --- | --- |
+| Fonts in `public/fonts/` | Inter Tight (`@fontsource-variable/inter-tight` 5.3.0) and JetBrains Mono (`@fontsource-variable/jetbrains-mono` 5.3.0), Latin variable woff2, licensed under the SIL Open Font License 1.1. The license texts [Inter Tight](public/fonts/inter-tight-LICENSE.txt) and [JetBrains Mono](public/fonts/jetbrains-mono-LICENSE.txt) stay beside the files. |
 | Technology brand artwork in `public/brands/` | [Brand notices](public/brands/NOTICE.md) and [technology mark provenance](docs/assets/technology-marks.md). The [Coolify Apache 2.0 license](public/brands/coolify-LICENSE.txt) remains intact. |
 | Employer/customer marks | [Company mark provenance](docs/assets/company-marks.md); the software license grants no trademark rights. |
 | Solar texture media in `public/images/solar-system/` | [Solar source and license record](docs/assets/solar-system.md), including the existing CC BY 4.0 attribution and NASA media context. On-site credits remain visible. |

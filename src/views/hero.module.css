@@ -91,7 +91,7 @@
 }
 
 .principleTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   overflow-wrap: anywhere;
   font-size: clamp(1.25rem, 1rem + 0.8vw, 1.6rem);
   font-weight: 500;
