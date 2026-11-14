@@ -1,0 +1,31 @@
+{
+  "$comment": "Whole-scope coverage ratchet (PF-M2-3, docs/master-plan/testing.md section 2). tools/coverage-gate.ts fails when a metric drops below its floor; raise floors only upward. Floors are floor(measured), never below the plan floor unless the deviation note applies.",
+  "version": 1,
+  "scope": {
+    "include": ["src/**/*.{ts,tsx}", "content/**/*.ts", "tools/**/*.{ts,mjs}"],
+    "exclude": [
+      "**/*.test.*",
+      "**/*.d.ts",
+      "**/generated/**",
+      "**/.next/**",
+      "tools/api-contract/**"
+    ],
+    "tests": "tests/unit (Vitest 5, v8 provider); browser and integration suites are not counted"
+  },
+  "measured": {
+    "date": "2026-11-14",
+    "commit": "base 9f03a16 plus PF-M2-3",
+    "lines": 36.12,
+    "branches": 45.15,
+    "functions": 32.79,
+    "statements": 36.26
+  },
+  "floors": {
+    "lines": 36,
+    "branches": 45,
+    "functions": 32,
+    "statements": 36
+  },
+  "planFloor": { "branches": 75 },
+  "deviation": "Measured branch coverage (45.15%) is below the 75% plan floor because the scope now includes all of src/ (UI, presentation and adapters are covered by Playwright, not unit tests) instead of the former tools-dominated 91% figure. The floor is the measured value, not 75, and no files were excluded to inflate it. Raise it by unit-testing domain/application modules and by PF-M2-9 and later tasks; reconsider the plan floor in the roadmap."
+}

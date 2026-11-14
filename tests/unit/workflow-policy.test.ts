@@ -9,7 +9,16 @@ import { validateWorkflowPolicy } from "../../tools/workflow-policy.mjs";
 type MutableFixture = Record<string, any>;
 
 const SHA = "a".repeat(40);
-const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
+const CORE = [
+  "workflows",
+  "secrets",
+  "quality",
+  "coverage",
+  "build",
+  "hosting",
+  "browser",
+  "performance",
+];
 const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
 const CORE_NAMES: Record<string, string> = {
   workflows: "Workflow validation",
@@ -18,6 +27,7 @@ const CORE_NAMES: Record<string, string> = {
   build: "Build",
   hosting: "Hosting contract",
   browser: `Browser tests (\${{ matrix.shard }}/8)`,
+  coverage: "Coverage gates",
   performance: "Performance checks",
 };
 const NIGHTLY_NAMES: Record<string, string> = {

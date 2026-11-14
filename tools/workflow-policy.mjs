@@ -3,7 +3,16 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseDocument } from "yaml";
 
-const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
+const CORE = [
+  "workflows",
+  "secrets",
+  "quality",
+  "coverage",
+  "build",
+  "hosting",
+  "browser",
+  "performance",
+];
 const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
 const CORE_NAMES = {
   policy: "Branch policy",
@@ -11,6 +20,7 @@ const CORE_NAMES = {
   "ci-gate": "ci-gate",
   workflows: "Workflow validation",
   secrets: "Secret scan",
+  coverage: "Coverage gates",
   build: "Build",
   hosting: "Hosting contract",
   browser: `Browser tests (\${{ matrix.shard }}/8)`,
