@@ -10,6 +10,7 @@ if (externalOrigin && !/^https?:\/\/(?:127\.0\.0\.1|localhost):\d{4,5}$/.test(ex
 
 export default defineConfig({
   testDir: "./tests/browser",
+  testIgnore: "**/fluidity.spec.ts",
   outputDir: ".artifacts/playwright/results",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

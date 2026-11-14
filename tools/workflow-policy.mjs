@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { parseDocument } from "yaml";
 
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
+const NIGHTLY = ["prepare", "quality", "browser", "visual", "fluidity", "links", "bundle"];
 const CORE_NAMES = {
   policy: "Branch policy",
   quality: "Quality checks",
@@ -21,6 +21,7 @@ const NIGHTLY_NAMES = {
   quality: "Nightly quality checks",
   browser: `Nightly browser tests (\${{ matrix.shard }}/8)`,
   visual: "Nightly visual checks",
+  fluidity: "Nightly fluidity checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
   checks: "Nightly required checks",
@@ -362,6 +363,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
           quality: ["prepare"],
           browser: ["quality"],
           visual: ["quality"],
+          fluidity: ["quality"],
           links: ["quality"],
           bundle: ["quality"],
         };

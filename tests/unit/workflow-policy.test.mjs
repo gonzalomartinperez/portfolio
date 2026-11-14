@@ -6,7 +6,7 @@ import { validateWorkflowPolicy } from "../../tools/workflow-policy.mjs";
 
 const SHA = "a".repeat(40);
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
+const NIGHTLY = ["prepare", "quality", "browser", "visual", "fluidity", "links", "bundle"];
 const CORE_NAMES = {
   workflows: "Workflow validation",
   secrets: "Secret scan",
@@ -21,6 +21,7 @@ const NIGHTLY_NAMES = {
   quality: "Nightly quality checks",
   browser: `Nightly browser tests (\${{ matrix.shard }}/8)`,
   visual: "Nightly visual checks",
+  fluidity: "Nightly fluidity checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
   checks: "Nightly required checks",
@@ -68,11 +69,14 @@ function fixture(profile = "core") {
           quality: "prepare",
           browser: "quality",
           visual: "quality",
+          fluidity: "quality",
           links: "quality",
           bundle: "quality",
         };
   for (const [id, prerequisite] of Object.entries(dependencies)) jobs[id].needs = prerequisite;
-  for (const id of profile === "core" ? ["hosting", "browser"] : ["browser", "visual"]) {
+  for (const id of profile === "core"
+    ? ["hosting", "browser"]
+    : ["browser", "visual", "fluidity"]) {
     jobs[id].container = { image: "reviewed-container" };
     jobs[id].steps.shift();
   }
@@ -329,7 +333,7 @@ reject(
   /quality: must need exactly prepare/,
   "nightly",
 );
-for (const id of ["browser", "visual", "links", "bundle"]) {
+for (const id of ["browser", "visual", "fluidity", "links", "bundle"]) {
   reject(
     `Nightly ${id} requires quality`,
     (w) => {

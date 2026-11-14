@@ -78,6 +78,10 @@ Part of the [master plan](README.md). Applies [ecosystem.md](ecosystem.md) secti
 | Harness | Skill activation evals, docs checks, drift, CI profile coverage | `check-skills`, README heading check, `standards.lock` drift, `tests/unit/ci-profile.test.ts` | repo | no file outside every profile | PR (harness and docs profiles), weekly |
 | Production synthetics | Uptime and journey probes | scheduled GitHub Actions Playwright smoke (read-only, 30 min) now; Uptime Kuma at MV | live site | 3 consecutive failures open an issue | continuous |
 
+### Fluidity and GPU lane cadence (PF-M2-8)
+
+`tests/browser/fluidity.spec.ts` runs through `playwright.fluidity.config.ts` (Chromium `desktop`, CDP 4x CPU throttle, full and `reduced` lanes) and is excluded from the default browser config, so the PR shards and the planner never see it. It runs in the nightly `fluidity` job and writes `.artifacts/fluidity/*.json`. `tools/fluidity-budget.ts` compares each scenario with `ratchets/fluidity.json`: a regression beyond the tolerance fails; a miss against the thresholds is an annotation while `mode` is `warn` (PF-M2-11 enforces after `warnSince`, 2026-11-14 plus 14 days). The PR trigger on `scene` changes needs a `scene` group in the classify profile, which `.github/ci-profile.json` does not define yet; until the coordinator adds it, fluidity is nightly only. The GPU lane runs weekly on the owner's machine as a manual checklist item (hero-particles.md 11.5), with no workflow.
+
 ## 4. Runner and mutation decision (E7, PF-D8)
 
 Spike PF-M2-1 (1-2 days): run StrykerJS with the Vitest runner and with `tap-runner` on `node:test`, and the Stryker TypeScript checker under TS 7 (needs a TS 6 alias until 7.1). Outcome per DR-09: one decision for all four TypeScript repos (Vitest 4 preferred if StrykerJS works with TS 7, otherwise `node:test` with the tap-runner); the Vitest-named rows in this catalog assume the preferred outcome and are renamed if the spike picks the fallback. Vitest Browser Mode is not used for mutation. The 18 `.test.mjs` files convert to TypeScript in M2 with the runner.
