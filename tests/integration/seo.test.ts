@@ -20,6 +20,12 @@ const publicPaths = siteRoutes.flatMap(({ path }) =>
   locales.map((locale) => ({ locale, route: localePath(locale, path) })),
 );
 const absolute = (route: string) => new URL(route, siteUrl).href;
+/**
+ * The root canonical and alternates render without the trailing slash (`https://host`) while the
+ * sitemap lists `https://host/`; both name the same URL, so tag values compare after parsing.
+ */
+const sameUrl = (actual: string | undefined, route: string) =>
+  actual !== undefined && new URL(actual).href === absolute(route);
 
 let server: Awaited<ReturnType<typeof startTestServer>> | undefined;
 const bodies = new Map<string, string>();
@@ -152,7 +158,7 @@ test("robots.txt allows crawling and points at the sitemap", async () => {
 test("every page has an absolute self-referencing canonical", () => {
   for (const { route } of publicPaths) {
     const body = bodies.get(route) as string;
-    assert.equal(canonicalOf(body), absolute(route), `${route}: canonical`);
+    assert.ok(sameUrl(canonicalOf(body), route), `${route}: canonical is ${canonicalOf(body)}`);
   }
 });
 
@@ -171,9 +177,12 @@ test("hreflang alternates are complete, absolute and reciprocal", () => {
       `${route}: hreflang set`,
     );
     for (const option of locales) {
-      assert.equal(alternates[htmlLang[option]], absolute(localePath(option, path)), route);
+      assert.ok(
+        sameUrl(alternates[htmlLang[option]], localePath(option, path)),
+        `${route}: ${option} alternate is ${alternates[htmlLang[option]]}`,
+      );
     }
-    assert.equal(alternates["x-default"], absolute(localePath("en", path)), `${route}: x-default`);
+    assert.ok(sameUrl(alternates["x-default"], localePath("en", path)), `${route}: x-default`);
     // Reciprocity: each alternate page declares the identical set.
     for (const target of Object.values(alternates)) {
       const targetRoute = new URL(target).pathname;

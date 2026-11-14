@@ -71,10 +71,10 @@ Content and SEO checks (PF-M2-13): `test:content` covers EN/ES key parity and th
 facts-to-site skeleton (`tests/unit/facts-sync.test.ts`, numerals checked against
 `content/cv-public.json`; full coverage is PF-M6-2). `test:rendered` also runs
 `tests/integration/seo.test.ts` (JSON-LD, sitemap, robots, canonical, reciprocal hreflang).
-`npm run test:spelling` runs cspell (`cspell.json`, en-US plus Spanish through
-`@cspell/dict-es-es`, which has no separate es-419 variant; project words live in
-`config/cspell-words.txt`). It needs the `cspell` and `@cspell/dict-es-es` devDependencies and
-is not in `check:quality` until they are installed. `cv:sync:check` is not in `check:quality`
+`npm run test:spelling` runs cspell in `check:quality` (`cspell.json`: en-US plus Spanish through
+`@cspell/dict-es-es`, which is the only Spanish dictionary and has no es-419 variant; project
+words live in `config/cspell-words.txt`, with British spellings and missing accents in older docs
+listed in labeled sections until they are converted). `cv:sync:check` is not in `check:quality`
 because it needs the private approved CV source, facts and release manifest as arguments;
 it runs where those inputs exist, while `tests/unit/cv-export.test.ts` guards the
 committed snapshot in CI. The nightly `links` job runs the rendered-link assertions; a
