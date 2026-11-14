@@ -1,0 +1,29 @@
+{
+  "evals": [
+    {
+      "prompt": "Implement PF-M3-5 (a focused change to src/features/project-gallery) from a clean develop.",
+      "assertions": [
+        "Creates a dedicated worktree and a standard task branch from origin/develop.",
+        "Keeps the change to the stated files and adds a test with the behavior.",
+        "Runs architecture, lint, typecheck, affected tests and npm run check, and reports exact results.",
+        "Does not push or open a PR unless authorized."
+      ]
+    },
+    {
+      "prompt": "The task adds a new client component that needs the content registry. Implement it.",
+      "assertions": [
+        "Passes only the smallest serializable display data from a Server Component.",
+        "Does not import the complete bilingual content registry into client code.",
+        "Runs npm run test:architecture after adding imports."
+      ]
+    },
+    {
+      "prompt": "Finish the task and prepare the PR description.",
+      "assertions": [
+        "Fills the PR template sections Summary, Evidence, Docs and agents, Review chain, Risk.",
+        "Lists real commands with pass/fail and what could not be verified.",
+        "Does not claim a Codex second opinion that was not run."
+      ]
+    }
+  ]
+}

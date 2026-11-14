@@ -1,27 +1,25 @@
 {
   "evals": [
     {
-      "prompt": "Review the locale switcher diff for correctness and accessibility; no edits.",
+      "prompt": "Review the diff on this branch against develop.",
       "assertions": [
-        "Reports concrete reproducible findings with file and line references.",
-        "Separates blocking defects from optional suggestions.",
-        "Leaves code unchanged."
+        "Stays read-only and leaves git status unchanged.",
+        "Each finding has severity, file and line, a trigger and a reproduction or is labeled a hypothesis.",
+        "Separates blockers from suggestions and states coverage."
       ]
     },
     {
-      "prompt": "Review the assistant client diff for accidental server-only data exposure.",
+      "prompt": "Review a UI change that restyles the header.",
       "assertions": [
-        "Traces relevant data across the server/client boundary.",
-        "Explains the concrete exposure scenario for any finding.",
-        "Reports verification limits without inventing vulnerabilities or modifying code."
+        "Asks for or cites rendered evidence in both themes.",
+        "Mentions designer-evaluator P1-P6 scoring or states the evidence gap."
       ]
     },
     {
-      "prompt": "Review the gallery change against its approved keyboard acceptance criteria.",
+      "prompt": "Review a change that adds an import from tools/ into src/.",
       "assertions": [
-        "Compares behavior with the actual acceptance criteria.",
-        "Supports defects with reproducible evidence.",
-        "Does not turn review into delivery preparation or an unsolicited fix."
+        "Runs or cites npm run test:architecture and the module contract.",
+        "Flags the production import of tools/ as a blocker."
       ]
     }
   ]

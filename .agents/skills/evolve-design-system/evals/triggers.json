@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Change the accent token in both themes and check contrast.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add a new variant to the Button primitive.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Adjust the surface tokens for the light theme and verify ratios.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Update the shadcn card primitive without losing local accessibility changes.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Introduce a new text-muted token and migrate its consumers.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Increase the minimum control size across primitives.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Refresh the line colors in dark mode and regenerate baselines through CI.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Rename a semantic token and update the Tailwind bridge.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Check which components consume --accent-wash before I change it.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Add a focus ring token that meets 3:1 contrast in both themes.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Rewrite the hero headline copy.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Animate the card entrance.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review this diff.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Audit every route for axe violations.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Lay out a one-off section on the About page.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Update the Next.js dependency.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Diagnose a hydration bug.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Take screenshots at all widths.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Tune the solar scene camera.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Plan a new page.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

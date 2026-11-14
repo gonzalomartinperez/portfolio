@@ -51,7 +51,7 @@
     "test:dependency-policy": "vitest run tests/unit/dependency-policy.test.ts",
     "check:quality": "npm run test:architecture && npm run test:properties && npm run test:analytics && npm run test:dependency-policy && npm run test:repository && npm run test:assistant-contract && npm run test:assistant && npm run typecheck && npm run typecheck:assistant && npm run test:content && npm run test:identity && npm run test:documents && npm run test:ci-policy && npm run test:ratchets && npm run test:quarantine && npm run lint && npm run test:skills && npm run test:spelling",
     "test:ci-policy": "vitest run tests/unit/workflow-policy.test.ts tests/unit/ci-profile.test.ts tests/unit/ci-build-provenance.test.ts tests/unit/nightly-candidate.test.ts && node tools/workflow-policy.mjs",
-    "test:skills": "python3 tools/check-skills.py --skills .agents/skills --claude-links .claude/skills",
+    "test:skills": "python3 tools/check-skills.py --skills .agents/skills --claude-links .claude/skills && vitest run tests/unit/skills-check.test.ts",
     "test:properties": "vitest run tests/unit/properties",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",

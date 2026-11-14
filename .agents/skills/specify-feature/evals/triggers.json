@@ -1,62 +1,102 @@
 {
   "queries": [
     {
-      "query": "Plan a bilingual project comparison section; define acceptance criteria without implementing it.",
+      "query": "Plan a keyboard-accessible comparison section; do not implement it yet.",
       "should_trigger": true,
       "split": "train"
     },
     {
-      "query": "Scope a keyboard-accessible technology filter and write a delivery plan only.",
+      "query": "Write a spec with measurable acceptance criteria for the stack page filter.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Scope the work to add a print stylesheet for the CV.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Draft docs/specs for the new contact form and list the affected files.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "What would it take to add dark-mode charts? Produce a plan, not code.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Define acceptance criteria and a delivery plan for a language-persistence feature.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Break the lab page idea into small vertical slices with verification per slice.",
       "should_trigger": true,
       "split": "validation"
     },
     {
-      "query": "Write a specification for a theme-aware CV download card; no code changes.",
-      "should_trigger": true,
-      "split": "train"
-    },
-    {
-      "query": "Define observable requirements for the portfolio mobile navigation redesign.",
-      "should_trigger": true,
-      "split": "train"
-    },
-    {
-      "query": "Break the proposed case-study gallery into a small vertical slice before implementation.",
+      "query": "Which CI profile would a change to the gallery trigger? Write that into a spec.",
       "should_trigger": true,
       "split": "validation"
     },
     {
-      "query": "Help decide the interaction states and acceptance criteria for a new education timeline.",
+      "query": "Turn this vague idea for a testimonials strip into requirements and non-goals.",
       "should_trigger": true,
-      "split": "train"
+      "split": "validation"
     },
     {
-      "query": "Implement the approved bilingual project comparison section using existing cards.",
+      "query": "Plan the migration of the stack page to server components and name decisions needed.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Implement the approved comparison section.",
       "should_trigger": false,
       "split": "train"
     },
     {
-      "query": "Build the technology filter from the accepted spec and run checks.",
+      "query": "Review this diff for regressions.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Why does the gallery lose focus? Diagnose it.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Write the ADR for choosing Vitest.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Upgrade the dependency group from Dependabot.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Run the visual audit at all widths.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Change the headline text in the hero in both languages.",
       "should_trigger": false,
       "split": "validation"
     },
     {
-      "query": "Review the proposed CV card diff for correctness only.",
-      "should_trigger": false,
-      "split": "train"
-    },
-    {
-      "query": "Diagnose why mobile navigation throws during hydration; do not fix it.",
+      "query": "Verify the release.",
       "should_trigger": false,
       "split": "validation"
     },
     {
-      "query": "Apply the approved stable Playwright patch upgrade.",
+      "query": "Refresh the assistant API contract snapshot.",
       "should_trigger": false,
-      "split": "train"
+      "split": "validation"
     },
     {
-      "query": "Prepare the completed gallery change for handoff without committing.",
+      "query": "Continue the refactor from RESUME.md.",
       "should_trigger": false,
       "split": "validation"
     }

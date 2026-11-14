@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Continue the master refactor from where the last session stopped.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "What is the next milestone item according to the roadmap?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Read RESUME.md and tell me the state of the refactor.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Which M3 tasks are done and which are blocked?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Is any refactor PR still in flight before I start something new?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Find the first todo row whose dependencies are done.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "I am a fresh session with no history; orient me on the portfolio refactor.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Check progress.md and the git log and report what is left in M2.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Which owner inputs are still pending for the refactor?",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Resume the portfolio plan and name the next task and its exit check.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Implement PF-M3-5 now.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Write a new plan for a redesign.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review the open PR diff.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Verify the release candidate.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Debug the failing nightly job.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Run the scorecard and compare ratchets.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Write an ADR for the worktree policy.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Update the dependency group.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Edit the roadmap status of a task to done.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Specify the lab page.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

@@ -246,11 +246,14 @@ The guard hooks and `npm run test:skills` need `python3` on the machine.
 | Skill | Use |
 | --- | --- |
 | `specify-feature` | Scope, acceptance criteria, design decisions, and a delivery plan |
-| `implement-feature` | A tested vertical slice with clean, accessible Next.js code |
+| `implement-task` | A ready task through the per-PR pipeline: worktree, tests, evidence, review chain |
 | `debug-issue` | Reproduction, root cause, and an authorized regression fix |
-| `review-change` | Read-only correctness, security, accessibility, and maintainability review |
-| `update-dependencies` | Compatible stable upgrades with lockfile and regression checks |
-| `prepare-delivery` | Final verification and an authorized commit or push |
+| `review-change` | Independent read-only review that reproduces every finding |
+| `update-dependencies` | The weekly Dependabot PR: changelogs, fixes on its branch, green CI |
+| `verify-release` | Release candidate checks: VERSION, CHANGELOG, gates, rollout flags |
+| `resume-refactor`, `score-repo`, `write-adr` | Continue the plan, run the scorecard against ratchets, record a decision |
+| `audit-visual`, `audit-accessibility`, `audit-performance` | Route-level audits on a local production build |
+| `evolve-design-system`, `change-content`, `animate-scene`, `refresh-contract` | Tokens and primitives, bilingual copy from approved facts, scene motion, assistant contract snapshot |
 
 Select relevant skills automatically by the task and description; explicit commands
 are optional. For parent-started sessions, use the local discovery fallback in
@@ -270,7 +273,7 @@ publish hooks run automatically.
 - `.worktreeinclude` copies no local files into new worktrees, including secrets.
 - `.agents/skills/` owns procedures, metadata and trigger/output eval fixtures;
   `.claude/skills/` links to them. Run `npm run test:skills` to validate the catalog
-  with `tools/check-skills.py`; it also runs in `check:quality`.
+  with `tools/check-skills.py` (`tests/unit/skills-check.test.ts` covers the checker); it also runs in `check:quality`.
 - `tests/unit/harness-hooks.test.ts` and `tests/unit/harness-config.test.ts` run in
   `test:repository` and verify guard behavior, permissions, server pins and links.
 

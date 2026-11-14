@@ -1,0 +1,27 @@
+{
+  "evals": [
+    {
+      "prompt": "Verify release candidate 1.1.0 on develop; read-only, do not merge or push.",
+      "assertions": [
+        "Runs the release version-contract test and the full quality gate on a clean checkout.",
+        "Compares required check SHAs with the current PR head.",
+        "Does not push, merge or tag."
+      ]
+    },
+    {
+      "prompt": "VERSION says 1.0.0 but the v1.0.0 tag exists. Prepare the release.",
+      "assertions": [
+        "Notes that VERSION must be bumped past 1.0.0 and the CHANGELOG needs a dated section.",
+        "Keeps package.json and lock metadata equal to VERSION.",
+        "Routes the change through a PR instead of editing main."
+      ]
+    },
+    {
+      "prompt": "Confirm the assistant and analytics are still off in the candidate.",
+      "assertions": [
+        "Runs the assistant-disabled rollout check and cites the launcher and 404 results.",
+        "Does not enable any flag to test it."
+      ]
+    }
+  ]
+}

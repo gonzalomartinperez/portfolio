@@ -1,14 +1,14 @@
 {
   "queries": [
     {
-      "query": "Diagnose why the Spanish homepage flashes on locale changes; do not fix it yet.",
+      "query": "Diagnose why the Spanish homepage flashes on locale changes; diagnosis only.",
       "should_trigger": true,
       "split": "train"
     },
     {
-      "query": "Reproduce the hydration error when toggling the portfolio theme.",
+      "query": "Reproduce the hydration error when toggling the theme.",
       "should_trigger": true,
-      "split": "validation"
+      "split": "train"
     },
     {
       "query": "Find the root cause of the broken CV download link in the local build.",
@@ -21,42 +21,82 @@
       "split": "train"
     },
     {
-      "query": "Diagnose the failing production build and apply the smallest requested fix.",
+      "query": "The production build fails after the refactor; find out why.",
       "should_trigger": true,
-      "split": "validation"
+      "split": "train"
+    },
+    {
+      "query": "Why does the architecture guard report a dependency path from the hero view?",
+      "should_trigger": true,
+      "split": "train"
     },
     {
       "query": "Reproduce and fix the reduced-motion regression in the hero fallback.",
       "should_trigger": true,
-      "split": "train"
+      "split": "validation"
     },
     {
-      "query": "Review the locale switcher diff for possible correctness issues; no reported failure.",
+      "query": "A test passes locally but fails in CI; find the first real failure.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Diagnose the stale CV hash on the served download.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "The hero flickers on rapid scroll reversal; reproduce it and find the cause.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Review this diff for bugs before merge.",
       "should_trigger": false,
       "split": "train"
     },
     {
-      "query": "Review the theme toggle changes for accessibility without editing files.",
+      "query": "Implement the next roadmap task.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Audit all routes for accessibility problems.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Make the home page faster; measure the Lighthouse gate.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Update dependencies to the latest stable versions.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Scope a new feature and write acceptance criteria.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Add a new copy paragraph to the About page.",
       "should_trigger": false,
       "split": "validation"
     },
     {
-      "query": "Inspect the CV card PR for security and maintainability findings.",
-      "should_trigger": false,
-      "split": "train"
-    },
-    {
-      "query": "Plan keyboard behavior for a gallery that has not been built yet.",
+      "query": "Verify the release candidate.",
       "should_trigger": false,
       "split": "validation"
     },
     {
-      "query": "Implement the approved hero fallback feature from its specification.",
+      "query": "Record the dependency decision as an ADR.",
       "should_trigger": false,
-      "split": "train"
+      "split": "validation"
     },
     {
-      "query": "Verify the completed build fix and prepare a handoff summary.",
+      "query": "Capture screenshots of every route in both themes.",
       "should_trigger": false,
       "split": "validation"
     }
