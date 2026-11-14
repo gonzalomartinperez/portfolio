@@ -39,7 +39,8 @@ export function buildConstellation(count: number, seed = 20260912): Constellatio
   const seeds = new Float32Array(count);
 
   for (let i = 0; i < count; i += 1) {
-    const y = 1 - (i / (count - 1)) * 2;
+    // A single point sits on the equator instead of dividing by zero.
+    const y = count > 1 ? 1 - (i / (count - 1)) * 2 : 0;
     const ringRadius = Math.sqrt(Math.max(0, 1 - y * y));
     const theta = GOLDEN_ANGLE * i;
     // A thin shell rather than a filled volume: even surface distribution projects densest

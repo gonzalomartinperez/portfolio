@@ -130,6 +130,8 @@ jobs:
         run: git diff --exit-code -- contracts/assistant-api
       - name: Check architecture, contracts, units, lint and types
         run: npm run check:quality
+      - name: Run property tests with nightly sample count
+        run: FAST_CHECK_RUNS=1000 npm run test:properties
       - name: Build one synthetic-enabled candidate
         run: npm run build
       - name: Prove the complete disjoint browser and visual inventory

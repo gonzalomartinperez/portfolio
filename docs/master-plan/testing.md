@@ -78,6 +78,42 @@ Part of the [master plan](README.md). Applies [ecosystem.md](ecosystem.md) secti
 | Harness | Skill activation evals, docs checks, drift, CI profile coverage | `check-skills`, README heading check, `standards.lock` drift, `tests/unit/ci-profile.test.ts` | repo | no file outside every profile | PR (harness and docs profiles), weekly |
 | Production synthetics | Uptime and journey probes | scheduled GitHub Actions Playwright smoke (read-only, 30 min) now; Uptime Kuma at MV | live site | 3 consecutive failures open an issue | continuous |
 
+### Named properties (PF-M2-9)
+
+- `property: catalogue filtering is idempotent`
+- `property: catalogue filtering preserves subset order and input`
+- `property: empty catalogue filters retain every nonempty group`
+- `property: catalogue queries ignore surrounding whitespace case and accents`
+- `property: catalogue finds technology names slugs aliases and evidence`
+- `property: carousel rows partition grouped input exactly once`
+- `property: cloud layouts are finite bounded and deterministic`
+- `property: constellation outputs are finite, bounded and seed-stable`
+- `property: constellation projection is finite bounded depth-ordered and seed-stable`
+- `property: evidence URL normalization is idempotent and HTTPS-only`
+- `property: CV inline parser fuzzing rejects safely and emits only safe links`
+- `property: CV snapshot arbitrary JSON rejects with known error types`
+- `property: CV snapshot structured fuzzing never exports unsafe links`
+- `property: content identifier fuzzing returns known entries or explicit rejection`
+- `property: locale routes round-trip shared paths and preserve URL suffixes`
+- `property: locale switching normalizes prefixes exactly once`
+- `property: technology slug lookup normalizes case and whitespace`
+
+These tests live in `tests/unit/properties/` and run through `check:quality` on PRs
+with 100 cases per property. The nightly quality job adds a 1,000-case run via
+`FAST_CHECK_RUNS=1000 npm run test:properties`. Replay failures with fast-check’s
+reported seed and shrink path. `tests/helpers/property-runs.ts` validates the override
+as an integer from 1 through 100,000.
+
+Current-source limits: locale prefix normalization composes `stripLocale` with
+`localePath`, whose input is a shared unprefixed route. Empty catalogue filters retain
+all technologies and omit empty groups. Carousel partitions assume unique category
+groups covering the input. There is no exported timeline, easing function, figure
+sampler or matching permutation helper; easing is private to the scene adapter.
+Content uses TypeScript schemas and static-source guards in `content.test.ts`, with
+no runtime schema validator to fuzz. The suite fuzzes the exported content identifier
+lookups and CV snapshot/inline parsers instead; malformed CV structures may reject
+with `AssertionError` or `TypeError`, while successful links must be HTTPS.
+
 ## 4. Runner and mutation decision (E7, PF-D8)
 
 Spike PF-M2-1 (1-2 days): run StrykerJS with the Vitest runner and with `tap-runner` on `node:test`, and the Stryker TypeScript checker under TS 7 (needs a TS 6 alias until 7.1). Outcome per DR-09: one decision for all four TypeScript repos (Vitest 4 preferred if StrykerJS works with TS 7, otherwise `node:test` with the tap-runner); the Vitest-named rows in this catalog assume the preferred outcome and are renamed if the spike picks the fallback. Vitest Browser Mode is not used for mutation. The 18 `.test.mjs` files convert to TypeScript in M2 with the runner. **Decided 2026-11-14** ([ADR 0010](../adr/test-runner-vitest.md)): Vitest 5 with the Stryker Vitest runner; the Stryker TypeScript checker waits for TypeScript 7.1.
