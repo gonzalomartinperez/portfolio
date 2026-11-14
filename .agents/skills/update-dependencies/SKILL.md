@@ -10,7 +10,7 @@ metadata:
 # Update Dependencies
 
 1. Read AGENTS.md, package.json, the lockfile, and .nvmrc. Distinguish evaluation from authorized upgrades.
-   For Dependabot proposals, follow [the manual dependency policy](../../../docs/dependency-updates.md):
+   For Dependabot proposals, follow [the manual dependency policy](../../../docs/how-to/handle-the-weekly-dependency-pr.md):
    metadata assessment and `dependencies` never authorize a merge. Preserve
    pending proposals and use the current head’s required CI and actual human review.
 2. Read [the compatibility procedure](references/compatibility.md) for runtime,
@@ -18,7 +18,7 @@ metadata:
    evidence requirements without freezing version numbers in the skill.
    Check official support policies, release notes, security advisories, engines, and peer dependency ranges for the proposed versions.
 3. Prefer Node and Next supported LTS lines. Read README.md for the validated TypeScript baseline and integration caveats; recommend major migrations separately with evidence. Check compiler-API consumers and native optional packages when evaluating TypeScript changes.
-   Consult docs/technology.md and docs/deployment.md for the tested host contract.
+   Consult docs/reference/technology-catalogue.md and docs/how-to/deploy-hostinger.md for the tested host contract.
    Keep Next.js and SWC WASM versions aligned; preserve existing lockfile platform
    selectors. Compiler/runtime changes must pass both quality and Hostinger/GLIBC
    CI jobs. Distinguish installed package availability from the loader actually

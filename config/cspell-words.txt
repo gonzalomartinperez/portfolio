@@ -247,3 +247,4 @@ internetdisconnected
 noopener
 noreferrer
 referrerpolicy
+Diataxis

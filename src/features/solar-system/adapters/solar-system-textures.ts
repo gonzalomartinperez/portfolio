@@ -23,7 +23,7 @@ const optionalTextures = new Set<SolarTextureName>([
   "earth-night",
   "earth-clouds",
 ]);
-/** Linear material data rather than color; see docs/assets/solar-system.md. */
+/** Linear material data rather than color; see docs/reference/assets/solar-system.md. */
 const dataTextures = new Set<SolarTextureName>(["earth-normal", "earth-specular"]);
 
 export const sourceWidth = (source: TextureSource) =>

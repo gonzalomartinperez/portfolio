@@ -19,7 +19,7 @@ Date: 2026-09-13. Baseline: `a305b60`.
   scene choreography with mobile tap behavior and static fallbacks.
 
 See [content decisions](content-migration.md), [academic reconciliation](academic-evidence.md)
-and the [public export contract](../public-content.md).
+and the [public export contract](../reference/public-content.md).
 
 ## Scene measurements
 
@@ -69,7 +69,7 @@ the isolated candidate). No dependency, budget or timeout was relaxed.
 - Earlier integrated two-worker runs had three, then one, scene timeout under
   software-renderer contention (the latter: 98 passed, one skipped, one failed).
   They are not evidence of acceptance. Browser verification now defaults to one
-  worker following [the research findings](../research/motion-performance.md).
+  worker following [the research findings](../explanation/research/motion-performance.md).
   Assertions and timeouts remain unchanged.
 
 Integrated local checks passed: five repository tests, 23 content/catalogue/export

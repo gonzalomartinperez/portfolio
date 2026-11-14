@@ -40,7 +40,7 @@ Date: 2026-10-24. Base: `origin/develop` at `a40aa7a`.
 | AC-16 | `npm run cv:sync:check` against the approved inputs; `documents.spec.ts` and `rendered.test.mjs` check new paths, hashes and download names; a local `next start` returns 308 from the old PDF paths | Pass |
 
 Item 4 evidence: the portfolio docs record owner confirmation only for Fine-tuning
-(general skill, `docs/research/engineering-profile-2026-10-10.md`). The other eight
+(general skill, `docs/explanation/research/engineering-profile-2026-10-10.md`). The other eight
 are not in the v3 brief or the canonical profile. The private career inventory
 (`career-ops/perfil/inventario-tecnologico.md`, confirmations of 2026-09-20 to
 2026-10-03) lists them for Rampy, with "application/integration only" limits for the

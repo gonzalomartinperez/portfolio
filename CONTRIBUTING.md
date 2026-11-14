@@ -13,8 +13,8 @@ grant a reuse license; see [rights](README.md#rights).
 
 ## Start with a reproducible checkout
 
-Read [AGENTS.md](AGENTS.md), the [development workflow](docs/development.md) and
-[engineering standards](docs/engineering-standards.md). Use the exact Node.js version
+Read [AGENTS.md](AGENTS.md), the [development workflow](docs/how-to/develop.md) and
+[engineering standards](docs/reference/engineering-standards.md). Use the exact Node.js version
 in `.nvmrc`, npm within `package.json`'s supported range, and the committed lockfile:
 
 ```sh
@@ -27,7 +27,7 @@ npm run dev
 The default site runs at `http://localhost:3000` without credentials, a database or
 a model provider. Keep the assistant and analytics disabled for normal work. Optional integration
 configuration and contract ownership are explained in the
-[native assistant guide](docs/native-assistant.md); do not add provider keys to this
+[native assistant guide](docs/explanation/native-assistant.md); do not add provider keys to this
 frontend. Local `.env.local` is ignored, but ignoring a file does not remove it if
 it has already been tracked.
 
@@ -39,12 +39,12 @@ it has already been tracked.
 2. State the problem, intended behavior and observable acceptance criteria. Use a
    specification for substantial changes; a clear issue or task is enough for a
    small fix. Preserve approved claims, metrics and employer materials.
-3. Follow the [source module contract](docs/architecture.md#source-module-contract)
-   and [code-quality standard](docs/code-quality.md). Keep domain logic independent
+3. Follow the [source module contract](docs/architecture/overview.md#source-module-contract)
+   and [code-quality standard](docs/reference/code-quality.md). Keep domain logic independent
    from rendering and infrastructure; default to Server Components and use narrow
    client boundaries. Avoid speculative frameworks or layers.
 4. Keep code, documentation and commit messages in English. Apply the
-   [editorial guide](docs/editorial-guidelines.md) to US English and neutral Spanish
+   [editorial guide](docs/reference/editorial-guidelines.md) to US English and neutral Spanish
    interface copy. Update both locales and relevant documentation together.
 
 Coordinate concurrent work before editing shared files. Give writing agents
@@ -65,9 +65,9 @@ git diff --check
 `check` includes architecture fixtures and source analysis, repository/content
 invariants, assistant contract checks, lint, a type-checked production build and
 budgets, including the default-off analytics policy and transport checks. Enabled
-full-browser QA requires the [synthetic analytics configuration](docs/development.md#isolated-analytics-verification),
+full-browser QA requires the [synthetic analytics configuration](docs/how-to/develop.md#isolated-analytics-verification),
 not a live API or provider key. Select production, browser and visual checks from the
-[task-specific QA matrix](docs/development.md#task-specific-qa). Install the matching
+[task-specific QA matrix](docs/how-to/develop.md#task-specific-qa). Install the matching
 Playwright browsers with
 `PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install --with-deps chromium firefox webkit`
 when full browser verification is needed. Use the documented owned-port settings for concurrent runs.
@@ -82,7 +82,7 @@ Distinguish blocking defects with reproducible evidence from suggestions. Follow
 local formatter rules rather than adding manual formatting conventions. Review
 staged changes for secrets, private documents, generated output and unrelated work.
 Use synthetic examples in fixtures and redact sensitive diagnostics. Run the
-[redacted secret checks](docs/development.md#redacted-secret-checks) for tracked
+[redacted secret checks](docs/how-to/develop.md#redacted-secret-checks) for tracked
 files/history and, after building, uploaded build artifacts; a gitignored tracked file
 is still in scope.
 
@@ -100,7 +100,7 @@ administrative bypass. Keep `main` and `develop`; remove task branches only afte
 verified integration and a clean worktree.
 
 A merged PR and green CI do not prove deployment. Follow the
-[deployment guide](docs/deployment.md) for observed release evidence and a focused
+[deployment guide](docs/how-to/deploy-hostinger.md) for observed release evidence and a focused
 fix or revert PR if recovery is needed. Assistant activation, hosting, DNS,
 credentials, paid services and production operations require explicit authority;
 contributing instructions do not grant it.

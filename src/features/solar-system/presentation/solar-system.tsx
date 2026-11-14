@@ -28,7 +28,7 @@ const css = (value: number, unit: string) => `${value.toFixed(4)}${unit}`;
 const layouts = ["landscape", "portrait"] as const satisfies readonly SolarLayout[];
 /**
  * Static-scene thumbnail widths. Each covers twice (the surface shows half the map) the body's
- * largest measured diameter at 3x density; see docs/assets/solar-system.md. The Sun, Jupiter and
+ * largest measured diameter at 3x density; see docs/reference/assets/solar-system.md. The Sun, Jupiter and
  * Saturn reuse the compact reading maps, so phones download them once.
  */
 const fallbackTextureWidths = {

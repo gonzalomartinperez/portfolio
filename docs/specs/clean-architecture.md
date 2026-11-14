@@ -39,8 +39,8 @@ Use Babel Parser as development tooling for TypeScript/JSX dependency extraction
 TypeScript 7 no longer exposes the old compiler API used by dependency-cruiser's
 TypeScript wrapper. Babel 7.29.9 also supports the retained Node 24.6 hosting build;
 Babel 8 requires a newer Node baseline. No runtime dependency is added.
-See [research](../research/clean-architecture.md) and
-[engineering standards](../engineering-standards.md).
+See [research](../explanation/research/clean-architecture.md) and
+[engineering standards](../reference/engineering-standards.md).
 
 ## Delivery plan
 

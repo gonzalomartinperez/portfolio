@@ -29,7 +29,7 @@ outside this change.
 
 ## Verification
 
-The [research record](../research/ci-efficiency.md) documents three successful baseline
+The [research record](../explanation/research/ci-efficiency.md) documents three successful baseline
 runs and separates modeled placement estimates from measured workflow duration.
 Unit tests exercise exact coverage, added tests, deterministic balance, invalid
 selection, native discovery normalization and unsupported serial suites. Real CLI

@@ -27,9 +27,9 @@ technical choices do not establish anonymity or a privacy-law exemption. Report 
 cross-boundary concern privately so it can be routed
 without copying sensitive evidence across public repositories.
 
-See the [architecture](architecture.md),
-[public-content contract](public-content.md) and
-[native assistant boundary](native-assistant.md) for the intended separation.
+See the [architecture](architecture/overview.md),
+[public-content contract](reference/public-content.md) and
+[native assistant boundary](explanation/native-assistant.md) for the intended separation.
 There is no application database or model-provider key in this website. Values
 exposed through client bundles, public environment variables, HTML or assets must
 always be treated as public.
@@ -46,7 +46,7 @@ findings instead.
 Rotation, account changes, production response and history rewriting require the
 appropriate owner's authority and a coordinated recovery plan. Ordinary code
 changes follow protected PRs and required checks; use the
-[deployment guide](deployment.md) for release and revert procedures.
+[deployment guide](how-to/deploy-hostinger.md) for release and revert procedures.
 
 Dependency audits, automated checks and review reduce risk; they are not proof
 that a deployment or historical repository contains no vulnerability or secret.
