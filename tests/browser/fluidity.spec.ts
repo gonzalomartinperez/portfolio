@@ -1,6 +1,13 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { evaluate, type Measurement, type Ratchet, summarize } from "../../tools/fluidity-budget";
+import {
+  evaluate,
+  type Measurement,
+  markdownSummary,
+  type Ratchet,
+  summarize,
+  type Verdict,
+} from "../../tools/fluidity-budget";
 
 type Raw = { frameDeltas: number[]; loafDurations: number[]; interactionDurations: number[] };
 type Probe = { start(): void; stop(): Raw; appRaf(): number };
@@ -32,11 +39,15 @@ async function installProbe(page: Page) {
       last = now;
       nativeRaf(loop);
     };
+    const observers: { observer: PerformanceObserver; handle: (e: PerformanceEntry) => void }[] =
+      [];
     const observe = (type: string, handle: (entry: PerformanceEntry) => void, extra = {}) => {
       try {
-        new PerformanceObserver((list) => {
+        const observer = new PerformanceObserver((list) => {
           if (running) for (const entry of list.getEntries()) handle(entry);
-        }).observe({ type, buffered: false, ...extra });
+        });
+        observer.observe({ type, buffered: false, ...extra });
+        observers.push({ observer, handle });
       } catch {
         // The entry type is unsupported; the metric stays empty.
       }
@@ -50,6 +61,10 @@ async function installProbe(page: Page) {
       },
       { durationThreshold: 16 },
     );
+    // A hidden tab pauses rAF; do not count the gap as one giant frame.
+    document.addEventListener("visibilitychange", () => {
+      last = 0;
+    });
     (window as unknown as { __fluidity: Probe }).__fluidity = {
       start() {
         raw = { frameDeltas: [], loafDurations: [], interactionDurations: [] };
@@ -60,6 +75,9 @@ async function installProbe(page: Page) {
         nativeRaf(loop);
       },
       stop() {
+        // Flush entries the observers have not delivered yet before the window closes.
+        for (const { observer, handle } of observers)
+          for (const entry of observer.takeRecords()) handle(entry);
         running = false;
         raw.interactionDurations = [...interactions.values()];
         return raw;
@@ -78,7 +96,14 @@ async function measure(page: Page, action: () => Promise<void>): Promise<Raw & {
   });
 }
 
-const settle = (page: Page, ms = 400) => page.waitForTimeout(ms);
+// Page-side wait: poll the page clock instead of sleeping in the test runner.
+async function settle(page: Page, ms = 400) {
+  const deadline = await page.evaluate((delay) => performance.now() + delay, ms);
+  await page.waitForFunction((target) => performance.now() >= target, deadline, {
+    polling: 50,
+    timeout: ms + 60_000,
+  });
+}
 
 for (const lane of ["full", "reduced"] as const) {
   test.describe(`fluidity ${lane} motion`, () => {
@@ -187,6 +212,13 @@ for (const lane of ["full", "reduced"] as const) {
         appRaf: 0,
       });
 
+      for (const [name, value] of Object.entries(scenarios))
+        expect(value.frames, `${name}: probe sampled frames`).toBeGreaterThanOrEqual(5);
+      expect(
+        raws.flatMap((raw) => raw.interactionDurations).length,
+        "interactions: at least one Event Timing interaction",
+      ).toBeGreaterThanOrEqual(1);
+
       mkdirSync(".artifacts/fluidity", { recursive: true });
       writeFileSync(
         `.artifacts/fluidity/${lane}.json`,
@@ -194,17 +226,22 @@ for (const lane of ["full", "reduced"] as const) {
       );
 
       const failures: string[] = [];
+      const rows: { key: string; measured: Measurement; verdict: Verdict }[] = [];
       for (const [name, value] of Object.entries(scenarios)) {
-        const verdict = evaluate(
-          `${lane}/${name}`,
-          value,
-          ratchet,
-          new Date().toISOString().slice(0, 10),
-        );
+        const key = `${lane}/${name}`;
+        const verdict = evaluate(key, value, ratchet, new Date().toISOString().slice(0, 10));
+        rows.push({ key, measured: value, verdict });
         failures.push(...verdict.failures);
         for (const warning of verdict.warnings)
           test.info().annotations.push({ type: "fluidity-threshold", description: warning });
       }
+      if (process.env.GITHUB_STEP_SUMMARY)
+        appendFileSync(
+          process.env.GITHUB_STEP_SUMMARY,
+          `### Fluidity (${lane} lane, ${throttle}x CPU)\n\n${markdownSummary(rows)}\n`,
+        );
+      // Hard failures: functional errors above, the idle rAF budget below, and ratchet regressions
+      // (none until a baseline is recorded). Threshold misses and missing baselines only warn.
       expect(failures, "fluidity regressed beyond the ratchet").toEqual([]);
       if (lane === "reduced") {
         // Small budget: a handful of one-shot callbacks is fine, a continuous loop is not.
@@ -217,5 +254,6 @@ for (const lane of ["full", "reduced"] as const) {
 // A hard navigation recreates the page-side probe through the init script; wait for it.
 async function installReady(page: Page) {
   await page.waitForFunction(() => "__fluidity" in window);
+  await expect(page.locator("main")).toBeVisible();
   await settle(page, 600);
 }

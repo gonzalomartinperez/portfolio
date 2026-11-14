@@ -35,7 +35,9 @@ export type Tolerance = {
 export type Ratchet = {
   version: 1;
   mode: "warn" | "enforce";
+  /** Warn window start; enforcement begins `enforceAfterDays` later. */
   warnSince: string;
+  enforceAfterDays: number;
   thresholds: Thresholds;
   tolerance: Tolerance;
   baseline: {
@@ -112,7 +114,16 @@ export function regressions(
 
 export type Verdict = { failures: string[]; warnings: string[] };
 
-/** Regressions fail; threshold misses warn until `enforce`, or until the warn window has passed. */
+export function enforcementDate(ratchet: Pick<Ratchet, "warnSince" | "enforceAfterDays">): string {
+  const start = new Date(`${ratchet.warnSince}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() + ratchet.enforceAfterDays);
+  return start.toISOString().slice(0, 10);
+}
+
+/**
+ * Regressions fail. Threshold misses and missing baselines warn until `mode` is `enforce` and the
+ * warn window has passed; after that both fail.
+ */
 export function evaluate(
   key: string,
   measured: Measurement,
@@ -123,11 +134,32 @@ export function evaluate(
   const failures = baseline
     ? regressions(measured, baseline, ratchet.tolerance).map((entry) => `${key}: ${entry}`)
     : [];
-  const misses = thresholdMisses(measured, ratchet.thresholds).map((entry) => `${key}: ${entry}`);
-  const enforcing = ratchet.mode === "enforce" && today >= ratchet.warnSince;
+  const issues = thresholdMisses(measured, ratchet.thresholds).map((entry) => `${key}: ${entry}`);
+  if (!baseline) issues.push(`${key}: no baseline recorded (run the record runbook)`);
+  const enforcing = ratchet.mode === "enforce" && today >= enforcementDate(ratchet);
   return enforcing
-    ? { failures: [...failures, ...misses], warnings: [] }
-    : { failures, warnings: misses };
+    ? { failures: [...failures, ...issues], warnings: [] }
+    : { failures, warnings: issues };
+}
+
+export function markdownSummary(
+  rows: readonly { key: string; measured: Measurement; verdict: Verdict }[],
+): string {
+  const lines = [
+    "| Scenario | Frames | p95 ms | p99 ms | LoAF >100 ms | INP max ms | Status |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
+  ];
+  for (const { key, measured, verdict } of rows) {
+    const status = verdict.failures.length
+      ? `FAIL: ${verdict.failures.join("; ")}`
+      : verdict.warnings.length
+        ? `warn: ${verdict.warnings.join("; ")}`
+        : "ok";
+    lines.push(
+      `| ${key} | ${measured.frames} | ${measured.frameP95Ms} | ${measured.frameP99Ms} | ${measured.loafOver100} | ${measured.inpMaxMs} | ${status} |`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 export function buildBaseline(
@@ -139,25 +171,32 @@ export function buildBaseline(
   return { ...previous, baseline: { source, note, measured: runs } };
 }
 
+export type LaneArtifact = { lane?: string; scenarios?: Record<string, Measurement> };
+
+/** Flatten per-lane artifacts into `lane/scenario` keys; an artifact without a lane is invalid. */
+export function collectRuns(artifacts: readonly LaneArtifact[]): Record<string, Measurement> {
+  const runs: Record<string, Measurement> = {};
+  for (const { lane, scenarios } of artifacts) {
+    if (!lane) throw new Error("Fluidity artifact has no lane");
+    for (const [scenario, value] of Object.entries(scenarios ?? {}))
+      runs[`${lane}/${scenario}`] = value;
+  }
+  if (!Object.keys(runs).length) throw new Error("No fluidity measurements to record");
+  return runs;
+}
+
 function main(argv: readonly string[]) {
   const [command, directory, ratchetPath, source, note] = argv;
   if (command !== "record" || !directory || !ratchetPath || !source || !note)
     throw new Error(
       "Usage: fluidity-budget.ts record <artifact-dir> <ratchet.json> <source> <note>",
     );
-  const runs: Record<string, Measurement> = {};
-  for (const file of readdirSync(directory)
+  const artifacts = readdirSync(directory)
     .filter((name) => name.endsWith(".json"))
-    .sort()) {
-    const parsed = JSON.parse(readFileSync(path.join(directory, file), "utf8")) as {
-      scenarios?: Record<string, Measurement>;
-      lane?: string;
-    };
-    for (const [scenario, value] of Object.entries(parsed.scenarios ?? {}))
-      runs[`${parsed.lane}/${scenario}`] = value;
-  }
+    .sort()
+    .map((file) => JSON.parse(readFileSync(path.join(directory, file), "utf8")) as LaneArtifact);
   const previous = JSON.parse(readFileSync(ratchetPath, "utf8")) as Ratchet;
-  const next = buildBaseline(runs, previous, source, note);
+  const next = buildBaseline(collectRuns(artifacts), previous, source, note);
   writeFileSync(ratchetPath, `${JSON.stringify(next, null, 2)}\n`);
 }
 

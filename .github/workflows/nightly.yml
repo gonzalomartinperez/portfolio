@@ -344,7 +344,8 @@ jobs:
           node tools/ci-build-artifact.mjs restore
       - name: Verify every preinstalled browser runtime
         run: node tools/check-browser-runtime.mjs
-      - name: Run the fluidity lanes (warn mode; fails only on ratchet regression)
+      - name: Run the fluidity lanes (advisory until the first green nightly run)
+        continue-on-error: true
         run: npx playwright test --config playwright.fluidity.config.ts
       - name: Retain synthetic diagnostics and exact selection plan
         if: always()
@@ -457,7 +458,7 @@ jobs:
     name: Nightly required checks
     permissions: {}
     if: always()
-    needs: [prepare, quality, browser, visual, fluidity, links, bundle]
+    needs: [prepare, quality, browser, visual, links, bundle]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -467,7 +468,6 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
           VISUAL_RESULT: ${{ needs.visual.result }}
-          FLUIDITY_RESULT: ${{ needs.fluidity.result }}
           LINKS_RESULT: ${{ needs.links.result }}
           BUNDLE_RESULT: ${{ needs.bundle.result }}
         run: |
@@ -475,6 +475,5 @@ jobs:
           test "$QUALITY_RESULT" = success &&
           test "$BROWSER_RESULT" = success &&
           test "$VISUAL_RESULT" = success &&
-          test "$FLUIDITY_RESULT" = success &&
           test "$LINKS_RESULT" = success &&
           test "$BUNDLE_RESULT" = success

@@ -2,6 +2,7 @@
   "version": 1,
   "mode": "warn",
   "warnSince": "2026-11-14",
+  "enforceAfterDays": 14,
   "thresholds": {
     "frameP95Ms": 20,
     "frameP99Ms": 33,
@@ -16,36 +17,8 @@
     "inpSlackMs": 16
   },
   "baseline": {
-    "source": "local-provisional",
-    "note": "Reduced lane only, CPU throttle 1x (not 4x), host load 60-75 on 4 vCPU with SwiftShader; values are load artifacts, not real fluidity. Full lane never completed locally (main thread stalled at the first hero scroll). Re-record from the first nightly run.",
-    "measured": {
-      "reduced/hero": {
-        "frames": 47,
-        "frameP95Ms": 1416.6,
-        "frameP99Ms": 14149.5,
-        "loafOver100": 15,
-        "loafMaxMs": 14359.3,
-        "inpMaxMs": 0,
-        "inpP98Ms": 0
-      },
-      "reduced/routes": {
-        "frames": 39,
-        "frameP95Ms": 2333.2,
-        "frameP99Ms": 2749.9,
-        "loafOver100": 17,
-        "loafMaxMs": 2589.9,
-        "inpMaxMs": 2376,
-        "inpP98Ms": 2376
-      },
-      "reduced/interactions": {
-        "frames": 118,
-        "frameP95Ms": 2233.3,
-        "frameP99Ms": 3783.2,
-        "loafOver100": 62,
-        "loafMaxMs": 5422,
-        "inpMaxMs": 4112,
-        "inpP98Ms": 4112
-      }
-    }
+    "source": "none",
+    "note": "No CI baseline yet; record from the first green nightly (see testing.md runbook).",
+    "measured": {}
   }
 }

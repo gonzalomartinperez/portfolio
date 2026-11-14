@@ -6,7 +6,7 @@ import { validateWorkflowPolicy } from "../../tools/workflow-policy.mjs";
 
 const SHA = "a".repeat(40);
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "fluidity", "links", "bundle"];
+const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
 const CORE_NAMES = {
   workflows: "Workflow validation",
   secrets: "Secret scan",
@@ -52,7 +52,7 @@ function hardenRunner() {
 function fixture(profile = "core") {
   const prerequisites = profile === "core" ? CORE : NIGHTLY;
   const jobs = Object.fromEntries(
-    prerequisites.map((id) => [
+    [...prerequisites, ...(profile === "core" ? [] : ["fluidity"])].map((id) => [
       id,
       {
         name: profile === "core" ? CORE_NAMES[id] : NIGHTLY_NAMES[id],
@@ -282,6 +282,27 @@ reject(
     w.jobs.build.steps[0]["continue-on-error"] = `\${{ true }}`;
   },
   /continue-on-error is forbidden/,
+);
+test("nightly fluidity may ignore only its own step failure", () => {
+  const workflow = fixture("nightly");
+  workflow.jobs.fluidity.steps[1]["continue-on-error"] = true;
+  assert.deepEqual(validate(workflow, "nightly"), []);
+});
+reject(
+  "Nightly fluidity cannot be a required prerequisite",
+  (w) => {
+    w.jobs.checks.needs.push("fluidity");
+  },
+  /aggregate must need exactly/,
+  "nightly",
+);
+reject(
+  "Nightly rejects ignored step failures outside fluidity",
+  (w) => {
+    w.jobs.browser.steps[0]["continue-on-error"] = true;
+  },
+  /step continue-on-error is forbidden/,
+  "nightly",
 );
 reject(
   "Core rejects path filters that can omit required checks",

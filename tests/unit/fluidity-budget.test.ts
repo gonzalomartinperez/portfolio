@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildBaseline,
+  collectRuns,
   defaultThresholds,
+  enforcementDate,
   evaluate,
   type Measurement,
+  markdownSummary,
   percentile,
   type Ratchet,
   regressions,
@@ -25,6 +29,7 @@ const ratchet = (mode: "warn" | "enforce", baseline: Measurement = good): Ratche
   version: 1,
   mode,
   warnSince: "2026-11-14",
+  enforceAfterDays: 14,
   thresholds: defaultThresholds,
   tolerance: { frameRatio: 1.25, frameSlackMs: 2, loafExtra: 1, inpRatio: 1.25, inpSlackMs: 16 },
   baseline: { source: "test", note: "", measured: { "full/hero": baseline } },
@@ -92,18 +97,59 @@ test("warn mode keeps threshold misses as warnings and fails only regressions", 
   assert.equal(worse.failures.length, 1);
 });
 
-test("enforce mode fails threshold misses and an unknown key has no regression baseline", () => {
+test("enforcement starts warnSince plus enforceAfterDays", () => {
+  assert.equal(enforcementDate(ratchet("warn")), "2026-11-28");
+});
+
+test("enforce mode fails threshold misses only after the warn window", () => {
   const slow = { ...good, loafOver100: 3 };
   assert.equal(
-    evaluate("full/hero", slow, ratchet("enforce", slow), "2026-11-20").failures.length,
+    evaluate("full/hero", slow, ratchet("enforce", slow), "2026-11-28").failures.length,
     1,
   );
   assert.equal(
-    evaluate("full/hero", slow, ratchet("enforce", slow), "2026-11-01").failures.length,
+    evaluate("full/hero", slow, ratchet("enforce", slow), "2026-11-20").failures.length,
     0,
   );
-  assert.deepEqual(evaluate("reduced/other", good, ratchet("warn"), "2026-11-20"), {
-    failures: [],
-    warnings: [],
-  });
+});
+
+test("a missing baseline warns in warn mode and fails in enforce mode", () => {
+  const warned = evaluate("reduced/other", good, ratchet("warn"), "2026-11-20");
+  assert.deepEqual(warned.failures, []);
+  assert.match(warned.warnings.join(), /no baseline recorded/);
+  const enforced = evaluate("reduced/other", good, ratchet("enforce"), "2026-11-28");
+  assert.match(enforced.failures.join(), /no baseline recorded/);
+});
+
+test("mixed baselined and unbaselined keys are judged independently", () => {
+  const slow = { ...good, frameP95Ms: 90 };
+  const config = ratchet("warn");
+  const known = evaluate("full/hero", slow, config, "2026-11-20");
+  const unknown = evaluate("full/routes", slow, config, "2026-11-20");
+  assert.equal(known.failures.length, 1);
+  assert.deepEqual(unknown.failures, []);
+  assert.equal(unknown.warnings.length, 2);
+});
+
+test("record flattens lane artifacts into a baseline and keeps the rest of the ratchet", () => {
+  const runs = collectRuns([
+    { lane: "full", scenarios: { hero: good } },
+    { lane: "reduced", scenarios: { hero: good, routes: good } },
+  ]);
+  assert.deepEqual(Object.keys(runs), ["full/hero", "reduced/hero", "reduced/routes"]);
+  const next = buildBaseline(runs, ratchet("warn"), "ci-nightly", "run 1");
+  assert.equal(next.baseline.source, "ci-nightly");
+  assert.equal(next.mode, "warn");
+  assert.equal(next.baseline.measured["full/hero"], good);
+  assert.throws(() => collectRuns([{ scenarios: { hero: good } }]), /no lane/);
+  assert.throws(() => collectRuns([]), /No fluidity measurements/);
+});
+
+test("the step summary lists status per scenario", () => {
+  const table = markdownSummary([
+    { key: "full/hero", measured: good, verdict: { failures: [], warnings: [] } },
+    { key: "full/routes", measured: good, verdict: { failures: ["x"], warnings: [] } },
+  ]);
+  assert.match(table, /\| full\/hero \|.*\| ok \|/);
+  assert.match(table, /FAIL: x/);
 });
