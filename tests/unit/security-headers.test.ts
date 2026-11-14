@@ -37,6 +37,14 @@ test("parseCsp sorts directives and keeps valueless ones", () => {
   });
 });
 
+test("parseCsp rejects duplicate directives, which browsers resolve to the first", () => {
+  assert.throws(
+    () => parseCsp("object-src *; object-src 'none'"),
+    /Duplicate CSP directive: object-src/,
+  );
+  assert.throws(() => parseCsp("Base-URI 'self'; base-uri *"), /Duplicate CSP directive: base-uri/);
+});
+
 test("the framework does not advertise itself", () => {
   assert.equal(nextConfig.poweredByHeader, false);
 });

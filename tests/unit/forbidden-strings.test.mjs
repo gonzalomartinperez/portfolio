@@ -102,3 +102,44 @@ test("negative cases: ordinary bundle text matches no rule", (t) => {
   });
   assert.deepEqual(findForbiddenStrings(clientOutputDirectories(root), { root }).findings, []);
 });
+
+test("endpoint allowance needs a complete URL token: suffixes and queries are flagged", (t) => {
+  for (const [label, text] of [
+    ["suffix", `<p>${ingest}-private</p>`],
+    ["path", `<p>${ingest}/x</p>`],
+    ["query", `<p>${ingest}?y=1</p>`],
+    ["host prefix", `<p>x${ingest}</p>`],
+  ]) {
+    const root = fixture(t, { ".next/server/app/index.html": text });
+    const { findings } = findForbiddenStrings(clientOutputDirectories(root), { root });
+    assert.ok(
+      findings.some(({ rule }) => rule === "loopback-origin"),
+      label,
+    );
+  }
+  const escaped = fixture(t, {
+    ".next/server/app/index.html": `{\\"u\\":\\"${ingest}\\"} ${ingest}.`,
+  });
+  const { findings } = findForbiddenStrings(clientOutputDirectories(escaped), { root: escaped });
+  assert.deepEqual(
+    findings.map(({ rule }) => rule),
+    ["loopback-origin"],
+    "trailing dot is not a boundary",
+  );
+});
+
+test("analytics write keys are found in JSON-escaped serialized payloads", (t) => {
+  const key = "abcd1234".repeat(3);
+  for (const payload of [
+    `self.__next_f.push([1,"{\\"writeKey\\":\\"${key}\\"}"])`,
+    `{"ingest_token":"${key}"}`,
+    `self.__next_f.push([1,"{\\\\\\"writeKey\\\\\\":\\\\\\"${key}\\\\\\"}"])`,
+  ]) {
+    const root = fixture(t, { ".next/server/app/index.html": payload });
+    const { findings } = findForbiddenStrings(clientOutputDirectories(root), { root });
+    assert.ok(
+      findings.some(({ rule }) => rule === "analytics-write-key"),
+      payload,
+    );
+  }
+});

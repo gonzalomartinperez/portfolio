@@ -21,7 +21,9 @@ export const forbiddenRules = Object.freeze([
   { id: "private-key-block", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   {
     id: "analytics-write-key",
-    pattern: /\b(?:write[_-]?key|ingest[_-]?token)["']?\s*[:=]\s*["'][A-Za-z0-9_-]{16,}["']/i,
+    // Also matches JSON-escaped forms (\"writeKey\":\"...\") found in RSC and hydration payloads.
+    pattern:
+      /\b(?:write[_-]?key|ingest[_-]?token)(?:\\*["'])?\s*[:=]\s*\\*["'][A-Za-z0-9_-]{16,}\\*["']/i,
   },
   {
     id: "internal-host",
@@ -36,6 +38,10 @@ export const forbiddenRules = Object.freeze([
 ]);
 
 const textFile = /\.(?:js|mjs|css|html|json|txt|rsc|xml|svg|webmanifest)$/;
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const allowedToken = (value) =>
+  new RegExp(`(?<![\\w./:%@-])${escapeRegExp(value)}(?=$|[\\s"'\`<>\\\\),;\\]}])`, "g");
 
 function* walk(directory) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -62,8 +68,12 @@ export function findForbiddenStrings(directories, { root = process.cwd() } = {})
       fileCount++;
       const source = readFileSync(file, "utf8");
       for (const { id, pattern, allow = [] } of forbiddenRules) {
-        // Exact reviewed strings only (the synthetic CI analytics endpoint), never a whole host.
-        const subject = allow.reduce((text, value) => text.replaceAll(value, ""), source);
+        // Only complete URL tokens equal to a reviewed string (the synthetic CI analytics
+        // endpoint) are skipped: a suffix, query string or longer host still matches.
+        const subject = allow.reduce(
+          (text, value) => text.replace(allowedToken(value), ""),
+          source,
+        );
         if (pattern.test(subject)) findings.push({ file: path.relative(root, file), rule: id });
       }
     }

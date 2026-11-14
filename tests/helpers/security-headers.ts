@@ -31,6 +31,10 @@ export function parseCsp(policy: string): Record<string, string[]> {
       const [name, ...values] = part.split(/\s+/);
       return [name.toLowerCase(), values];
     });
+  // Browsers honour the first of a repeated directive, so a duplicate can hide a weaker policy.
+  const names = entries.map(([name]) => name);
+  const duplicate = names.find((name, index) => names.indexOf(name) !== index);
+  if (duplicate) throw new Error(`Duplicate CSP directive: ${duplicate}`);
   return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
