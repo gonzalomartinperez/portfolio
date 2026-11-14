@@ -33,3 +33,7 @@ test("closes the issue on recovery and ignores recovery without an issue", () =>
   assert.equal(decideIncident(["success", "success"], false), "none");
   assert.equal(decideIncident([], true), "none");
 });
+
+test("does not reopen an issue closed during an ongoing streak", () => {
+  assert.equal(decideIncident(["failure", "failure", "failure", "failure"], false), "none");
+});

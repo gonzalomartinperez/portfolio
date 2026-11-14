@@ -44,6 +44,9 @@ jobs:
     if: ${{ always() && (needs.probe.result == 'success' || needs.probe.result == 'failure') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # A failure here must not fail the run: run conclusions are the probe history that
+    # decides incidents, so they have to reflect the probe job alone.
+    continue-on-error: true
     permissions:
       contents: read
       actions: read

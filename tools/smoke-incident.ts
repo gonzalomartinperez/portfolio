@@ -4,7 +4,7 @@ export type Decision = "open" | "comment" | "close" | "none";
  * Decide what the single tracking issue needs, given the conclusions of recent completed runs
  * (newest first, the current run included) and whether the issue is already open.
  *
- * One issue per incident: open (or reopen) at the third consecutive failure, add one
+ * One issue per incident: open (or reopen a closed one) exactly at the third consecutive failure, add one
  * status comment when the incident reaches twice the threshold (about three hours), and close when the
  * newest run succeeds. The threshold is the owner email budget from OD-75.
  */
@@ -22,7 +22,9 @@ export function decideIncident(
     streak += 1;
   }
   if (streak < threshold) return "none";
-  if (!issueOpen) return "open";
+  // Only the run that first reaches the threshold opens: an issue closed by hand during an
+  // ongoing streak is never reopened by later failures.
+  if (!issueOpen) return streak === threshold ? "open" : "none";
   return streak === threshold * 2 ? "comment" : "none";
 }
 

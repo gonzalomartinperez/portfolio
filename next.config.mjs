@@ -43,8 +43,12 @@ const securityHeaders = [
 ];
 
 // Config is evaluated by several build processes; pin one timestamp for all of them.
-process.env.BUILD_INFO_BUILT_AT ??= new Date().toISOString();
-const buildInfo = resolveBuildInfo({ now: new Date(process.env.BUILD_INFO_BUILT_AT) });
+const requestedBuiltAt = process.env.BUILD_INFO_BUILT_AT ?? "";
+const builtAt = Number.isNaN(Date.parse(requestedBuiltAt))
+  ? new Date().toISOString()
+  : requestedBuiltAt;
+process.env.BUILD_INFO_BUILT_AT = builtAt;
+const buildInfo = resolveBuildInfo({ now: new Date(builtAt) });
 
 /** @type {import("next").NextConfig} */
 const nextConfig = {

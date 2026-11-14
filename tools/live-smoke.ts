@@ -43,8 +43,10 @@ export function buildInfoProblems(body: string, expectedSha?: string): string[] 
   return problems;
 }
 
-async function get(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: "manual" });
+type Fetcher = typeof fetch;
+
+async function get(url: string, fetcher: Fetcher = fetch) {
+  const response = await fetcher(url, { signal: AbortSignal.timeout(15_000), redirect: "manual" });
   return { status: response.status, body: await response.text() };
 }
 
@@ -69,23 +71,43 @@ export async function runSmoke(base: string, expectedSha?: string): Promise<stri
   return failures;
 }
 
-/** Polls build-info with exponential backoff until it reports the expected SHA. */
+export type WaitResult = "reached" | "timeout" | "unknown-sha";
+
+/**
+ * Polls build-info with exponential backoff until it reports the expected SHA. A host build
+ * that reports "unknown" can never match, so that fails immediately instead of polling.
+ */
 export async function waitForSha(
   base: string,
   expectedSha: string,
-  { budgetMs, firstDelayMs = 15_000, maxDelayMs = 120_000 } = { budgetMs: 20 * 60_000 },
-): Promise<boolean> {
+  {
+    budgetMs,
+    firstDelayMs = 15_000,
+    maxDelayMs = 120_000,
+    fetcher = fetch,
+    sleep = (ms: number) => delay(ms),
+  }: {
+    budgetMs: number;
+    firstDelayMs?: number;
+    maxDelayMs?: number;
+    fetcher?: Fetcher;
+    sleep?: (ms: number) => Promise<unknown>;
+  },
+): Promise<WaitResult> {
   const deadline = Date.now() + budgetMs;
   let wait = firstDelayMs;
   for (;;) {
     try {
-      const { status, body } = await get(new URL("/build-info.json", base).href);
-      if (status === 200 && buildInfoProblems(body, expectedSha).length === 0) return true;
+      const { status, body } = await get(new URL("/build-info.json", base).href, fetcher);
+      if (status === 200) {
+        if (buildInfoProblems(body, expectedSha).length === 0) return "reached";
+        if ((JSON.parse(body) as { sha?: unknown }).sha === "unknown") return "unknown-sha";
+      }
     } catch {
-      // Keep polling: the host may be restarting.
+      // Keep polling: the host may be restarting or serving a non-JSON error page.
     }
-    if (Date.now() + wait > deadline) return false;
-    await delay(wait);
+    if (Date.now() + wait > deadline) return "timeout";
+    await sleep(wait);
     wait = Math.min(wait * 2, maxDelayMs);
   }
 }
@@ -99,12 +121,20 @@ if (import.meta.main) {
   const base = option("--base");
   const expectedSha = option("--expect-sha");
   const waitMinutes = Number(option("--wait-minutes") ?? 0);
+  if (!Number.isFinite(waitMinutes) || waitMinutes < 0)
+    throw new Error("--wait-minutes must be a non-negative number");
   if (!base || !/^https?:\/\//.test(base)) throw new Error("--base <url> is required");
   if (expectedSha !== undefined && !fullSha.test(expectedSha))
     throw new Error("--expect-sha must be a 40-character lowercase hex SHA");
   if (expectedSha && waitMinutes > 0) {
-    const reached = await waitForSha(base, expectedSha, { budgetMs: waitMinutes * 60_000 });
-    if (!reached) {
+    const result = await waitForSha(base, expectedSha, { budgetMs: waitMinutes * 60_000 });
+    if (result === "unknown-sha") {
+      console.error(
+        "The live build reports sha unknown: the host build has no SHA. Set BUILD_SHA or provide .git.",
+      );
+      process.exit(1);
+    }
+    if (result === "timeout") {
       console.error(`Timed out waiting for build-info sha ${expectedSha}`);
       process.exit(1);
     }
