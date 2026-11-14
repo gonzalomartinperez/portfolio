@@ -241,3 +241,8 @@ organised
 # Missing accents in docs (tecnologico, tecnologias); remove after fixing.
 tecnologias
 tecnologico
+ttft
+internetdisconnected
+noopener
+noreferrer
+referrerpolicy

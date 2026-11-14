@@ -99,7 +99,11 @@ export async function fixture(
         session = true;
       }
       return session
-        ? json({ csrf_token: "fixture-token", retention_days: 7 })
+        ? json({
+            csrf_token: "fixture-token",
+            retention_days: 7,
+            capabilities: { blocks: true, memory: false, web: false, feedback: true },
+          })
         : json({ code: "unauthorized" }, 401);
     }
     if (method !== "GET") expect(request.headers()["x-csrf-token"]).toBe("fixture-token");
