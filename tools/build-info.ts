@@ -19,7 +19,8 @@ function gitHead(): string | undefined {
 
 /**
  * Identify a build without ever failing it. Hosting may build without a `.git` directory, so
- * the SHA falls back from explicit variables to git and finally to "unknown". Only a full
+ * the SHA falls back from explicit variables (BUILD_SHA, then CI_SOURCE_SHA for frozen
+ * nightly candidates) to the checked-out HEAD, then GITHUB_SHA, and finally "unknown". Only a full
  * lowercase SHA-1 is accepted; any other value is ignored rather than echoed.
  */
 export function resolveBuildInfo({
@@ -34,7 +35,7 @@ export function resolveBuildInfo({
   now?: Date;
   version?: string;
 } = {}): BuildInfo {
-  const candidates = [env.BUILD_SHA, env.GITHUB_SHA, readHead()].map((value) =>
+  const candidates = [env.BUILD_SHA, env.CI_SOURCE_SHA, readHead(), env.GITHUB_SHA].map((value) =>
     value?.trim().toLowerCase(),
   );
   const sha = candidates.find((value): value is string => !!value && fullSha.test(value));

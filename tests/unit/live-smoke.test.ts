@@ -34,19 +34,26 @@ test("waitForSha returns once the expected SHA is live", async () => {
   assert.equal(result, "reached");
 });
 
-test("waitForSha fails fast when the host build reports unknown", async () => {
+test("waitForSha keeps polling through unknown until the expected SHA appears", async () => {
+  const sequence = [info("unknown"), info("unknown"), info(sha)];
   let calls = 0;
-  const fetcher = (async () => {
-    calls += 1;
-    return new Response(JSON.stringify(info("unknown")));
-  }) as typeof fetch;
+  const fetcher = (async () => new Response(JSON.stringify(sequence[calls++]))) as typeof fetch;
   const result = await waitForSha("https://example.test", sha, {
     budgetMs: 60_000,
     fetcher,
     sleep: noSleep,
   });
+  assert.equal(result, "reached");
+  assert.equal(calls, 3);
+});
+
+test("waitForSha reports unknown-sha only when the deadline passes on unknown", async () => {
+  const result = await waitForSha("https://example.test", sha, {
+    budgetMs: 0,
+    fetcher: reply(info("unknown")),
+    sleep: noSleep,
+  });
   assert.equal(result, "unknown-sha");
-  assert.equal(calls, 1);
 });
 
 test("waitForSha times out while another SHA is live", async () => {

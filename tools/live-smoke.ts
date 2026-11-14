@@ -74,8 +74,9 @@ export async function runSmoke(base: string, expectedSha?: string): Promise<stri
 export type WaitResult = "reached" | "timeout" | "unknown-sha";
 
 /**
- * Polls build-info with exponential backoff until it reports the expected SHA. A host build
- * that reports "unknown" can never match, so that fails immediately instead of polling.
+ * Polls build-info with exponential backoff until it reports the expected SHA. An "unknown"
+ * SHA keeps polling because the previous build may still be live; it is only reported when
+ * the deadline passes with "unknown" as the last value seen.
  */
 export async function waitForSha(
   base: string,
@@ -96,17 +97,19 @@ export async function waitForSha(
 ): Promise<WaitResult> {
   const deadline = Date.now() + budgetMs;
   let wait = firstDelayMs;
+  let lastUnknown = false;
   for (;;) {
     try {
       const { status, body } = await get(new URL("/build-info.json", base).href, fetcher);
       if (status === 200) {
         if (buildInfoProblems(body, expectedSha).length === 0) return "reached";
-        if ((JSON.parse(body) as { sha?: unknown }).sha === "unknown") return "unknown-sha";
+        lastUnknown = (JSON.parse(body) as { sha?: unknown }).sha === "unknown";
       }
     } catch {
       // Keep polling: the host may be restarting or serving a non-JSON error page.
+      lastUnknown = false;
     }
-    if (Date.now() + wait > deadline) return "timeout";
+    if (Date.now() + wait > deadline) return lastUnknown ? "unknown-sha" : "timeout";
     await sleep(wait);
     wait = Math.min(wait * 2, maxDelayMs);
   }
@@ -130,7 +133,7 @@ if (import.meta.main) {
     const result = await waitForSha(base, expectedSha, { budgetMs: waitMinutes * 60_000 });
     if (result === "unknown-sha") {
       console.error(
-        "The live build reports sha unknown: the host build has no SHA. Set BUILD_SHA or provide .git.",
+        "Host build has no SHA; set BUILD_SHA or provide .git (live build-info reports unknown).",
       );
       process.exit(1);
     }

@@ -1,6 +1,9 @@
-# Production synthetic: a read-only smoke every 30 minutes. Failure handling follows OD-75:
-# one tracking issue, opened (or reopened) after three consecutive failures, commented at
-# most once per incident, never mentioning anyone, and closed on recovery.
+# Production synthetic: a read-only smoke every 30 minutes. A site failure never fails the run
+# (failed-run emails would reach the owner every 30 minutes, OD-75); the probe records
+# pass|fail and the report job keeps the streak in a hidden marker in the single tracking issue.
+# That issue opens an incident after three consecutive failures, gets one comment per incident,
+# never mentions anyone, and is closed on recovery. Setup failures fail the run but are not
+# counted as site failures.
 name: synthetic-smoke
 
 on:
@@ -21,6 +24,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      result: ${{ steps.record.outputs.result }}
     steps:
       - name: Harden the runner (egress audit)
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -36,25 +41,30 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - name: Run the read-only smoke
+        id: smoke
+        continue-on-error: true
         run: node tools/live-smoke.ts --base https://gonzalomartinperez.com
+      - name: Record the probe outcome
+        id: record
+        env:
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
+        run: |
+          if [ "$SMOKE_OUTCOME" = success ]; then result=pass; else result=fail; fi
+          echo "result=$result" >> "$GITHUB_OUTPUT"
 
   report:
     name: Track consecutive failures
     needs: probe
-    if: ${{ always() && (needs.probe.result == 'success' || needs.probe.result == 'failure') }}
+    if: ${{ needs.probe.outputs.result != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # A failure here must not fail the run: run conclusions are the probe history that
-    # decides incidents, so they have to reflect the probe job alone.
-    continue-on-error: true
     permissions:
       contents: read
-      actions: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PROBE_RESULT: ${{ needs.probe.result }}
+      PROBE_RESULT: ${{ needs.probe.outputs.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Harden the runner (egress audit)
@@ -70,34 +80,35 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Open, comment or close the tracking issue
+      - name: Update the tracking issue
         run: |
           set -euo pipefail
-          history="$(gh run list --workflow synthetic-smoke.yml --status completed --limit 10 \
-            --json conclusion --jq '.[].conclusion')"
           issue="$(gh issue list --label synthetic-smoke --state all --limit 1 \
             --json number,state --jq '.[0] // empty | "\(.number) \(.state)"')"
+          if [ -z "$issue" ]; then
+            gh label create synthetic-smoke --color B60205 \
+              --description "Production synthetic smoke incident" 2>/dev/null || true
+            printf '%s\n' "Tracks the synthetic smoke of https://gonzalomartinperez.com. The hidden marker below stores the failure streak; do not edit it." > /tmp/initial.md
+            url="$(gh issue create --label synthetic-smoke --title "Synthetic smoke status" \
+              --body-file /tmp/initial.md)"
+            number="${url##*/}"
+            gh issue close "$number" --reason "not planned"
+            issue="$number CLOSED"
+          fi
           number="${issue%% *}"
-          state=closed
-          if [ "${issue#* }" = "OPEN" ]; then state=open; fi
-          # shellcheck disable=SC2086
-          decision="$(node tools/smoke-incident.ts "$state" "$PROBE_RESULT" $history)"
-          echo "decision: $decision"
-          body="The synthetic smoke against https://gonzalomartinperez.com failed three or more consecutive times. Latest run: $RUN_URL"
-          case "$decision" in
+          state="${issue#* }"
+          gh issue view "$number" --json body --jq .body > /tmp/body.md
+          action="$(node tools/smoke-incident.ts "$PROBE_RESULT" /tmp/body.md /tmp/next.md)"
+          echo "probe=$PROBE_RESULT action=$action"
+          case "$action" in
             open)
-              if [ -n "$number" ]; then
-                gh issue reopen "$number"
-                gh issue comment "$number" --body "$body"
-              else
-                gh label create synthetic-smoke --color B60205 \
-                  --description "Production synthetic smoke incident" 2>/dev/null || true
-                gh issue create --label synthetic-smoke \
-                  --title "Synthetic smoke is failing" --body "$body"
-              fi ;;
-            comment)
+              if [ "$state" = CLOSED ]; then gh issue reopen "$number"; fi
               gh issue comment "$number" \
-                --body "Still failing after six consecutive runs. Latest run: $RUN_URL" ;;
+                --body "The synthetic smoke has failed three consecutive times. Latest run: $RUN_URL" ;;
             close)
-              gh issue close "$number" --comment "Recovered. Latest run: $RUN_URL" ;;
+              if [ "$state" = OPEN ]; then
+                gh issue close "$number" --comment "Recovered. Latest run: $RUN_URL"
+              fi ;;
           esac
+          # State is written only after the action succeeded, so a failed post is retried.
+          if ! cmp -s /tmp/body.md /tmp/next.md; then gh issue edit "$number" --body-file /tmp/next.md; fi
