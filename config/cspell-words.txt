@@ -1,0 +1,2 @@
+# Project words for cspell: names and technical terms that no dictionary knows.
+# One word per line; keep it sorted; add only legitimate terms, never to hide a typo.
