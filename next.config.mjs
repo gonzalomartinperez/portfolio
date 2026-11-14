@@ -3,6 +3,7 @@
 import { resumeFilenames, resumeFiles } from "./config/site.ts";
 import { solarTextureCacheRules } from "./config/solar-textures.ts";
 import { AssistantBudgetPlugin } from "./tools/assistant-budget-plugin.ts";
+import { resolveBuildInfo } from "./tools/build-info.ts";
 import { SceneBudgetPlugin } from "./tools/scene-budget-plugin.mjs";
 
 /**
@@ -41,9 +42,18 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+// Config is evaluated by several build processes; pin one timestamp for all of them.
+process.env.BUILD_INFO_BUILT_AT ??= new Date().toISOString();
+const buildInfo = resolveBuildInfo({ now: new Date(process.env.BUILD_INFO_BUILT_AT) });
+
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  env: {
+    BUILD_INFO_SHA: buildInfo.sha,
+    BUILD_INFO_BUILT_AT: buildInfo.builtAt,
+    BUILD_INFO_VERSION: buildInfo.version,
+  },
   webpack(config, { dev, isServer }) {
     if (!dev && !isServer)
       config.plugins.push(new SceneBudgetPlugin(), new AssistantBudgetPlugin());

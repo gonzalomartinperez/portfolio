@@ -67,6 +67,17 @@ test("rendered privacy states follow the independent build gates", () => {
   }
 });
 
+test("build-info.json identifies the build and exposes nothing else", async () => {
+  const response = await get("/build-info.json");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /application\/json/);
+  const info = JSON.parse(response.body);
+  assert.deepEqual(Object.keys(info).sort(), ["builtAt", "sha", "version"]);
+  assert.match(info.sha, /^(?:[0-9a-f]{40}|unknown)$/);
+  assert.ok(!Number.isNaN(Date.parse(info.builtAt)));
+  assert.match(info.version, /^\d+\.\d+\.\d+/);
+});
+
 test("an unknown path returns 404 with the site shell", async () => {
   const missing = await get("/definitely-not-a-page");
   assert.equal(missing.status, 404);

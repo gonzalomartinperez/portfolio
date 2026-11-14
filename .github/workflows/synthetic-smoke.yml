@@ -1,0 +1,100 @@
+# Production synthetic: a read-only smoke every 30 minutes. Failure handling follows OD-75:
+# one tracking issue, opened (or reopened) after three consecutive failures, commented at
+# most once per incident, never mentioning anyone, and closed on recovery.
+name: synthetic-smoke
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: synthetic-smoke
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Probe the live site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Harden the runner (egress audit)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Run the read-only smoke
+        run: node tools/live-smoke.ts --base https://gonzalomartinperez.com
+
+  report:
+    name: Track consecutive failures
+    needs: probe
+    if: ${{ always() && (needs.probe.result == 'success' || needs.probe.result == 'failure') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PROBE_RESULT: ${{ needs.probe.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Harden the runner (egress audit)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Open, comment or close the tracking issue
+        run: |
+          set -euo pipefail
+          history="$(gh run list --workflow synthetic-smoke.yml --status completed --limit 10 \
+            --json conclusion --jq '.[].conclusion')"
+          issue="$(gh issue list --label synthetic-smoke --state all --limit 1 \
+            --json number,state --jq '.[0] // empty | "\(.number) \(.state)"')"
+          number="${issue%% *}"
+          state=closed
+          if [ "${issue#* }" = "OPEN" ]; then state=open; fi
+          # shellcheck disable=SC2086
+          decision="$(node tools/smoke-incident.ts "$state" "$PROBE_RESULT" $history)"
+          echo "decision: $decision"
+          body="The synthetic smoke against https://gonzalomartinperez.com failed three or more consecutive times. Latest run: $RUN_URL"
+          case "$decision" in
+            open)
+              if [ -n "$number" ]; then
+                gh issue reopen "$number"
+                gh issue comment "$number" --body "$body"
+              else
+                gh label create synthetic-smoke --color B60205 \
+                  --description "Production synthetic smoke incident" 2>/dev/null || true
+                gh issue create --label synthetic-smoke \
+                  --title "Synthetic smoke is failing" --body "$body"
+              fi ;;
+            comment)
+              gh issue comment "$number" \
+                --body "Still failing after six consecutive runs. Latest run: $RUN_URL" ;;
+            close)
+              gh issue close "$number" --comment "Recovered. Latest run: $RUN_URL" ;;
+          esac
