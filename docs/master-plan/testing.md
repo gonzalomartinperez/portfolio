@@ -134,6 +134,22 @@ Mutation budget (PF-D30, flagged deviation): the ecosystem's 30 min PR figure ca
 
 Per ecosystem 6.3: no blanket retries on unit tests; Playwright `retries: 1` on CI only and a pass on retry is recorded as flaky, not green; `failOnFlakyTests` on `main` and release (already on in CI); a flaky test is quarantined the same day in `tests/quarantine.json` (non-blocking nightly job) and fixed or deleted within 7 days; quarantine cap min(2%, 5); first-attempt failure rate on `develop` above 2% over 20 runs stops feature work; 0 `waitForTimeout` (spec lint).
 
+### Flake detector and quarantine (PF-M2-12)
+
+The nightly `flake` job runs the `@journey` specs on `desktop` and `iphone-webkit` with `--repeat-each=5 --retries=0` against the reviewed build and `tools/flake-report.ts report` writes `.artifacts/flake/report.json` (flaky = passed in some repetitions and failed in others). The report is the `nightly-flake` artifact (30 days); the scorecard reads `requiredFlaky` from it and fails the nightly when it is above 0. The "0 flaky required tests over 14 days" window is the history of those artifacts: it is read from the last N nightly artifacts and is not computed inside one run.
+
+`tests/quarantine.json` starts empty. Each entry is `{ test, reason, since, issue? , deadline? }` with `test` the exact Playwright title and the deadline at most `since` plus 7 days. `npm run test:quarantine` (part of `check:quality`, so every PR and nightly) fails when the list exceeds `min(ceil(2% of tests), 5)` or an entry is past its deadline. `playwright.config.ts` turns the list into a `grepInvert` so required lanes (PR shards, nightly shards, the planner inventory) skip quarantined tests; the non-blocking nightly `quarantine` job runs only those tests with `QUARANTINE_LANE=1` and keeps the JSON as the `nightly-quarantine` artifact.
+
+### Mobile-GPU proxy lane (PF-M2-16)
+
+`.github/workflows/release-gpu-proxy.yml` runs on the release profile (the same-repository `develop` to `main` pull request, the condition the branch policy already uses, or a manual dispatch). `ci.yml` keeps a fixed job inventory, so the lane is a separate workflow. It builds the site and runs `playwright.gpu-proxy.config.ts`: Chromium on a Pixel 7 profile with a 4x CPU throttle through CDP and the WebKit iPhone project, both on software GL, each scrolling the hero and recording frame p95 and Long Animation Frames (WebKit has no LoAF API, so it records `null`). `tools/gpu-proxy.ts check` compares the result with `ratchets/gpu-proxy.json` (the previous release; empty until the first release run, then recorded with `tools/gpu-proxy.ts record`) and a regression beyond the tolerance fails the lane. The results are stored as the 90-day `release-gpu-proxy` artifact. The default browser config ignores `tests/browser/gpu-proxy.spec.ts`, so PR shards and the planner never run it.
+
+Forcing hero tier 1 and tier 2 is blocked: the hero has no tiers yet (tiering, the governor and a QA override arrive with hero v2, hero-particles.md section 7), and the only QA parameters today are `sceneProgress` and `sceneTime`. The lane therefore runs with automatic tiering and records `tier: auto`; once the hero exposes an override, set `GPU_PROXY_TIERS=1,2` in the workflow. Software GL measures regressions, not mobile GPU time: the owner device checklist on real hardware stays a manual M5 and M7 step.
+
+Release checklist step: after each release to `main`, download the `release-gpu-proxy` artifact of the release run and record it with `node tools/gpu-proxy.ts record <dir> ratchets/gpu-proxy.json <release>` in a PR; until then the next run only notes that there is no baseline. A baseline key with no result in a run fails the lane. Each project records the median of three scroll passes by frame p95.
+
+Ratchet deadline: `ratchets/lighthouse.json` has been in warn mode since 2026-11-14, so it must be re-baselined from the CI nightly artifact and switched to `enforce` by 2026-11-28, otherwise `test:ratchets` fails every PR from 2026-11-29.
+
 ## 6. Environment notes
 
 Visual and hero baselines are valid only in the pinned Playwright container with software GL (`mcr.microsoft.com/playwright:v1.64.1-noble@sha256` as in `nightly.yml`); Playwright WebKit on Linux is not Safari and renders WebGL in software, so it checks behaviour, not frame time. The two unit tests that need git history run with `fetch-depth: 0` in CI and create a temp repository locally (PF-M3-14).

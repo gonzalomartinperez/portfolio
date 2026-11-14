@@ -24,6 +24,9 @@ const NIGHTLY = [
   "bundle",
   "dast",
   "lighthouse",
+  "flake",
+  "quarantine",
+  "scorecard",
 ];
 // Not in the required aggregate until the first green nightly run (PF-M2-8); its spec step alone
 // may set continue-on-error.
@@ -51,6 +54,9 @@ const NIGHTLY_NAMES = {
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
   lighthouse: "Nightly Lighthouse gate",
+  flake: "Nightly flake detector",
+  quarantine: "Nightly quarantine lane",
+  scorecard: "Nightly scorecard",
   mutation: "Nightly full mutation",
   checks: "Nightly required checks",
 };
@@ -414,6 +420,9 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
           bundle: ["quality"],
           dast: ["quality"],
           lighthouse: ["quality"],
+          flake: ["quality"],
+          quarantine: ["quality"],
+          scorecard: ["quality", "mutation", "lighthouse", "flake"],
         };
   for (const id of profile === "core"
     ? ["policy", "security", ...CORE]

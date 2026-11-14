@@ -160,6 +160,9 @@ test("paired CI preserves enabled QA, disabled hosting and immutable browser run
   assert.match(browser, /--test-list=\.artifacts\/ci\/shards\/\$\{\{ matrix\.shard \}\}\.txt/);
 });
 
+// Jobs that only download report artifacts; every other download must verify the build archive.
+const REPORT_ONLY_CONSUMERS = ["scorecard"];
+
 test("consumers verify same-run archives before extraction and never rebuild", () => {
   for (const file of ["ci.yml", "nightly.yml"]) {
     const workflow = read(`.github/workflows/${file}`);
@@ -171,6 +174,13 @@ test("consumers verify same-run archives before extraction and never rebuild", (
     ];
     for (const [, id, body] of jobs) {
       if (!body.includes("actions/download-artifact@")) continue;
+      // Explicit allowlist: report-only consumers download by pattern and never extract a build.
+      if (REPORT_ONLY_CONSUMERS.includes(id)) {
+        const downloads = body.split("actions/download-artifact@").length - 1;
+        assert.equal(body.match(/^ {10}pattern: /gm)?.length, downloads, id);
+        assert.doesNotMatch(body, /tar -xzf|enabled-build|run-id:|repository:|github-token:/, id);
+        continue;
+      }
       assert.match(
         body,
         /CI_ARTIFACT_SHA256: \$\{\{ needs\.(build|quality)\.outputs\.archive_sha256 \}\}/,
