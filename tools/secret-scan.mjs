@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { clientOutputDirectories, findForbiddenStrings } from "./forbidden-strings.mjs";
 
 export const gitleaksVersion = "8.30.1";
 const findingsExitCode = 23;
@@ -174,6 +175,12 @@ export function scanSecrets({
         }
       }
       if (!fileCount) throw new Error("Secret scan requires nonempty built static artifacts.");
+      const forbidden = findForbiddenStrings(clientOutputDirectories(root), { root });
+      if (forbidden.findings.length) {
+        // Rule ids and build paths only: the matched text is never echoed.
+        const report = forbidden.findings.map(({ file, rule }) => `${rule} in ${file}`);
+        throw new Error(`Forbidden strings in client output: ${report.slice(0, 10).join("; ")}`);
+      }
     } else fileCount = snapshotTrackedFiles(root, snapshot);
     const config = path.join(temporary, "gitleaks.toml");
     writeFileSync(config, `[extend]\nuseDefault = true\n${additionalTestRules}`, {

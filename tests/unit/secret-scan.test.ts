@@ -258,3 +258,19 @@ test("artifact mode fails closed when absent, empty or symlinked", (t) => {
   symlinkSync("missing-directory", path.join(root, ".artifacts", "ci"));
   assert.throws(() => scan(root, { artifacts: true }), /regular artifact directories/);
 });
+
+test("artifact mode reports forbidden strings by rule and path, never the matched text", (t) => {
+  const root = fixture(t);
+  const directory = path.join(root, ".next", "static", "chunks");
+  mkdirSync(directory, { recursive: true });
+  const probe = `AKIA${"A1B2".repeat(4)}`;
+  writeFileSync(path.join(directory, "app.js"), `var k="${probe}"`);
+  let message = "";
+  try {
+    scan(root, { artifacts: true });
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  assert.match(message, /provider-key-aws in \.next\/static\/chunks\/app\.js/);
+  assert.ok(!message.includes(probe));
+});
