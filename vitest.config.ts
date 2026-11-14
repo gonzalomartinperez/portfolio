@@ -10,5 +10,19 @@ export default defineConfig({
     pool: "forks",
     maxWorkers: 4,
     globals: false,
+    coverage: {
+      provider: "v8",
+      reportsDirectory: ".artifacts/coverage",
+      reporter: ["json-summary", "lcov", "text-summary"],
+      include: ["src/**/*.{ts,tsx}", "content/**/*.ts", "tools/**/*.{ts,mjs}"],
+      exclude: [
+        "**/*.test.*",
+        "**/*.d.ts",
+        "**/generated/**",
+        "**/.next/**",
+        "tools/api-contract/**",
+      ],
+      excludeAfterRemap: true,
+    },
   },
 });

@@ -47,7 +47,7 @@
         "standards.lock",
         "VERSION"
       ],
-      "adds": ["quality", "build", "hosting", "browser", "performance"],
+      "adds": ["quality", "coverage", "build", "hosting", "browser", "performance"],
       "budgetP50Minutes": 5,
       "budgetP95Minutes": 10
     },
@@ -70,13 +70,13 @@
     },
     "contract": {
       "paths": ["contracts/**", "tools/api-contract/**", "tools/check-assistant-contract.mjs"],
-      "adds": ["quality", "build", "hosting", "browser", "performance"],
+      "adds": ["quality", "coverage", "build", "hosting", "browser", "performance"],
       "budgetP50Minutes": 7,
       "budgetP95Minutes": 12
     },
     "workflow": {
       "paths": [".github/workflows/**", ".github/dependabot.yml", ".github/ci-profile.json"],
-      "adds": ["workflows", "quality", "build", "hosting", "browser", "performance"],
+      "adds": ["workflows", "quality", "coverage", "build", "hosting", "browser", "performance"],
       "budgetP50Minutes": 10,
       "budgetP95Minutes": 20
     },
