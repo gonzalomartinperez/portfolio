@@ -250,7 +250,7 @@ launch label and preserves the original source anchors and verification history.
   expose lint, type-check, build, budget and browser results; flaky tests fail the gate.
 - **Measured performance:** transfer budgets for scene JavaScript, styles, HTML and images,
   plus recorded frame-pacing and GPU-memory measurements with their conditions.
-- **Structured AI collaboration:** six focused skills share one source of instructions,
+- **Structured AI collaboration:** sixteen focused skills share one source of instructions,
   with clear ownership, review, and integration boundaries.
 
 These are repository practices, not claims about completed client projects or application AI

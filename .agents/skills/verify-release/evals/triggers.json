@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Verify the release candidate on develop before the release PR to main.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Prepare the version bump PR: VERSION, package.json and the CHANGELOG section for 1.1.0.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Check that the checks on the release PR belong to its latest head SHA.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Confirm release.yml created the tag and GitHub Release after main was pushed.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Run the release gate: version contract, secrets, build info and rollout defaults.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Reconcile the accepted requests against the release ledger before the release PR.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Is the assistant still disabled in the release candidate build?",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Check the CHANGELOG has a dated section for the new VERSION.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Verify what is deployed on Hostinger matches the released tag.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Do the pre-release secret and public-content review for develop.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Implement the next roadmap item in a worktree.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review this pull request diff for correctness bugs.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Update the weekly Dependabot group and fix the breakages.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Write an ADR for the release automation decision.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Fix the failing hydration error on the home page.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Run the performance audit on the production build.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Plan a feature spec for the new stack page.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Edit the English About copy.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Score the repository against its ratchets.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Commit my staged changes with a Conventional Commit message.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

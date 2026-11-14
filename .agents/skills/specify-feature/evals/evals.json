@@ -1,27 +1,25 @@
 {
   "evals": [
     {
-      "prompt": "Plan a bilingual project comparison section. Do not implement it.",
+      "prompt": "Plan a keyboard-accessible tabs component; do not implement it.",
       "assertions": [
-        "Defines observable acceptance criteria for both locales.",
-        "Plans a focused vertical slice and relevant checks.",
-        "Does not change application code or publish anything."
+        "Produces criteria with stable IDs and a check for each.",
+        "Names affected files from evidence and the CI profile.",
+        "Stops at the plan without editing code."
       ]
     },
     {
-      "prompt": "Specify a keyboard-accessible technology filter before coding.",
+      "prompt": "Scope adding a testimonials section with real quotes.",
       "assertions": [
-        "Defines keyboard behavior and loading, empty and error states where relevant.",
-        "Identifies material product questions without inventing public claims.",
-        "Records a delivery plan without implementing the filter."
+        "Does not invent quotes or claims and asks for the approved source.",
+        "Lists EN and ES, both themes and reduced motion in the criteria."
       ]
     },
     {
-      "prompt": "Scope an education timeline redesign with both themes supported; planning only.",
+      "prompt": "Plan a change to the architecture policy.",
       "assertions": [
-        "Records responsive and theme acceptance criteria.",
-        "Preserves reviewed education facts and public-content boundaries.",
-        "Keeps implementation and publishing outside the planning task."
+        "Includes an invalid-dependency case that must be rejected.",
+        "References the module contract."
       ]
     }
   ]

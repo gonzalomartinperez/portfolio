@@ -1,0 +1,25 @@
+{
+  "evals": [
+    {
+      "prompt": "Write an ADR for adopting a weekly grouped Dependabot schedule.",
+      "assertions": [
+        "Creates docs/adr/<kebab-name>.md with MADR 4 sections and a status and date.",
+        "Cites the owner decision and real evidence, nothing invented.",
+        "Links the ADR from a dependent doc."
+      ]
+    },
+    {
+      "prompt": "Record a decision, but you only know the outcome, not the alternatives.",
+      "assertions": [
+        "Asks for or marks the considered options instead of inventing them.",
+        "Runs the spelling check."
+      ]
+    },
+    {
+      "prompt": "This decision replaces an older ADR.",
+      "assertions": [
+        "Marks the old ADR superseded and links both ways."
+      ]
+    }
+  ]
+}

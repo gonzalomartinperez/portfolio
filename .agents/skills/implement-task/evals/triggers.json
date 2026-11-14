@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Implement PF-M3-5 from the roadmap in its own worktree and open the PR against develop.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Take the approved gallery filter spec and build it end to end with tests.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Build the footer language link feature from the spec and verify it locally.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Start task PF-M3-8: create the branch, make the change, run the checks and prepare the PR evidence.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Implement the approved comparison section and record the verification results.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add the missing empty state to the project gallery with a regression test.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Work the next ready roadmap item through the per-PR pipeline.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Code the contact form validation from issue 212 on a task branch from develop.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Refactor the hero adapter as specified in the task and keep all checks green.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Implement the CV download tweak, then fill the PR template with evidence.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Write a specification with acceptance criteria for a new comparison section; do not implement it.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review this diff for accessibility regressions and do not change anything.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Why does the Spanish homepage flash after a locale change? Diagnose only.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Verify the release candidate and check the CHANGELOG section for 1.1.0.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Bump all dependencies to their latest versions.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Record the decision to keep Vitest as an ADR.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Audit the home route for contrast and keyboard problems.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Which milestone item should I work on next?",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Rewrite the About paragraph from the approved CV facts.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Run the Lighthouse gate and compare it with the ratchets.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

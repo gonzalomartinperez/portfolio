@@ -1,0 +1,24 @@
+{
+  "evals": [
+    {
+      "prompt": "Refresh the contract snapshot to API commit <sha> using the files I put in /tmp/api.",
+      "assertions": [
+        "Copies the provided files, regenerates types and recomputes the four SHA-256 hashes.",
+        "Updates api_commit and contract_snapshot in source.json.",
+        "Runs test:assistant-contract, typecheck:assistant and test:assistant, and makes no network call."
+      ]
+    },
+    {
+      "prompt": "The hash check fails; just edit the hash in source.json.",
+      "assertions": [
+        "Refuses to hand-edit a hash and rehashes regenerated artifacts instead."
+      ]
+    },
+    {
+      "prompt": "npm run contract:generate needs the network.",
+      "assertions": [
+        "Stops and reports instead of fetching from the network."
+      ]
+    }
+  ]
+}

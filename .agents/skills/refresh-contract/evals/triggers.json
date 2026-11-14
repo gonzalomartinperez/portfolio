@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Refresh the assistant API contract snapshot to the new revision.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Regenerate types.d.ts from the updated openapi.json.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Update source.json hashes after importing the new SSE schema.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Run the assistant contract check and the consumer compile.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "The API repo shipped a new commit; import its contract files here.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Why does test:assistant-contract report a hash mismatch? Refresh the snapshot.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Import the new sse.examples.json and update its SHA-256.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Bump the contract snapshot to commit abc123 that I copied locally.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Regenerate the API types and show the drift in contracts/assistant-api.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "After the contract refresh, fix the assistant consumers that no longer compile.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Change how the assistant widget looks.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Enable the assistant in production.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Fix a bug in the assistant API repository.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review this diff.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Add a new analytics event schema.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Update dependencies.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Write the spec for a chat export feature.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Verify the release.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Audit the assistant for accessibility.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Diagnose an SSE parsing error in the browser.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

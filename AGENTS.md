@@ -30,7 +30,7 @@ include this repository. After identifying the repository and reading this file,
 inspect only the `name` and `description` frontmatter of `.agents/skills/*/SKILL.md`
 to discover the local candidates. Read the full procedure only for the matching
 skill, then load supporting references only as needed. Choose by the requested
-work, not by a keyword alone; do not load all six procedures for an ordinary task.
+work, not by a keyword alone; do not load every procedure for an ordinary task.
 A combined task may use another skill when it reaches that stage. Do not copy
 skills into global settings or claim a native catalog refresh from file inspection.
 

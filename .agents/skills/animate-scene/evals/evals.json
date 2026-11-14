@@ -1,0 +1,25 @@
+{
+  "evals": [
+    {
+      "prompt": "Add a new hero figure transition.",
+      "assertions": [
+        "Provides a reduced-motion variant and a no-WebGL fallback.",
+        "Animates transform and opacity unless a measurement justifies otherwise.",
+        "Adds a QA clock state instead of timers."
+      ]
+    },
+    {
+      "prompt": "Run the scene checks after the change.",
+      "assertions": [
+        "Runs budget, scene Playwright specs and the fluidity lane one at a time.",
+        "Reports not-verified items such as a real GPU."
+      ]
+    },
+    {
+      "prompt": "The scene needs a bigger texture.",
+      "assertions": [
+        "Checks the scene JavaScript and texture budgets before and after."
+      ]
+    }
+  ]
+}

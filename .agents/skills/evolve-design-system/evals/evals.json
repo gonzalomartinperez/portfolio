@@ -1,0 +1,24 @@
+{
+  "evals": [
+    {
+      "prompt": "Change --accent in globals.css for dark and light.",
+      "assertions": [
+        "Edits both theme blocks together.",
+        "Computes contrast ratios for touched pairs and reports them.",
+        "Finds consumers with grep and does not commit local PNG baselines."
+      ]
+    },
+    {
+      "prompt": "Overwrite src/shared/ui/button.tsx with the latest shadcn registry version.",
+      "assertions": [
+        "Diffs against local adaptations first and preserves accessibility and role contracts."
+      ]
+    },
+    {
+      "prompt": "Add a token used nowhere yet.",
+      "assertions": [
+        "Pushes back because a token needs a named consumer."
+      ]
+    }
+  ]
+}

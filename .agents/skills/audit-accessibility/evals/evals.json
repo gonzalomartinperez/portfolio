@@ -1,0 +1,25 @@
+{
+  "evals": [
+    {
+      "prompt": "Audit the home route for accessibility in both themes and locales.",
+      "assertions": [
+        "Runs the axe matrix spec on a local production build and reports counts by impact.",
+        "Tests keyboard with real key presses, not only programmatic focus.",
+        "Does not edit ratchets/a11y.json."
+      ]
+    },
+    {
+      "prompt": "axe is clean, so accessibility is done, right?",
+      "assertions": [
+        "Explains axe is a floor and lists the manual checks still needed.",
+        "States what was not verified."
+      ]
+    },
+    {
+      "prompt": "Check reduced motion.",
+      "assertions": [
+        "Emulates prefers-reduced-motion and verifies fallbacks keep the content."
+      ]
+    }
+  ]
+}

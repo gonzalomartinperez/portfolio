@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Tune the hero particle motion within the scene budget.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add a new solar-system camera transition with reduced-motion handling.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Make the sphere pulse animation smoother.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add a QA clock state for the hero at progress 0.7.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "The scene drops frames on scroll reversal; adjust the adapter.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Implement the no-WebGL fallback for the new figure.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add a GSAP timeline to the tool carousel and respect reduced motion.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Change the hero field engine to animate only transform and opacity.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Handle context loss in the solar explorer.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Add per-figure deterministic snapshot states to the hero.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Change the accent color token.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review this animation diff.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Run the Lighthouse gate.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Audit accessibility of the hero.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Update the About copy.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Diagnose the hydration error.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Take screenshots of every route.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Plan the hero particle system as a spec.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Upgrade three.js.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Add a button variant.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

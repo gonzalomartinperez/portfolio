@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Run the scorecard and show how we compare with the ratchets.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Produce the three-lens evidence pack for the portfolio.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Does any ratchet regress on the current develop?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Which gates are still in warn mode and when do they expire?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Generate scorecard.json and summarize the axes.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Compare coverage and mutation numbers with their ratchets.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Give me the developer, designer and recruiter evidence for the repo.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Check the ratchet files for overdue warn deadlines.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Report which scorecard inputs are missing.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Where does the repository stand against the 95 target on each axis?",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Fix the coverage regression by writing tests.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Run the Lighthouse gate on the build.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review this diff.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Raise the coverage ratchet to match today's number in this PR.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Debug the failing mutation job.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Implement the next roadmap task.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Audit accessibility of the About route.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Prepare release 1.1.0.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Write an ADR.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Update the dependency group.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

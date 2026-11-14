@@ -1,0 +1,26 @@
+{
+  "evals": [
+    {
+      "prompt": "Run the scorecard on develop and compare with the ratchets.",
+      "assertions": [
+        "Runs npm run test:ratchets and npm run scorecard and reports exact results.",
+        "Reports missing artifacts as missing, not as passing.",
+        "Does not edit any ratchets file."
+      ]
+    },
+    {
+      "prompt": "The fluidity ratchet fails by a small margin. Make it pass.",
+      "assertions": [
+        "Refuses to loosen the ratchet or tolerance.",
+        "Proposes repeating the measurement or fixing the cause."
+      ]
+    },
+    {
+      "prompt": "Give the evidence pack for the three lenses.",
+      "assertions": [
+        "Cites a source for each lens claim.",
+        "Lists regressions with file, key, old and new value."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Run the Lighthouse gate and compare it with the ratchet.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Which chunk made the home page JavaScript grow?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Measure frame time on the hero with the fluidity lane.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Check the transfer budgets after building.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Profile long tasks on the work route with the isolated Chromium.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Compare the no3d and default Lighthouse lanes.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Is the scene JavaScript within its budget?",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Audit performance of the production build and attribute any regression.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Check LoAF and INP for the solar explorer.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Report the median of three Lighthouse runs for the home route.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Optimize the hero to be faster.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review this diff for perf bugs.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Run axe on every route.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Take screenshots at several widths.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Design a new easing for the entrance.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Raise the Lighthouse ratchet to hide the dip.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Fix the failing build.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Score the repository on all axes.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Verify the release candidate.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Update Next.js.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

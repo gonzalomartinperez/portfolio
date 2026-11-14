@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Run axe and keyboard checks across all routes in both locales.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Audit the site for WCAG issues in dark and light themes.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Check 200% zoom and 320 px reflow for horizontal scrolling.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Verify reduced-motion behavior on the hero and carousel.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Check target sizes and focus visibility on the header controls.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Does the assistant widget trap keyboard focus correctly?",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Count the tab stops to the primary call to action.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Run the accessibility Playwright spec and summarize violations by impact.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Audit the mobile navigation for keyboard and screen-reader names.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Do a full accessibility audit of the CV route.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Review this diff for accessibility regressions without running anything.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Take screenshots of all routes at several widths.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Fix the contrast token in globals.css.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Measure frame times of the hero.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Implement the keyboard shortcut feature.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Diagnose a hydration warning.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Rewrite the alt text copy in Spanish.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Verify the release.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Update Playwright.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Plan an accessible tabs component.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "evals": [
+    {
+      "prompt": "Audit performance of the current production build.",
+      "assertions": [
+        "Builds and measures locally, not against the live site.",
+        "Reports medians over repeated runs with the lane and conditions.",
+        "Compares with budgets and ratchets and does not raise any."
+      ]
+    },
+    {
+      "prompt": "Frame times regressed after the scene change. Find out why.",
+      "assertions": [
+        "Runs the fluidity lane alone and compares chunk sizes.",
+        "Labels the cause verified or hypothesis."
+      ]
+    },
+    {
+      "prompt": "Lighthouse TBT is huge in the default lane.",
+      "assertions": [
+        "Explains the software WebGL lane inflates TBT and uses the no3d lane for the gate."
+      ]
+    }
+  ]
+}
