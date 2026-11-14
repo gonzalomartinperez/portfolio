@@ -121,7 +121,7 @@
 
 .rankingPosition {
   color: var(--text-primary);
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 1.25rem;
   font-weight: 600;
 }

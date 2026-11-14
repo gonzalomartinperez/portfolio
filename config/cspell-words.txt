@@ -248,3 +248,4 @@ noopener
 noreferrer
 referrerpolicy
 Diataxis
+jetbrains
