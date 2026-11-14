@@ -265,8 +265,12 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    # PF-D30: parallel with build and browser; the 8 minute budget is enforced inside the tool.
-    timeout-minutes: 10
+    # PF-D30: parallel with build and browser. The tool enforces the 8 minute budget and kills
+    # Stryker, so the cap fails the job cleanly before this limit cancels it.
+    timeout-minutes: 14
+    env:
+      # pull_request base, merge queue base or the previous push tip; the tool falls back to HEAD~1.
+      MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
     steps:
       - name: Harden the runner (egress audit)
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -291,18 +295,19 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .artifacts/stryker/incremental.json
-          key: stryker-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          key: stryker-pr-${{ github.head_ref || github.ref_name }}-${{ hashFiles('stryker.config.json', 'package-lock.json') }}-${{ github.sha }}
           restore-keys: |
-            stryker-${{ github.head_ref || github.ref_name }}-
-            stryker-develop-
+            stryker-pr-${{ github.head_ref || github.ref_name }}-${{ hashFiles('stryker.config.json', 'package-lock.json') }}-
+            stryker-develop-${{ hashFiles('stryker.config.json', 'package-lock.json') }}-
       - name: Mutate the changed in-scope files within the 8 minute budget
+        id: mutate
         run: node tools/mutation-scope.ts --concurrency 4 --budget-minutes 8
       - name: Save the incremental mutation cache
-        if: always()
+        if: ${{ !cancelled() && steps.mutate.outcome == 'success' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .artifacts/stryker/incremental.json
-          key: stryker-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          key: stryker-pr-${{ github.head_ref || github.ref_name }}-${{ hashFiles('stryker.config.json', 'package-lock.json') }}-${{ github.sha }}
       - name: Retain the mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

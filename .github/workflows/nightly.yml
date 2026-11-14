@@ -198,9 +198,10 @@ jobs:
           restore-keys: |
             stryker-nightly-
       - name: Run the full scoped mutation within the 90 minute budget
-        run: timeout --signal=TERM 5400 npx stryker run --concurrency 4
+        id: mutate
+        run: timeout --signal=TERM --kill-after=60 5400 npx stryker run --concurrency 4
       - name: Save the incremental mutation cache
-        if: always()
+        if: ${{ !cancelled() && steps.mutate.outcome == 'success' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .artifacts/stryker/incremental.json

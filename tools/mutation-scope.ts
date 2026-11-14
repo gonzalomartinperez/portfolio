@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -39,6 +39,21 @@ export function readMutate(config = CONFIG): string[] {
   return (JSON.parse(readFileSync(config, "utf8")) as { mutate: string[] }).mutate;
 }
 
+type Env = Record<string, string | undefined>;
+const NULL_SHA = /^0+$/;
+
+/**
+ * Base ref for the changed-file diff: --base, then MUTATION_BASE (pull request, merge queue or
+ * push `before`), then CI_BASE_SHA. Without any, CI diffs against the previous commit and local
+ * runs against origin/develop. An all-zero SHA (new branch push) counts as absent.
+ */
+export function resolveBase(arg: string | undefined, env: Env): string {
+  for (const candidate of [arg, env.MUTATION_BASE, env.CI_BASE_SHA]) {
+    if (candidate && !NULL_SHA.test(candidate)) return candidate;
+  }
+  return env.GITHUB_ACTIONS === "true" ? "HEAD~1" : "origin/develop";
+}
+
 function changedFiles(base: string): string[] {
   return execFileSync("git", ["diff", "--name-only", "--diff-filter=ACMR", `${base}...HEAD`], {
     encoding: "utf8",
@@ -52,8 +67,57 @@ function option(args: string[], name: string): string | undefined {
   return index >= 0 ? args[index + 1] : undefined;
 }
 
-function main(args: string[]): number {
-  const base = option(args, "--base") ?? process.env.CI_BASE_SHA ?? "origin/develop";
+export interface BudgetResult {
+  timedOut: boolean;
+  status: number | null;
+}
+
+/**
+ * Run a command in its own process group. When the budget expires the whole group gets SIGTERM,
+ * then SIGKILL after `graceMs`, so no Stryker worker outlives the budget.
+ */
+export function runWithBudget(
+  command: string,
+  args: string[],
+  budgetMs: number,
+  graceMs = 15_000,
+): Promise<BudgetResult> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: "inherit", detached: true });
+    const pid = child.pid;
+    let timedOut = false;
+    let killTimer: NodeJS.Timeout | undefined;
+    const signalGroup = (signal: NodeJS.Signals) => {
+      try {
+        if (pid) process.kill(-pid, signal);
+      } catch {
+        // The group already exited.
+      }
+    };
+    const budgetTimer = setTimeout(() => {
+      timedOut = true;
+      signalGroup("SIGTERM");
+      killTimer = setTimeout(() => signalGroup("SIGKILL"), graceMs);
+    }, budgetMs);
+    child.on("error", () => {
+      clearTimeout(budgetTimer);
+      clearTimeout(killTimer);
+      resolve({ timedOut, status: 1 });
+    });
+    child.on("close", (status) => {
+      clearTimeout(budgetTimer);
+      clearTimeout(killTimer);
+      // A leftover group member (an ignored SIGTERM, a grandchild) must not survive the run.
+      signalGroup("SIGKILL");
+      resolve({ timedOut, status });
+    });
+  });
+}
+
+export const STRYKER_BIN = "node_modules/.bin/stryker";
+
+export async function main(args: string[], env: Env = process.env): Promise<number> {
+  const base = resolveBase(option(args, "--base"), env);
   const budget = Number(option(args, "--budget-minutes") ?? DEFAULT_BUDGET_MINUTES);
   const concurrency = option(args, "--concurrency");
   const files = changedMutableFiles(changedFiles(base), readMutate());
@@ -66,18 +130,14 @@ function main(args: string[]): number {
     return 0;
   }
   console.log(
-    `mutation: ${files.length} changed file(s), budget ${budget} min:\n${files.join("\n")}`,
+    `mutation: ${files.length} changed file(s) against ${base}, budget ${budget} min:\n${files.join("\n")}`,
   );
-  const strykerArgs = ["stryker", "run", "--mutate", files.join(",")];
+  const strykerArgs = ["run", "--mutate", files.join(",")];
   if (concurrency) strykerArgs.push("--concurrency", concurrency);
-  const result = spawnSync("npx", strykerArgs, {
-    stdio: "inherit",
-    timeout: budget * 60_000,
-    killSignal: "SIGTERM",
-  });
-  if (result.error && (result.error as NodeJS.ErrnoException).code === "ETIMEDOUT") {
+  const result = await runWithBudget(STRYKER_BIN, strykerArgs, budget * 60_000);
+  if (result.timedOut) {
     console.error(
-      `mutation: exceeded the ${budget} min budget (PF-D30). Deferred to the nightly full run:\n${files.join("\n")}`,
+      `mutation: exceeded the ${budget}-minute budget; failing (files listed are deferred to the nightly run):\n${files.join("\n")}`,
     );
     return 1;
   }
@@ -85,5 +145,5 @@ function main(args: string[]): number {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

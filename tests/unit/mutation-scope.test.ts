@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "vitest";
-import { changedMutableFiles, globToRegExp, isMutable } from "../../tools/mutation-scope.ts";
+import { test, vi } from "vitest";
+import {
+  changedMutableFiles,
+  globToRegExp,
+  isMutable,
+  main,
+  resolveBase,
+  runWithBudget,
+} from "../../tools/mutation-scope.ts";
 
 const mutate = ["src/features/*/domain/**/*.ts", "tools/workflow-policy.mjs", "!src/**/skip.ts"];
 
@@ -42,4 +49,48 @@ test("the Stryker config scope never reaches UI glue", () => {
   assert.equal(config.thresholds.break, 60);
   assert.equal(isMutable("src/features/hero/presentation/hero-scene.tsx", config.mutate), false);
   assert.equal(isMutable("src/features/assistant/domain/models.ts", config.mutate), true);
+});
+
+test("the mutation ratchet break matches the Stryker config break", () => {
+  const config = JSON.parse(readFileSync("stryker.config.json", "utf8"));
+  const ratchet = JSON.parse(readFileSync("ratchets/mutation.json", "utf8"));
+  assert.equal(ratchet.break.pullRequest, config.thresholds.break);
+  assert.equal(ratchet.break.nightly, config.thresholds.break);
+  assert.equal(ratchet.thresholds.break, config.thresholds.break);
+});
+
+test("resolveBase prefers the argument, ignores empty and all-zero SHAs, then falls back", () => {
+  assert.equal(resolveBase("main", { MUTATION_BASE: "abc" }), "main");
+  assert.equal(resolveBase(undefined, { MUTATION_BASE: "abc", CI_BASE_SHA: "def" }), "abc");
+  assert.equal(resolveBase(undefined, { MUTATION_BASE: "", CI_BASE_SHA: "def" }), "def");
+  const zeros = "0".repeat(40);
+  assert.equal(resolveBase(undefined, { MUTATION_BASE: zeros, GITHUB_ACTIONS: "true" }), "HEAD~1");
+  assert.equal(resolveBase(undefined, { CI_BASE_SHA: "", GITHUB_ACTIONS: "true" }), "HEAD~1");
+  assert.equal(resolveBase(undefined, {}), "origin/develop");
+});
+
+test("runWithBudget reports a normal exit status", async () => {
+  const ok = await runWithBudget(process.execPath, ["-e", "process.exit(0)"], 10_000, 50);
+  assert.deepEqual(ok, { timedOut: false, status: 0 });
+  const bad = await runWithBudget(process.execPath, ["-e", "process.exit(3)"], 10_000, 50);
+  assert.deepEqual(bad, { timedOut: false, status: 3 });
+});
+
+test("runWithBudget kills a long-running child and its group when the budget expires", async () => {
+  const started = Date.now();
+  const result = await runWithBudget(
+    process.execPath,
+    ["-e", "process.on('SIGTERM',()=>{});setInterval(()=>{},1000)"],
+    200,
+    200,
+  );
+  assert.equal(result.timedOut, true);
+  assert.ok(Date.now() - started < 10_000);
+});
+
+test("main exits 0 with a note when no in-scope file changed", async () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  assert.equal(await main(["--base", "HEAD"], {}), 0);
+  assert.match(log.mock.calls.flat().join("\n"), /nothing to mutate/);
+  vi.restoreAllMocks();
 });

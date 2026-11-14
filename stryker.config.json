@@ -16,6 +16,7 @@
     "tools/coverage-gate.ts",
     "tools/mutation-scope.ts"
   ],
+  "tsconfigFile_comment": "Deliberately points at a missing file: per ADR 0010 this skips Stryker's tsconfig preprocessor, which needs the TypeScript compiler API that TypeScript 7.0 does not ship. Remove with the typescript-checker follow-up on TypeScript 7.1.",
   "tsconfigFile": "tsconfig.stryker-unused.json",
   "ignorePatterns": [
     ".claude",
