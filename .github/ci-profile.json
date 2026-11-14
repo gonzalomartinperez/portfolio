@@ -58,6 +58,7 @@
         "package-lock.json",
         ".nvmrc",
         ".npmrc",
+        "tools/build-info.ts",
         "tools/ci-build-*.mjs",
         "tools/smoke-test.mjs",
         "tools/test-server.mjs",

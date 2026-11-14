@@ -1,0 +1,53 @@
+# Post-deploy verification. Hostinger builds `main` itself, so this waits until the live
+# /build-info.json reports the pushed commit and then runs the read-only smoke once. It stays
+# inert until the M7 release creates pushes to main. No secrets and no deploy access.
+name: post-deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full 40-character commit SHA the live site must report
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: post-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the live deployment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Harden the runner (egress audit)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Validate the expected SHA
+        run: |
+          if ! printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "expected_sha must be 40 lowercase hex characters" >&2
+            exit 1
+          fi
+      - name: Wait for the build, then smoke the live site
+        run: node tools/live-smoke.ts --base https://gonzalomartinperez.com --expect-sha "$EXPECTED_SHA" --wait-minutes 20
