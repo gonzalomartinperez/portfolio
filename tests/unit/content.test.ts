@@ -327,3 +327,36 @@ test("client components receive content as props instead of importing the barrel
     );
   }
 });
+
+/** Every key path of a content value; arrays contribute one path per index. */
+function keyPaths(value: unknown, prefix = ""): string[] {
+  if (Array.isArray(value)) {
+    return [
+      `${prefix}[]#${value.length}`,
+      ...value.flatMap((item, i) => keyPaths(item, `${prefix}[${i}]`)),
+    ];
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, child]) => keyPaths(child, `${prefix}.${key}`));
+  }
+  return [prefix];
+}
+
+test("EN and ES content have the same key set, nesting and list lengths", async () => {
+  const [en, es] = await Promise.all([
+    import("../../content/en/index.ts"),
+    import("../../content/es/index.ts"),
+  ]);
+  const english = keyPaths({ ...en });
+  const spanish = keyPaths({ ...es });
+  assert.deepEqual(
+    english.filter((path) => !spanish.includes(path)),
+    [],
+    "keys present in EN but missing or shaped differently in ES",
+  );
+  assert.deepEqual(
+    spanish.filter((path) => !english.includes(path)),
+    [],
+    "keys present in ES but missing or shaped differently in EN",
+  );
+});
