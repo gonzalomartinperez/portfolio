@@ -1,161 +1,210 @@
 {
-  "$comment": "Project scorecard skeleton (M1 exit; rubrics v2, docs/master-plan/scorecard.md). Baselines are the planner's provisional estimates from 2026-11-09; PF-M2-11 (tools/scorecard.ts) fills `measured` from CI artifacts nightly and fails on regression, and PF-M2-15 replaces the provisional scores with the first independent evaluator run.",
+  "$comment": "Project scorecard (rubrics v2, docs/master-plan/scorecard.md). `baseline` holds the first independent evaluator run (PF-M2-15, 2026-11-14, two fresh evaluators per lens, clarified notes in docs/master-plan/rubric-calibration-2026-11.md); the recorded score is the lower of the final calibrated pair. `provisionalBaseline` keeps the planner estimate of 2026-11-09. tools/scorecard.ts fills `measured` from nightly artifacts and fails on regression.",
   "version": 1,
   "rubrics": "v2",
   "repository": "gonzalomartinperez/portfolio",
   "target": 95,
   "baseline": {
-    "date": "2026-11-09",
-    "develop": "0a1ff56",
-    "provisional": true
+    "date": "2026-11-14",
+    "develop": "f193968",
+    "evaluated": {
+      "developer": "m2-stack/15-widget-scaffolding 85c0486",
+      "designer": "develop f193968 (screenshot pack)",
+      "recruiter": "develop f193968 (screenshot pack)"
+    },
+    "provisional": false,
+    "source": "PF-M2-15 evaluator calibration",
+    "notConverged": ["D8", "P5"]
   },
   "axes": {
     "D1": {
       "name": "Architecture",
-      "baseline": 82,
+      "baseline": 89,
       "target": 95,
       "measured": null,
-      "inputs": {}
+      "inputs": {},
+      "provisionalBaseline": 82,
+      "calibrationDelta": 1
     },
     "D2": {
       "name": "Code quality",
-      "baseline": 78,
+      "baseline": 70,
       "target": 95,
       "measured": null,
-      "inputs": {}
+      "inputs": {},
+      "provisionalBaseline": 78,
+      "calibrationDelta": 0
     },
     "D3": {
       "name": "Tests",
-      "baseline": 74,
+      "baseline": 70,
       "target": 95,
       "measured": null,
-      "inputs": {}
+      "inputs": {},
+      "provisionalBaseline": 74,
+      "calibrationDelta": 2
     },
     "D4": {
       "name": "CI/CD",
-      "baseline": 76,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "D5": {
-      "name": "Security and supply chain",
-      "baseline": 80,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "D6": {
-      "name": "Performance",
-      "baseline": 42,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "D7": {
-      "name": "Observability",
-      "baseline": 50,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "D8": {
-      "name": "Docs and DX",
-      "baseline": 70,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "P1": {
-      "name": "Visual design and system",
-      "baseline": 70,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "P2": {
-      "name": "Interaction and motion",
-      "baseline": 66,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "P3": {
-      "name": "Accessibility",
-      "baseline": 88,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "P4": {
-      "name": "Responsive and cross-browser",
-      "baseline": 80,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "P5": {
-      "name": "Theme parity",
-      "baseline": 55,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "P6": {
-      "name": "Consistency and identity",
-      "baseline": 78,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "R1": {
-      "name": "First screen clarity",
-      "baseline": 78,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "R2": {
-      "name": "Proof",
-      "baseline": 80,
-      "target": 90,
-      "measured": null,
-      "inputs": {}
-    },
-    "R3": {
-      "name": "Writing quality",
-      "baseline": 80,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "R4": {
-      "name": "Credibility and consistency",
-      "baseline": 84,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "R5": {
-      "name": "Calls to action and navigation",
-      "baseline": 76,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "R6": {
-      "name": "Visual and responsive polish",
-      "baseline": 70,
-      "target": 95,
-      "measured": null,
-      "inputs": {}
-    },
-    "R7": {
-      "name": "Differentiation",
       "baseline": 82,
       "target": 95,
       "measured": null,
-      "inputs": {}
+      "inputs": {},
+      "provisionalBaseline": 76,
+      "calibrationDelta": 0
+    },
+    "D5": {
+      "name": "Security and supply chain",
+      "baseline": 90,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 80,
+      "calibrationDelta": 2
+    },
+    "D6": {
+      "name": "Performance",
+      "baseline": 74,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 42,
+      "calibrationDelta": 2
+    },
+    "D7": {
+      "name": "Observability",
+      "baseline": 72,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 50,
+      "calibrationDelta": 0
+    },
+    "D8": {
+      "name": "Docs and DX",
+      "baseline": 84,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 70,
+      "calibrationDelta": 8
+    },
+    "P1": {
+      "name": "Visual design and system",
+      "baseline": 73,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 70,
+      "calibrationDelta": 0
+    },
+    "P2": {
+      "name": "Interaction and motion",
+      "baseline": 82,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 66,
+      "calibrationDelta": 0
+    },
+    "P3": {
+      "name": "Accessibility",
+      "baseline": 82,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 88,
+      "calibrationDelta": 1
+    },
+    "P4": {
+      "name": "Responsive and cross-browser",
+      "baseline": 76,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 80,
+      "calibrationDelta": 0
+    },
+    "P5": {
+      "name": "Theme parity",
+      "baseline": 85,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 55,
+      "calibrationDelta": 5
+    },
+    "P6": {
+      "name": "Consistency and identity",
+      "baseline": 88,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 78,
+      "calibrationDelta": 2
+    },
+    "R1": {
+      "name": "First screen clarity",
+      "baseline": 86,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 78,
+      "calibrationDelta": 2
+    },
+    "R2": {
+      "name": "Proof",
+      "baseline": 84,
+      "target": 90,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 80,
+      "calibrationDelta": 2
+    },
+    "R3": {
+      "name": "Writing quality",
+      "baseline": 88,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 80,
+      "calibrationDelta": 0
+    },
+    "R4": {
+      "name": "Credibility and consistency",
+      "baseline": 85,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 84,
+      "calibrationDelta": 1
+    },
+    "R5": {
+      "name": "Calls to action and navigation",
+      "baseline": 87,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 76,
+      "calibrationDelta": 3
+    },
+    "R6": {
+      "name": "Visual and responsive polish",
+      "baseline": 84,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 70,
+      "calibrationDelta": 2
+    },
+    "R7": {
+      "name": "Differentiation",
+      "baseline": 90,
+      "target": 95,
+      "measured": null,
+      "inputs": {},
+      "provisionalBaseline": 82,
+      "calibrationDelta": 0
     }
   }
 }
