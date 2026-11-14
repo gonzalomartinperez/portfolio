@@ -8,6 +8,7 @@ const CORE = [
   "secrets",
   "quality",
   "coverage",
+  "mutation",
   "build",
   "hosting",
   "browser",
@@ -16,6 +17,7 @@ const CORE = [
 const NIGHTLY = [
   "prepare",
   "quality",
+  "mutation",
   "browser",
   "visual",
   "links",
@@ -30,6 +32,7 @@ const CORE_NAMES = {
   workflows: "Workflow validation",
   secrets: "Secret scan",
   coverage: "Coverage gates",
+  mutation: "Mutation (changed files)",
   build: "Build",
   hosting: "Hosting contract",
   browser: `Browser tests (\${{ matrix.shard }}/\${{ strategy.job-total }})`,
@@ -44,6 +47,7 @@ const NIGHTLY_NAMES = {
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
   lighthouse: "Nightly Lighthouse gate",
+  mutation: "Nightly full mutation",
   checks: "Nightly required checks",
 };
 // Core runs the four-shard journey lane for pull requests into develop and eight shards otherwise.
@@ -387,6 +391,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
       ? { build: ["quality"], hosting: ["quality"], browser: ["build"], performance: ["build"] }
       : {
           quality: ["prepare"],
+          mutation: ["prepare"],
           browser: ["quality"],
           visual: ["quality"],
           links: ["quality"],
