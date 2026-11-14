@@ -134,8 +134,13 @@ Nightly freezes an exact existing commit reachable from main or develop before
 execution. An empty manual SHA uses the workflow event SHA; the selected ref
 validates ancestry, not a moving tip. Its separately named browser and visual jobs
 partition the complete inventory. Visual here means existing layout, accessibility
-and interaction assertions; it does not claim pixel-baseline coverage. Snapshot
-updates are disabled. Internal rendered-link checks and bundle budgets reuse the
+and interaction assertions plus the pixel baselines of the `visual` Playwright project
+(`tests/browser/visual.spec.ts`, matrix in `tests/browser/visual-matrix.ts`). Snapshot
+updates are disabled; the nightly job compares with `--update-snapshots=none`. The
+`visual` project is excluded from `desktop`, `mobile` and PR shards (the planner drops
+it outside `--nightly`). Bootstrap rule: while `tests/browser/__screenshots__/visual`
+holds no PNG, the nightly job emits a warning annotation and skips only the pixel tests.
+Internal rendered-link checks and bundle budgets reuse the
 same build. No external merchant crawling, provider calls or deployment is added.
 
 Build consumers validate archive size/checksum, repository/source/tree/configuration,
@@ -173,6 +178,23 @@ Review the exact staged diff for private information, unexpected artifacts, and
 scope creep. Dependency auditing is an additional signal, not proof of security.
 Never put private career documents, account details, or personal work histories in
 specs, examples, commits, or prompts stored in this public repository.
+
+### Visual baselines
+
+Pixel baselines are valid only from the pinned Playwright container (the image digest
+in `nightly.yml`); never regenerate them locally or on another OS. To regenerate: dispatch
+the `Visual baselines` workflow (`visual-baselines.yml`) on the branch, download the
+`visual-baselines` artifact, copy its PNGs into `tests/browser/__screenshots__/visual/`
+and commit them in a PR. The workflow has `contents: read` and never pushes. Inspect the
+images in the PR before approving; any intended UI change needs a regenerated set.
+The `visual` project is registered only when `CI` or `VISUAL=1` is set, so a plain local
+`npx playwright test` skips it; `VISUAL=1 npx playwright test --project=visual --list` shows
+the matrix without running it. Masks use `data-scene` and `data-tool-row`. The 390 px cases
+use desktop Chrome emulation, not a mobile device, and home coverage is mostly the header
+because the hero is masked. The workflow re-runs the project with `--update-snapshots=none`
+before uploading to prove stability. The nightly visual job summary prints
+`visual: bootstrap (no baselines)` (also its `baseline_state` output) while no baselines are committed.
+Follow-up: run the visual project on affected routes in PRs (not yet enabled).
 
 ### Task-specific QA
 
