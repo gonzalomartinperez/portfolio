@@ -3,7 +3,7 @@ const featureLayers = new Map([
   ["architecture-diagrams", new Set(["domain", "presentation"])],
   ["assistant", new Set(["domain", "application", "adapters", "presentation"])],
   ["hero", new Set(["domain", "adapters", "presentation"])],
-  ["project-gallery", new Set(["presentation"])],
+  ["project-gallery", new Set(["domain", "presentation"])],
   ["solar-system", new Set(["domain", "adapters", "presentation"])],
   ["technology-catalogue", new Set(["domain", "presentation"])],
   ["tool-carousel", new Set(["domain", "presentation"])],
