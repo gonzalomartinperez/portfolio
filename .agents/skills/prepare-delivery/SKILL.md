@@ -15,7 +15,7 @@ metadata:
    a passing feature lane does not establish integrated release acceptance.
 2. Verify the relevant acceptance criteria and npm run check plus git diff --check. For dependency changes, also verify npm ci and npm audit.
    Reuse recorded passing checks only for the same source state, dependencies and
-   runtime; follow docs/development.md instead of repeating unchanged builds.
+   runtime; follow docs/how-to/develop.md instead of repeating unchanged builds.
    Keep the native assistant disabled unless the current request explicitly authorizes
    activation. Verify default-off launcher absence and both assistant routes returning
    404; enabled fixture acceptance is not production activation.
@@ -30,10 +30,10 @@ metadata:
    checking source, Git history or built client output. Record scan coverage and
    sanitized findings, not matched values or surrounding source. A failed scan
    does not authorize key creation, provider access or live credential rotation.
-   For editorial or document changes, check [editorial guidelines](../../../docs/editorial-guidelines.md)
-   and the [public-content release boundary](../../../docs/public-content.md): matching
+   For editorial or document changes, check [editorial guidelines](../../../docs/reference/editorial-guidelines.md)
+   and the [public-content release boundary](../../../docs/reference/public-content.md): matching
    facts, reviewed generated outputs and hash-versioned downloads. Select remaining
-   visual checks from [task-specific QA](../../../docs/development.md#task-specific-qa).
+   visual checks from [task-specific QA](../../../docs/how-to/develop.md#task-specific-qa).
 4. When authorized to commit, stage explicit paths and review git diff --cached. Use type(scope): imperative summary, a body explaining purpose and tradeoffs, and actual validation results.
 5. Include breaking-change and issue footers only when real. Do not invent a test result, sign-off, signature, or issue reference.
 6. Push only when authorized and the remote and target match the task. Task branches use PRs into develop; only this repository's develop may use a release PR into main. Never push directly to protected branches, force-push, bypass checks, or push a local integration merge. Verify remote visibility and synchronization; check CI when available.

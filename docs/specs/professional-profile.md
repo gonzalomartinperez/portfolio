@@ -72,8 +72,8 @@ CV revision `2026-09-19.2` retains three pages per language after a fresh six-pa
 visual review and manifest-bound promotion. Education gains grade chips,
 institution marks and document cards; the web CV uses the standard content width.
 US English and neutral Latin American Spanish follow the
-[editorial guide](../editorial-guidelines.md). The
-[recruiter-journey research](../research/recruiter-journey-2026-09-19.md) records
+[editorial guide](../reference/editorial-guidelines.md). The
+[recruiter-journey research](../explanation/research/recruiter-journey-2026-09-19.md) records
 sources and limits. Release verification is recorded separately from this scope.
 
 ## October reconciliation — 2026-10-03

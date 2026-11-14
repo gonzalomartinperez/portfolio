@@ -95,7 +95,7 @@ all sixteen originals (revalidated with `max-age=0`) to decode reading mode down
 1024 texels. Reading mode now downloads reading-size variants, the fallback uses thumbnails
 sized from measured body diameters, and the explorer fetches originals only when it uploads
 more than the reading size. Variant provenance and sizing are in the
-[texture asset record](../assets/solar-system.md#delivery-variants).
+[texture asset record](../reference/assets/solar-system.md#delivery-variants).
 
 Measured on the local production server (`next start`) with Playwright Chromium, fresh
 context, CDP `encodedDataLength` until the scene was ready plus 6 s; desktop is 1440 × 1000,

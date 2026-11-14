@@ -8,7 +8,7 @@ Keep dependency proposals easy to assess while preserving owner-controlled merge
 Routine root npm, contract-tooling npm and GitHub Actions updates target `develop`.
 Security proposals may still target the default branch and require explicit triage.
 No version, application runtime, hosting configuration or merge protection changes.
-The [operating policy](../dependency-updates.md) owns maintenance instructions.
+The [operating policy](../how-to/handle-the-weekly-dependency-pr.md) owns maintenance instructions.
 
 ## Acceptance criteria and local evidence
 
