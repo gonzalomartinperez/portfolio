@@ -600,11 +600,74 @@ jobs:
       - name: Verify tracked sources and baselines remain unchanged
         run: git diff --exit-code
 
+  scorecard:
+    name: Nightly scorecard
+    permissions:
+      contents: read
+    needs: [quality, mutation, lighthouse]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI_SOURCE_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_HEAD_SHA: ${{ needs.quality.outputs.source_sha }}
+    steps:
+      - name: Harden the runner (egress audit)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the frozen candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.quality.outputs.source_sha }}
+          persist-credentials: false
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Measure unit coverage for the scorecard
+        run: npm run test:coverage
+      # A pattern (not a name) keeps a missing artifact from failing the job; the scorecard tool
+      # reports every absent input as a warning instead.
+      - name: Download the mutation report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-mutation
+          path: .artifacts
+      - name: Download the Lighthouse summary
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-lighthouse
+          path: .artifacts
+      - name: Download fluidity output when the lane produced it
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-fluidity
+          path: .artifacts
+      - name: Write the scorecard and check every ratchet
+        run: npm run scorecard -- --artifacts .artifacts
+      - name: Retain the scorecard
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-scorecard
+          path: .artifacts/scorecard/scorecard.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Verify tracked sources remain unchanged
+        run: git diff --exit-code
+
   checks:
     name: Nightly required checks
     permissions: {}
     if: always()
-    needs: [prepare, quality, mutation, browser, visual, links, bundle, dast, lighthouse]
+    needs:
+      [prepare, quality, mutation, browser, visual, links, bundle, dast, lighthouse, scorecard]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -619,6 +682,7 @@ jobs:
           BUNDLE_RESULT: ${{ needs.bundle.result }}
           DAST_RESULT: ${{ needs.dast.result }}
           LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+          SCORECARD_RESULT: ${{ needs.scorecard.result }}
         run: |
           test "$PREPARE_RESULT" = success &&
           test "$QUALITY_RESULT" = success &&
@@ -628,4 +692,5 @@ jobs:
           test "$LINKS_RESULT" = success &&
           test "$BUNDLE_RESULT" = success &&
           test "$DAST_RESULT" = success &&
-          test "$LIGHTHOUSE_RESULT" = success
+          test "$LIGHTHOUSE_RESULT" = success &&
+          test "$SCORECARD_RESULT" = success

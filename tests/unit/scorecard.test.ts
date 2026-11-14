@@ -1,0 +1,289 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "vitest";
+import {
+  addDays,
+  buildAxes,
+  coverageMeasurement,
+  loadMeasurements,
+  type Measurements,
+  main,
+  mutationScore,
+  ratio,
+  regressionFindings,
+  warnAgeFindings,
+} from "../../tools/scorecard.ts";
+
+test("addDays rolls months and rejects invalid dates", () => {
+  assert.equal(addDays("2026-11-14", 14), "2026-11-28");
+  assert.equal(addDays("2026-12-25", 14), "2027-01-08");
+  assert.throws(() => addDays("nope", 1));
+});
+
+test("warn-mode age rule uses a fixed clock and the enforceAfterDays default", () => {
+  const ratchets = {
+    lighthouse: { mode: "warn", warnSince: "2026-11-14" },
+    widget: { mode: "warn", warnSince: "2026-11-14", enforceAfterDays: 30 },
+    coverage: { mode: "enforce", warnSince: "2020-01-01" },
+    fluidity: { mode: "warn" },
+  };
+  const onDeadline = warnAgeFindings(ratchets, "2026-11-28");
+  assert.deepEqual(
+    onDeadline.map((f) => f.source),
+    ["fluidity"],
+  );
+  assert.match(onDeadline[0]?.message ?? "", /warnSince/);
+  const after = warnAgeFindings(ratchets, "2026-11-29");
+  assert.deepEqual(
+    after.map((f) => f.source),
+    ["lighthouse", "fluidity"],
+  );
+  assert.match(after[0]?.message ?? "", /deadline 2026-11-28/);
+  assert.equal(warnAgeFindings(ratchets, "2026-12-14").length, 2);
+  assert.equal(warnAgeFindings(ratchets, "2026-12-15").length, 3);
+});
+
+test("mutationScore counts timeouts as killed and ignores compile errors", () => {
+  const report = {
+    files: {
+      "a.ts": {
+        mutants: [
+          { status: "Killed" },
+          { status: "Timeout" },
+          { status: "Survived" },
+          { status: "CompileError" },
+        ],
+      },
+      "b.ts": { mutants: [{ status: "NoCoverage" }, { status: "Killed" }] },
+    },
+  };
+  assert.deepEqual(mutationScore(report), { score: 60, killed: 3, survived: 1, noCoverage: 1 });
+  assert.equal(mutationScore({ files: {} }), undefined);
+  assert.equal(mutationScore(null), undefined);
+});
+
+test("coverageMeasurement needs all four metrics", () => {
+  const total = (pct: number) => ({ pct });
+  assert.deepEqual(
+    coverageMeasurement({
+      total: { lines: total(1), branches: total(2), functions: total(3), statements: total(4) },
+    }),
+    { lines: 1, branches: 2, functions: 3, statements: 4 },
+  );
+  assert.equal(coverageMeasurement({ total: { lines: total(1) } }), undefined);
+});
+
+test("ratio handles floors, ceilings and booleans", () => {
+  assert.equal(ratio("min", 45, 90), 0.5);
+  assert.equal(ratio("min", 120, 90), 1);
+  assert.equal(ratio("max", 4000, 2000), 0.5);
+  assert.equal(ratio("max", 1000, 2000), 1);
+  assert.equal(ratio("max", 0, 0), 1);
+  assert.equal(ratio("max", 3, 0), 0);
+  assert.equal(ratio("bool", true), 1);
+  assert.equal(ratio("bool", false), 0);
+});
+
+const ratchets = {
+  coverage: { floors: { lines: 36, branches: 45, functions: 32, statements: 36 } },
+  mutation: { break: { nightly: 60 } },
+  lighthouse: {
+    noise: { perfDrop: 0.05, lcpRatio: 0.15, tbtRatio: 0.25, clsRise: 0.02 },
+    baseline: { no3d: { "/": { perf: 0.5, lcp: 4000, tbt: 1000, cls: 0 } } },
+  },
+  fluidity: {
+    tolerance: { frameRatio: 1.25, frameSlackMs: 2, loafExtra: 1, inpRatio: 1.25, inpSlackMs: 16 },
+    baseline: {
+      measured: { "full/hero": { frameP95Ms: 20, frameP99Ms: 30, loafOver100: 0, inpMaxMs: 100 } },
+    },
+  },
+  a11y: { moderate: { "/work::heading-order": 1 }, tabStopsToPrimaryCta: { "en:/": 12 } },
+};
+
+test("regressions fail beyond tolerance and pass inside it", () => {
+  const ok: Measurements = {
+    coverage: { lines: 36, branches: 45.1, functions: 40, statements: 36 },
+    mutation: { score: 60, killed: 1, survived: 0, noCoverage: 0 },
+    lighthouse: { no3d: { "/": { perf: 0.46, lcp: 4600, tbt: 1250, cls: 0.02 } } },
+    fluidity: { "full/hero": { frameP95Ms: 25, frameP99Ms: 37.5, loafOver100: 1, inpMaxMs: 141 } },
+    a11y: { critical: 0, serious: 0, moderate: 1, minor: 0, tabStops: { "en:/": 12 } },
+    flake: { requiredFlaky: 0 },
+  };
+  assert.deepEqual(regressionFindings(ratchets, ok), []);
+  const bad: Measurements = {
+    coverage: { lines: 35.9, branches: 45, functions: 32, statements: 36 },
+    mutation: { score: 59.9, killed: 1, survived: 1, noCoverage: 0 },
+    lighthouse: { no3d: { "/": { perf: 0.44, lcp: 4601, tbt: 1251, cls: 0.03 } } },
+    fluidity: { "full/hero": { frameP95Ms: 25.1, frameP99Ms: 38, loafOver100: 2, inpMaxMs: 142 } },
+    a11y: { critical: 0, serious: 1, moderate: 2, minor: 0, tabStops: { "en:/": 13 } },
+    flake: { requiredFlaky: 1 },
+  };
+  const messages = regressionFindings(ratchets, bad).map((f) => `${f.source}: ${f.message}`);
+  for (const expected of [
+    "coverage: lines 35.9% is below the ratchet floor 36%",
+    "mutation: score 59.9",
+    "lighthouse: no3d /: perf 0.44",
+    "lighthouse: no3d /: lcp 4601",
+    "lighthouse: no3d /: tbt 1251",
+    "lighthouse: no3d /: cls 0.03",
+    "fluidity: full/hero: frame p95 25.1",
+    "fluidity: full/hero: frame p99 38",
+    "fluidity: full/hero: 2 LoAF",
+    "fluidity: full/hero: INP 142",
+    "a11y: 0 critical and 1 serious",
+    "a11y: moderate findings 2",
+    "a11y: en:/: 13 tab stops",
+    "flake: 1 required",
+  ])
+    assert.ok(
+      messages.some((m) => m.startsWith(expected)),
+      `missing: ${expected}`,
+    );
+  assert.equal(messages.length, 14);
+});
+
+test("a metric without a baseline or ratchet is not a regression", () => {
+  const m: Measurements = {
+    lighthouse: { default: { "/work": { perf: 0.1, lcp: 99999, tbt: 99999, cls: 1 } } },
+    fluidity: { "reduced/new": { frameP95Ms: 99 } },
+  };
+  assert.deepEqual(regressionFindings(ratchets, m), []);
+  assert.deepEqual(
+    regressionFindings({}, { coverage: { lines: 0, branches: 0, functions: 0, statements: 0 } }),
+    [],
+  );
+});
+
+test("axes fill inputs from measurements and leave judgement axes evaluator-only", () => {
+  const skeleton = {
+    rubrics: "v2",
+    axes: {
+      D3: { name: "Tests", baseline: 74, target: 95 },
+      D6: { name: "Performance", baseline: 42, target: 95 },
+      P3: { name: "Accessibility", baseline: 88, target: 95 },
+      D1: { name: "Architecture", baseline: 82, target: 95 },
+    },
+  };
+  const m: Measurements = {
+    coverage: { lines: 90, branches: 42.5, functions: 1, statements: 1 },
+    mutation: { score: 75, killed: 1, survived: 0, noCoverage: 0 },
+    flake: { requiredFlaky: 0 },
+    a11y: { critical: 0, serious: 0, moderate: 0, minor: 0, tabStops: {} },
+  };
+  const axes = buildAxes(skeleton, {}, m, () => true);
+  assert.equal(axes.D3?.measured, 91.67);
+  assert.equal(axes.D3?.coverage, 1);
+  assert.equal(axes.D3?.inputs.branchCoverage?.ratio, 0.5);
+  assert.equal(axes.D6?.measured, null);
+  assert.equal(axes.D6?.partialScore, null);
+  assert.equal(axes.P3?.measured, null);
+  assert.equal(axes.P3?.partialScore, 100);
+  assert.equal(axes.P3?.evaluatorOnly, true);
+  assert.equal(axes.D1?.evaluatorOnly, true);
+  assert.deepEqual(axes.D1?.inputs, {});
+  const noProperties = buildAxes(skeleton, {}, m, () => false);
+  assert.equal(noProperties.D3?.measured, 69.44);
+});
+
+test("D6 is complete only when every criterion has an input", () => {
+  const skeleton = { axes: { D6: { name: "Performance", baseline: 42, target: 95 } } };
+  const m: Measurements = {
+    lighthouse: { no3d: { "/": { perf: 0.45, lcp: 4000, tbt: 400, cls: 0.1 } } },
+    fluidity: { "full/hero": { frameP95Ms: 40, loafOver100: 1, inpMaxMs: 300 } },
+    bundle: { homeJsGzKiB: 220 },
+  };
+  const d6 = buildAxes(skeleton, {}, m, () => true).D6;
+  assert.equal(d6?.coverage, 1);
+  // 0.35*.5 + .25*.5 + .15*.5 + .05*.5 + .05*.5 + .05*.5 + .05*0 + .05*.5
+  assert.equal(d6?.measured, 47.5);
+});
+
+test("loadMeasurements reads present artifacts and lists the missing ones", () => {
+  const files: Record<string, unknown> = {
+    "/a/coverage/coverage-summary.json": {
+      total: {
+        lines: { pct: 1 },
+        branches: { pct: 2 },
+        functions: { pct: 3 },
+        statements: { pct: 4 },
+      },
+    },
+    "/a/nightly-fluidity/full.json": {
+      lane: "full",
+      scenarios: { hero: { frameP95Ms: 12, junk: "x" } },
+    },
+    "/a/nightly-flake/report.json": { requiredFlaky: 0 },
+  };
+  const { measurements, missing } = loadMeasurements(
+    "/a",
+    (file) => files[file],
+    () => ["full.json"],
+  );
+  assert.equal(measurements.coverage?.branches, 2);
+  assert.deepEqual(measurements.fluidity, { "full/hero": { frameP95Ms: 12 } });
+  assert.equal(measurements.flake?.requiredFlaky, 0);
+  assert.deepEqual(missing, [
+    "nightly-mutation/mutation.json",
+    "nightly-lighthouse/summary.json",
+    "nightly-a11y/summary.json",
+    "nightly-bundle/summary.json",
+  ]);
+});
+
+function workspace() {
+  const root = mkdtempSync(path.join(os.tmpdir(), "scorecard-"));
+  const ratchetDir = path.join(root, "ratchets");
+  mkdirSync(ratchetDir);
+  writeFileSync(
+    path.join(ratchetDir, "scorecard.json"),
+    JSON.stringify({ rubrics: "v2", axes: { D3: { name: "Tests", baseline: 74, target: 95 } } }),
+  );
+  writeFileSync(
+    path.join(ratchetDir, "gate.json"),
+    JSON.stringify({ mode: "warn", warnSince: "2026-11-14" }),
+  );
+  return { root, ratchetDir };
+}
+
+test("main writes scorecard.json, appends the step summary and fails on an aged warn gate", () => {
+  const { root, ratchetDir } = workspace();
+  const out = path.join(root, "out", "scorecard.json");
+  const summary = path.join(root, "summary.md");
+  const lines: string[] = [];
+  const base = ["--ratchets", ratchetDir, "--out", out];
+  const code = main([...base, "--today", "2026-11-20"], { GITHUB_STEP_SUMMARY: summary }, (l) =>
+    lines.push(l),
+  );
+  assert.equal(code, 0);
+  const card = JSON.parse(readFileSync(out, "utf8"));
+  assert.equal(card.verdict, "pass");
+  assert.equal(card.axes.D3.evaluatorOnly, false);
+  assert.ok(card.findings.some((f: { message: string }) => f.message.includes("--artifacts")));
+  assert.match(readFileSync(summary, "utf8"), /### Scorecard/);
+  assert.match(lines.join("\n"), /D3/);
+  const late = main([...base, "--today", "2026-11-29"], {}, () => {});
+  assert.equal(late, 1);
+  assert.equal(JSON.parse(readFileSync(out, "utf8")).verdict, "fail");
+});
+
+test("--ratchets-only checks only the warn age and writes nothing", () => {
+  const { root, ratchetDir } = workspace();
+  const out = path.join(root, "never.json");
+  const lines: string[] = [];
+  assert.equal(
+    main(
+      ["--ratchets", ratchetDir, "--ratchets-only", "--out", out, "--today", "2026-11-20"],
+      {},
+      (l) => lines.push(l),
+    ),
+    0,
+  );
+  assert.match(lines.join(""), /no gate in warn mode/);
+  assert.throws(() => readFileSync(out));
+  assert.equal(
+    main(["--ratchets", ratchetDir, "--ratchets-only", "--today", "2027-01-01"], {}, () => {}),
+    1,
+  );
+});

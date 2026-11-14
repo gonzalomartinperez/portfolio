@@ -24,6 +24,7 @@ const NIGHTLY = [
   "bundle",
   "dast",
   "lighthouse",
+  "scorecard",
 ];
 const CORE_NAMES = {
   policy: "Branch policy",
@@ -47,6 +48,7 @@ const NIGHTLY_NAMES = {
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
   lighthouse: "Nightly Lighthouse gate",
+  scorecard: "Nightly scorecard",
   mutation: "Nightly full mutation",
   checks: "Nightly required checks",
 };
@@ -398,6 +400,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
           bundle: ["quality"],
           dast: ["quality"],
           lighthouse: ["quality"],
+          scorecard: ["quality", "mutation", "lighthouse"],
         };
   for (const id of profile === "core" ? ["policy", "security", ...CORE] : prerequisites) {
     const required = [...(profile === "core" ? ["classify"] : []), ...(dependencies[id] ?? [])];
