@@ -135,15 +135,6 @@
   }
 
   /* Full-bleed hit areas; from 390px the centered end labels keep a 16px page gutter. */
-  .list > li:first-child .link,
-  .list > li:last-child .link {
-    padding-inline: clamp(0.625rem, 20vw - 62px, 1rem);
-  }
-
-  .list > li {
-    flex: 1 1 auto;
-  }
-
   .link {
     justify-content: center;
     min-width: 2.75rem;
@@ -151,6 +142,15 @@
     font-size: clamp(0.6875rem, 3vw, 0.9375rem);
     white-space: nowrap;
     width: 100%;
+  }
+
+  .list > li:first-child .link,
+  .list > li:last-child .link {
+    padding-inline: clamp(0.625rem, 20vw - 62px, 1rem);
+  }
+
+  .list > li {
+    flex: 1 1 auto;
   }
 
   .brandName {

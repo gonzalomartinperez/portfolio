@@ -7,7 +7,7 @@ const other = "fedcba9876543210fedcba9876543210fedcba98";
 const now = new Date("2026-11-14T10:00:00.000Z");
 const base = { now, version: "1.2.3", readHead: () => undefined };
 
-test("prefers BUILD_SHA, CI_SOURCE_SHA, git HEAD, then GITHUB_SHA", () => {
+test("prefers BUILD_SHA, CI_SOURCE_SHA, injected HEAD, then GITHUB_SHA", () => {
   const third = "1111111111111111111111111111111111111111";
   const fourth = "2222222222222222222222222222222222222222";
   const env = { BUILD_SHA: sha, CI_SOURCE_SHA: other, GITHUB_SHA: fourth };

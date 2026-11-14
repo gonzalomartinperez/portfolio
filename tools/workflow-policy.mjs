@@ -62,9 +62,11 @@ const NIGHTLY_NAMES = {
 };
 // Core runs the four-shard journey lane for pull requests into develop and eight shards otherwise.
 const CORE_SHARD_EXPRESSION =
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions expression must remain literal.
   "${{ fromJSON(github.event_name == 'pull_request' && github.base_ref == 'develop' && '[1,2,3,4]' || '[1,2,3,4,5,6,7,8]') }}";
 // Planner and browser job must select the lane with the same condition as the shard matrix.
 const CORE_LANE_EXPRESSION =
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions expression must remain literal.
   "${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && 'pr' || 'full' }}";
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const sameSet = (actual, expected) =>

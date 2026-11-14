@@ -468,6 +468,7 @@ reject(
 reject(
   "browser lane expression cannot be altered",
   (w) => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: The fixture checks literal GitHub Actions syntax.
     w.jobs.browser.strategy.matrix.shard = "${{ fromJSON('[1,2]') }}";
   },
   /exactly eight shards/,
@@ -483,6 +484,7 @@ reject(
   "the planner lane cannot drift from the shard matrix",
   (w) => {
     w.jobs.build.steps.at(-1).env.BROWSER_LANE =
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: The fixture checks literal GitHub Actions syntax.
       "${{ github.base_ref == 'main' && 'full' || 'pr' }}";
   },
   /planner step must use the exact BROWSER_LANE/,
