@@ -157,7 +157,15 @@ export function verifySelection(expected, actual) {
   }
 }
 
+const pixelBaselineFile = "tests/browser/visual.spec.ts";
+
+/** Pixel-baseline tests run only in the nightly visual job, never in PR browser shards. */
+export function excludePixelBaselines(discovered) {
+  return discovered.filter((test) => test.file !== pixelBaselineFile);
+}
+
 const visualFiles = new Set([
+  pixelBaselineFile,
   "tests/browser/routes.spec.ts",
   "tests/browser/shadcn-controls.spec.ts",
   "tests/browser/work-architecture.spec.ts",
@@ -191,14 +199,15 @@ function main() {
         maxBuffer: 16 * 1024 * 1024,
       }),
     );
-  const discovered = parseDiscovery(discover());
+  const nightly = process.argv.slice(2).includes("--nightly");
+  const everything = parseDiscovery(discover());
+  const discovered = nightly ? everything : excludePixelBaselines(everything);
   for (const file of new Set(discovered.map((test) => test.file))) {
     rejectSerialSource(readFileSync(path.join(repository, file), "utf8"));
   }
   const timings = JSON.parse(
     readFileSync(path.join(repository, "tools/browser-ci-timings.json"), "utf8"),
   );
-  const nightly = process.argv.slice(2).includes("--nightly");
   if (process.argv.slice(2).some((argument) => argument !== "--nightly"))
     throw new Error("Unknown browser planner option");
   const partitions = nightly ? partitionNightly(discovered) : { browser: discovered, visual: [] };

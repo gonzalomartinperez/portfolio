@@ -34,9 +34,21 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      testIgnore: "visual.spec.ts",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } },
     },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "mobile", testIgnore: "visual.spec.ts", use: { ...devices["Pixel 7"] } },
+    {
+      // Pixel baselines exist only for the pinned container; the CI job regenerates them.
+      name: "visual",
+      testMatch: "visual.spec.ts",
+      snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 1,
+      },
+    },
     {
       name: "assistant-firefox",
       testMatch: "assistant.spec.ts",

@@ -278,8 +278,17 @@ jobs:
           node tools/ci-build-artifact.mjs restore
       - name: Verify every preinstalled browser runtime
         run: node tools/check-browser-runtime.mjs
+      - name: Select pixel baselines (bootstrap rule)
+        run: |
+          baselines="$(find tests/browser/__screenshots__/visual -name '*.png' 2>/dev/null | wc -l)"
+          if [ "$baselines" -eq 0 ]; then
+            echo "::warning title=No visual baselines::tests/browser/__screenshots__/visual is empty; pixel comparisons are skipped until the visual-baselines workflow output is committed."
+            grep -v '^\[visual\] ' .artifacts/ci/nightly/visual.txt > .artifacts/ci/nightly/visual-selected.txt
+          else
+            cp .artifacts/ci/nightly/visual.txt .artifacts/ci/nightly/visual-selected.txt
+          fi
       - name: Run the reviewed visual assertions
-        run: npm run test:browser -- --test-list=.artifacts/ci/nightly/visual.txt --update-snapshots=none
+        run: npm run test:browser -- --test-list=.artifacts/ci/nightly/visual-selected.txt --update-snapshots=none
       - name: Retain synthetic diagnostics and exact selection plan
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
