@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { loadQuarantine, quarantinePattern } from "./tools/quarantine.ts";
 
 const port = Number(process.env.BROWSER_TEST_PORT ?? 3160);
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
@@ -67,8 +68,14 @@ const fullMatrixProjects = [
   },
 ];
 
+// tests/quarantine.json lists flaky tests: required lanes exclude them, and the non-blocking
+// nightly quarantine job (QUARANTINE_LANE=1) runs only them.
+const quarantined = quarantinePattern(loadQuarantine());
+const quarantineLane = process.env.QUARANTINE_LANE === "1";
+
 export default defineConfig({
   testDir: "./tests/browser",
+  ...(quarantined ? (quarantineLane ? { grep: quarantined } : { grepInvert: quarantined }) : {}),
   outputDir: ".artifacts/playwright/results",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

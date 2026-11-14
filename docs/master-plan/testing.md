@@ -124,6 +124,12 @@ Mutation budget (PF-D30, flagged deviation): the ecosystem's 30 min PR figure ca
 
 Per ecosystem 6.3: no blanket retries on unit tests; Playwright `retries: 1` on CI only and a pass on retry is recorded as flaky, not green; `failOnFlakyTests` on `main` and release (already on in CI); a flaky test is quarantined the same day in `tests/quarantine.json` (non-blocking nightly job) and fixed or deleted within 7 days; quarantine cap min(2%, 5); first-attempt failure rate on `develop` above 2% over 20 runs stops feature work; 0 `waitForTimeout` (spec lint).
 
+### Flake detector and quarantine (PF-M2-12)
+
+The nightly `flake` job runs the `@journey` specs on `desktop` and `iphone-webkit` with `--repeat-each=5 --retries=0` against the reviewed build and `tools/flake-report.ts report` writes `.artifacts/flake/report.json` (flaky = passed in some repetitions and failed in others). The report is the `nightly-flake` artifact (30 days); the scorecard reads `requiredFlaky` from it and fails the nightly when it is above 0. The "0 flaky required tests over 14 days" window is the history of those artifacts: it is read from the last N nightly artifacts and is not computed inside one run.
+
+`tests/quarantine.json` starts empty. Each entry is `{ test, reason, since, issue? , deadline? }` with `test` the exact Playwright title and the deadline at most `since` plus 7 days. `npm run test:quarantine` (part of `check:quality`, so every PR and nightly) fails when the list exceeds `min(ceil(2% of tests), 5)` or an entry is past its deadline. `playwright.config.ts` turns the list into a `grepInvert` so required lanes (PR shards, nightly shards, the planner inventory) skip quarantined tests; the non-blocking nightly `quarantine` job runs only those tests with `QUARANTINE_LANE=1` and keeps the JSON as the `nightly-quarantine` artifact.
+
 ## 6. Environment notes
 
 Visual and hero baselines are valid only in the pinned Playwright container with software GL (`mcr.microsoft.com/playwright:v1.64.1-noble@sha256` as in `nightly.yml`); Playwright WebKit on Linux is not Safari and renders WebGL in software, so it checks behaviour, not frame time. The two unit tests that need git history run with `fetch-depth: 0` in CI and create a temp repository locally (PF-M3-14).

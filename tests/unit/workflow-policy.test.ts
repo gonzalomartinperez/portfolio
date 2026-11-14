@@ -30,6 +30,8 @@ const NIGHTLY = [
   "bundle",
   "dast",
   "lighthouse",
+  "flake",
+  "quarantine",
   "scorecard",
 ];
 const CORE_NAMES: Record<string, string> = {
@@ -52,6 +54,8 @@ const NIGHTLY_NAMES: Record<string, string> = {
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
   lighthouse: "Nightly Lighthouse gate",
+  flake: "Nightly flake detector",
+  quarantine: "Nightly quarantine lane",
   scorecard: "Nightly scorecard",
   mutation: "Nightly full mutation",
   checks: "Nightly required checks",
@@ -104,7 +108,9 @@ function fixture(profile = "core"): MutableFixture {
           bundle: "quality",
           dast: "quality",
           lighthouse: "quality",
-          scorecard: ["quality", "mutation", "lighthouse"],
+          flake: "quality",
+          quarantine: "quality",
+          scorecard: ["quality", "mutation", "lighthouse", "flake"],
         };
   for (const [id, prerequisite] of Object.entries(dependencies)) jobs[id].needs = prerequisite;
   for (const id of profile === "core" ? ["hosting", "browser"] : ["browser", "visual"]) {
@@ -377,7 +383,16 @@ reject(
   /quality: must need exactly prepare/,
   "nightly",
 );
-for (const id of ["browser", "visual", "links", "bundle", "dast", "lighthouse"]) {
+for (const id of [
+  "browser",
+  "visual",
+  "links",
+  "bundle",
+  "dast",
+  "lighthouse",
+  "flake",
+  "quarantine",
+]) {
   reject(
     `Nightly ${id} requires quality`,
     (w) => {
@@ -392,7 +407,7 @@ reject(
   (w) => {
     w.jobs.scorecard.needs = "quality";
   },
-  /scorecard: must need exactly quality, mutation, lighthouse/,
+  /scorecard: must need exactly quality, mutation, lighthouse, flake/,
   "nightly",
 );
 reject(
