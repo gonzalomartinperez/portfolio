@@ -158,6 +158,66 @@ jobs:
       - name: Verify tracked sources remain unchanged
         run: git diff --exit-code
 
+  mutation:
+    name: Nightly full mutation
+    permissions:
+      contents: read
+    needs: prepare
+    runs-on: ubuntu-24.04
+    # PF-M2-4: full scoped Stryker run with a 90 minute budget enforced by `timeout` below.
+    timeout-minutes: 100
+    env:
+      CI_SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+      CI_HEAD_SHA: ${{ needs.prepare.outputs.source_sha }}
+    steps:
+      - name: Harden the runner (egress audit)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the frozen candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Restore the incremental mutation cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .artifacts/stryker/incremental.json
+          key: stryker-nightly-${{ github.run_id }}
+          restore-keys: |
+            stryker-nightly-
+      - name: Run the full scoped mutation within the 90 minute budget
+        run: timeout --signal=TERM 5400 npx stryker run --concurrency 4
+      - name: Save the incremental mutation cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .artifacts/stryker/incremental.json
+          key: stryker-nightly-${{ github.run_id }}
+      - name: Retain the mutation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-mutation
+          path: |
+            .artifacts/stryker/mutation.html
+            .artifacts/stryker/mutation.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Verify tracked sources remain unchanged
+        run: git diff --exit-code
+
   browser:
     name: Nightly browser tests (${{ matrix.shard }}/8)
     permissions:
@@ -393,7 +453,7 @@ jobs:
     name: Nightly required checks
     permissions: {}
     if: always()
-    needs: [prepare, quality, browser, visual, links, bundle]
+    needs: [prepare, quality, mutation, browser, visual, links, bundle]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -401,6 +461,7 @@ jobs:
         env:
           PREPARE_RESULT: ${{ needs.prepare.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
+          MUTATION_RESULT: ${{ needs.mutation.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
           VISUAL_RESULT: ${{ needs.visual.result }}
           LINKS_RESULT: ${{ needs.links.result }}
@@ -408,6 +469,7 @@ jobs:
         run: |
           test "$PREPARE_RESULT" = success &&
           test "$QUALITY_RESULT" = success &&
+          test "$MUTATION_RESULT" = success &&
           test "$BROWSER_RESULT" = success &&
           test "$VISUAL_RESULT" = success &&
           test "$LINKS_RESULT" = success &&

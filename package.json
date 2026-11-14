@@ -51,7 +51,9 @@
     "test:skills": "python3 tools/check-skills.py --skills .agents/skills --claude-links .claude/skills",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "coverage:gate": "node tools/coverage-gate.ts"
+    "coverage:gate": "node tools/coverage-gate.ts",
+    "test:mutation": "stryker run",
+    "test:mutation:changed": "node tools/mutation-scope.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.3.1",

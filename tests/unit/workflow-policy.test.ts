@@ -14,12 +14,13 @@ const CORE = [
   "secrets",
   "quality",
   "coverage",
+  "mutation",
   "build",
   "hosting",
   "browser",
   "performance",
 ];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
+const NIGHTLY = ["prepare", "quality", "mutation", "browser", "visual", "links", "bundle"];
 const CORE_NAMES: Record<string, string> = {
   workflows: "Workflow validation",
   secrets: "Secret scan",
@@ -28,6 +29,7 @@ const CORE_NAMES: Record<string, string> = {
   hosting: "Hosting contract",
   browser: `Browser tests (\${{ matrix.shard }}/8)`,
   coverage: "Coverage gates",
+  mutation: "Mutation (changed files)",
   performance: "Performance checks",
 };
 const NIGHTLY_NAMES: Record<string, string> = {
@@ -37,6 +39,7 @@ const NIGHTLY_NAMES: Record<string, string> = {
   visual: "Nightly visual checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
+  mutation: "Nightly full mutation",
   checks: "Nightly required checks",
 };
 function gate(name: string, prerequisites: string[]) {
@@ -80,6 +83,7 @@ function fixture(profile = "core"): MutableFixture {
       ? { build: "quality", hosting: "quality", browser: "build", performance: "build" }
       : {
           quality: "prepare",
+          mutation: "prepare",
           browser: "quality",
           visual: "quality",
           links: "quality",
