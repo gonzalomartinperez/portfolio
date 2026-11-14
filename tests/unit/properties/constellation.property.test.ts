@@ -5,7 +5,7 @@ import {
   buildConstellation,
   projectConstellation,
 } from "../../../src/features/hero/domain/constellation.ts";
-import { numRuns } from "../../helpers/property-runs.ts";
+import { numRuns, seed } from "../../helpers/property-runs.ts";
 
 test("property: constellation outputs are finite, bounded and seed-stable", () => {
   fc.assert(
@@ -24,7 +24,7 @@ test("property: constellation outputs are finite, bounded and seed-stable", () =
         assert.ok(value >= 0 && value <= 1);
       }
     }),
-    { numRuns, examples: [[1, 0]] },
+    { numRuns, seed, examples: [[1, 0]] },
   );
 });
 
@@ -52,6 +52,6 @@ test("property: constellation projection is finite bounded depth-ordered and see
         }
       },
     ),
-    { numRuns, examples: [[1, 0, 0]] },
+    { numRuns, seed, examples: [[1, 0, 0]] },
   );
 });

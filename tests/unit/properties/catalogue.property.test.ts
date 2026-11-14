@@ -7,7 +7,7 @@ import {
   filterCatalogue,
 } from "../../../src/features/technology-catalogue/domain/query.ts";
 import { buildCarouselRows } from "../../../src/features/tool-carousel/domain/rows.ts";
-import { numRuns } from "../../helpers/property-runs.ts";
+import { numRuns, seed } from "../../helpers/property-runs.ts";
 
 const technology: fc.Arbitrary<Technology> = fc.record({
   id: fc.string(),
@@ -36,7 +36,7 @@ test("property: catalogue filtering is idempotent", () => {
       const filtered = filterCatalogue(input, query, category);
       assert.deepEqual(filterCatalogue(filtered, query, category), filtered);
     }),
-    { numRuns },
+    { numRuns, seed },
   );
 });
 
@@ -62,7 +62,7 @@ test("property: catalogue filtering preserves subset order and input", () => {
       }
       assert.equal(JSON.stringify(input), before);
     }),
-    { numRuns },
+    { numRuns, seed },
   );
 });
 
@@ -74,7 +74,7 @@ test("property: empty catalogue filters retain every nonempty group", () => {
         input.filter((group) => group.technologies.length > 0).map((group) => ({ ...group })),
       );
     }),
-    { numRuns },
+    { numRuns, seed },
   );
 });
 
@@ -90,7 +90,7 @@ test("property: catalogue queries ignore surrounding whitespace case and accents
         filterCatalogue(input, normalized, ""),
       );
     }),
-    { numRuns },
+    { numRuns, seed },
   );
 });
 
@@ -108,7 +108,7 @@ test("property: catalogue finds technology names slugs aliases and evidence", ()
         assert.deepEqual(filterCatalogue(input, term, "group"), input);
       }
     }),
-    { numRuns },
+    { numRuns, seed },
   );
 });
 
@@ -141,6 +141,6 @@ test("property: carousel rows partition grouped input exactly once", () => {
       }
       assert.equal(JSON.stringify(identified), before);
     }),
-    { numRuns },
+    { numRuns, seed },
   );
 });

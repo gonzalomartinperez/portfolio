@@ -4,14 +4,26 @@ import { test } from "vitest";
 import { academicCatalogue, academicEntry } from "../../../content/academic-catalogue.ts";
 import { getTechnology, technologyCatalog } from "../../../content/technologies.ts";
 import { exportCv, inlineRuns, safeLink } from "../../../tools/export-cv.mjs";
-import { numRuns } from "../../helpers/property-runs.ts";
+import { numRuns, seed } from "../../helpers/property-runs.ts";
 
-function parseOrReject<T>(parse: () => T): T | undefined {
+// Known rejections: assertions and URL parsing. Never `undefined.map`-style crashes here.
+const strictTypeErrors = [/^Invalid URL$/];
+// exportCv does not validate the JSON shape up front, so malformed documents reach property
+// reads on null or undefined. Only these named reads are tolerated; any other crash fails.
+const structuralReads = [
+  ...strictTypeErrors,
+  /^Cannot read properties of (?:null|undefined) \(reading '(?:schemaVersion|map|id|entries|blocks|title|hidden)'\)$/,
+];
+
+function parseOrReject<T>(parse: () => T, knownTypeErrors = strictTypeErrors): T | undefined {
   try {
     return parse();
   } catch (error) {
-    // Structural CV validation uses assertions; malformed JSON shapes can also raise TypeError.
-    assert.ok(error instanceof assert.AssertionError || error instanceof TypeError);
+    assert.ok(
+      error instanceof assert.AssertionError ||
+        (error instanceof TypeError && knownTypeErrors.some((known) => known.test(error.message))),
+      `unexpected rejection: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`,
+    );
     return undefined;
   }
 }
@@ -51,7 +63,7 @@ test("property: evidence URL normalization is idempotent and HTTPS-only", () => 
         assert.equal(url.password, "");
       }
     }),
-    { numRuns },
+    { numRuns, seed },
   );
 });
 
@@ -67,18 +79,19 @@ test("property: CV inline parser fuzzing rejects safely and emits only safe link
         if (runs !== undefined) assertSafeLinks(runs);
       },
     ),
-    { numRuns },
+    { numRuns, seed },
   );
 });
 
 test("property: CV snapshot arbitrary JSON rejects with known error types", () => {
   fc.assert(
     fc.property(fc.jsonValue(), fc.jsonValue(), (source, facts) => {
-      const result = parseOrReject(() => exportCv(source, facts));
+      const result = parseOrReject(() => exportCv(source, facts), structuralReads);
       if (result !== undefined) assertSafeLinks(result);
     }),
     {
       numRuns,
+      seed,
       examples: [
         [null, null],
         [{ schemaVersion: 1 }, { schemaVersion: 1 }],
@@ -117,15 +130,17 @@ test("property: CV snapshot structured fuzzing never exports unsafe links", () =
           { id: "entry", status: "confirmed", fields: { name: "Test", website: { url: href } } },
         ],
       };
-      const result = parseOrReject(() => exportCv(source, facts));
+      const result = parseOrReject(() => exportCv(source, facts), structuralReads);
       if (result !== undefined) assertSafeLinks(result);
-      const malformed = parseOrReject(() =>
-        exportCv({ ...source, sections: [malformedSection] }, facts),
+      const malformed = parseOrReject(
+        () => exportCv({ ...source, sections: [malformedSection] }, facts),
+        structuralReads,
       );
       if (malformed !== undefined) assertSafeLinks(malformed);
     }),
     {
       numRuns,
+      seed,
       examples: [
         ["https://example.com", "plain text", null],
         ["javascript:alert(1)", "plain text", {}],
@@ -157,6 +172,6 @@ test("property: content identifier fuzzing returns known entries or explicit rej
           });
       },
     ),
-    { numRuns },
+    { numRuns, seed },
   );
 });
