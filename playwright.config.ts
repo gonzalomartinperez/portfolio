@@ -29,23 +29,30 @@ const includeVisual = Boolean(process.env.CI) || process.env.VISUAL === "1";
 const journeys = /@journey/;
 const pullRequestLane = process.env.BROWSER_LANE === "pr";
 
+// Project-level testIgnore replaces the top-level one, so lane-specific specs are listed per project.
+const lanePrivateSpecs = ["**/gpu-proxy.spec.ts"];
+
 const journeyProjects = [
   {
     name: "desktop",
-    testIgnore: "visual.spec.ts",
+    testIgnore: ["visual.spec.ts", ...lanePrivateSpecs],
     ...(pullRequestLane ? { grep: journeys } : {}),
     use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } },
   },
   {
     name: "iphone-webkit",
-    testIgnore: "visual.spec.ts",
+    testIgnore: ["visual.spec.ts", ...lanePrivateSpecs],
     grep: journeys,
     use: { ...devices["iPhone 15"] },
   },
 ];
 
 const fullMatrixProjects = [
-  { name: "mobile", testIgnore: "visual.spec.ts", use: { ...devices["Pixel 7"] } },
+  {
+    name: "mobile",
+    testIgnore: ["visual.spec.ts", ...lanePrivateSpecs],
+    use: { ...devices["Pixel 7"] },
+  },
   {
     name: "assistant-firefox",
     testMatch: "assistant.spec.ts",

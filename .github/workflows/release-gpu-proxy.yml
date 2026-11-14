@@ -1,0 +1,81 @@
+name: Release GPU proxy
+
+# PF-M2-16: the mobile-GPU proxy lane of the `release` profile (develop to main). Chromium at 4x CPU
+# throttle and the WebKit iPhone project on software GL record hero frame p95 and LoAF; the result is
+# stored as an artifact and compared with the previous release (ratchets/gpu-proxy.json). A regression
+# fails this run. ci.yml keeps its fixed job inventory, so the lane lives in its own workflow.
+# The owner device checklist on real hardware stays a manual M5 and M7 step.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-gpu-proxy-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  ASSISTANT_ENABLED: "true"
+  ANALYTICS_ENABLED: "true"
+  ANALYTICS_INGEST_URL: "https://127.0.0.1:3160/api/v1/analytics/events"
+  NEXT_PUBLIC_ASSISTANT_API_URL: "https://assistant.gonzalomartinperez.com"
+  NPM_CONFIG_CACHE: /tmp/portfolio-npm-cache
+  PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+
+jobs:
+  gpu-proxy:
+    name: Mobile-GPU proxy
+    # Release profile only: the same-repository develop to main pull request, or a manual run.
+    if: github.event_name == 'workflow_dispatch' || (github.base_ref == 'main' && github.head_ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:7852dc5a7d72f5fe458a597d690f6c42fbc8e9e26ddfa95f8e6ef552558d9bbf
+      options: --init --ipc=host
+    timeout-minutes: 40
+    steps:
+      - name: Check out the release candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Align the isolated browser checkout
+        run: |
+          chown -- "$(id -u):$(id -g)" "$HOME"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Build the production site
+        run: npm run build
+      - name: Verify every preinstalled browser runtime
+        run: node tools/check-browser-runtime.mjs
+      - name: Measure Chromium (4x CPU) and WebKit iPhone
+        run: npx playwright test --config playwright.gpu-proxy.config.ts
+      - name: Compare with the previous release
+        run: node tools/gpu-proxy.ts check .artifacts/gpu-proxy ratchets/gpu-proxy.json
+      - name: Store the release result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-gpu-proxy
+          path: .artifacts/gpu-proxy
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Verify tracked sources and baselines remain unchanged
+        run: git diff --exit-code

@@ -170,7 +170,10 @@ test("consumers verify same-run archives before extraction and never rebuild", (
       ...workflow.matchAll(/^ {2}([a-z][a-z-]*):\n([\s\S]*?)(?=^ {2}[a-z][a-z-]*:|$(?![\s\S]))/gm),
     ];
     for (const [, id, body] of jobs) {
-      if (!body.includes("actions/download-artifact@")) continue;
+      // Only jobs that restore the reviewed build need the archive checks; the scorecard job
+      // downloads report artifacts by pattern and never extracts a build.
+      if (!body.includes("actions/download-artifact@") || !body.includes("name: enabled-build-"))
+        continue;
       assert.match(
         body,
         /CI_ARTIFACT_SHA256: \$\{\{ needs\.(build|quality)\.outputs\.archive_sha256 \}\}/,
