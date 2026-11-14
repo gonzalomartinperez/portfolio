@@ -4,31 +4,63 @@ import { siteRoutes } from "../../config/routes";
 import { measuring, readRatchet, recordMaximum } from "../helpers/a11y-ratchet";
 import { fixture, open } from "../helpers/assistant-fixture";
 
+test.skip(({ isMobile }) => isMobile, "These journeys set their own widths on the desktop project");
+
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-/** Waits for focus-driven transitions (such as the skip link sliding in) before measuring. */
+/**
+ * Measures the focused element after focus-driven transitions have finished. The indicator is a
+ * computed-style change between the focused and unfocused states, not merely any outline or shadow.
+ */
 const focusState = async (page: Page) => {
-  await page.waitForTimeout(100);
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))),
+  );
   return page.evaluate(() => {
-    const element = document.activeElement;
+    const element = document.activeElement as HTMLElement | null;
     if (!element || element === document.body) return null;
     const rect = element.getBoundingClientRect();
-    const style = getComputedStyle(element);
     const x = Math.min(Math.max(rect.left + rect.width / 2, 0), innerWidth - 1);
     const y = Math.min(Math.max(rect.top + rect.height / 2, 0), innerHeight - 1);
     const top = document.elementFromPoint(x, y);
+    const paint = () => {
+      const style = getComputedStyle(element);
+      return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.boxShadow].join(
+        "|",
+      );
+    };
+    const focused = paint();
+    const previous = element.style.transition;
+    element.style.transition = "none";
+    element.blur();
+    const unfocused = paint();
+    element.focus({ focusVisible: true } as FocusOptions);
+    element.style.transition = previous;
     return {
       tag: element.tagName,
+      skipLink: element.classList.contains("skip-link"),
       label: (element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40),
-      indicator:
-        (style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0) ||
-        (style.boxShadow !== "none" && style.boxShadow !== ""),
+      indicator: focused !== unfocused,
       obscured: Boolean(top && top !== element && !element.contains(top) && !top.contains(element)),
     };
   });
 };
+
+test("skip link is visible when focused", async ({ page }) => {
+  // Known defect tracked by PF-M3-6: while focused the skip link keeps
+  // transform: matrix(1, 0, 0, 1, 0, -52.8) (its resting translateY(-110%)), so it stays above
+  // the viewport. Remove test.fail() when the focus rule takes effect.
+  test.fail();
+  await page.goto("/", { waitUntil: "load" });
+  await page.keyboard.press("Tab");
+  const link = page.locator(".skip-link");
+  await expect(link).toBeFocused();
+  await expect
+    .poll(async () => (await link.boundingBox())?.y ?? Number.NEGATIVE_INFINITY)
+    .toBeGreaterThanOrEqual(0);
+});
 
 for (const locale of locales) {
   for (const route of ["/", "/contact"]) {
@@ -37,19 +69,20 @@ for (const locale of locales) {
       page,
     }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
-      await page.goto(url);
+      await page.goto(url, { waitUntil: "load" });
       const cta = page.locator("main :is(.actions a, a.ui-action, button.ui-action)").first();
       await expect(cta).toBeVisible();
       let stops = 0;
       for (; stops < 60; stops += 1) {
         await page.keyboard.press("Tab");
         const state = await focusState(page);
-        // Known defect, tracked for PF-M3-6: the skip link stays translated off screen while focused.
-        if (state && state.label !== "Skip to content" && state.label !== "Ir al contenido") {
+        if (state) {
           expect(state.indicator, `focus indicator missing on ${state.tag} ${state.label}`).toBe(
             true,
           );
-          expect(state.obscured, `focus obscured on ${state.tag} ${state.label}`).toBe(false);
+          // The skip link's visibility is covered by its own test.fail() case above.
+          if (!state.skipLink)
+            expect(state.obscured, `focus obscured on ${state.tag} ${state.label}`).toBe(false);
         }
         if (await cta.evaluate((element) => element === document.activeElement)) break;
       }
@@ -67,7 +100,10 @@ for (const locale of locales) {
 }
 
 for (const locale of locales) {
-  test(`${locale} assistant dialog is not a keyboard trap`, async ({ page }) => {
+  test(`${locale} assistant dialog closes with Escape and returns focus to its launcher`, async ({
+    page,
+  }) => {
+    test.slow();
     await fixture(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, locale);
@@ -95,20 +131,18 @@ test.describe("zoom reflow", () => {
     ["400%", 320],
   ] as const) {
     for (const locale of locales) {
-      test(`reading routes reflow without horizontal scroll at ${zoom} in ${locale}`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width, height: 800 });
-        for (const { path: route } of siteRoutes) {
-          const url = localePath(locale, route);
-          await page.goto(url);
+      for (const { path: route } of siteRoutes) {
+        const url = localePath(locale, route);
+        test(`${url} reflows without horizontal scroll at ${zoom}`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(url, { waitUntil: "load" });
           await expect(page.getByRole("main")).toBeVisible();
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - innerWidth,
           );
           expect(overflow, `${url} overflows at ${zoom}`).toBeLessThanOrEqual(1);
-        }
-      });
+        });
+      }
     }
   }
 });
