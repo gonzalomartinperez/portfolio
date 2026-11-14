@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { parseDocument } from "yaml";
 
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
+const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle", "lighthouse"];
 const CORE_NAMES = {
   policy: "Branch policy",
   quality: "Quality checks",
@@ -23,6 +23,7 @@ const NIGHTLY_NAMES = {
   visual: "Nightly visual checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
+  lighthouse: "Nightly Lighthouse gate",
   checks: "Nightly required checks",
 };
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -364,6 +365,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
           visual: ["quality"],
           links: ["quality"],
           bundle: ["quality"],
+          lighthouse: ["quality"],
         };
   for (const id of profile === "core" ? ["policy", "security", ...CORE] : prerequisites) {
     const required = [...(profile === "core" ? ["classify"] : []), ...(dependencies[id] ?? [])];

@@ -6,7 +6,7 @@ import { validateWorkflowPolicy } from "../../tools/workflow-policy.mjs";
 
 const SHA = "a".repeat(40);
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
+const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle", "lighthouse"];
 const CORE_NAMES = {
   workflows: "Workflow validation",
   secrets: "Secret scan",
@@ -23,6 +23,7 @@ const NIGHTLY_NAMES = {
   visual: "Nightly visual checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
+  lighthouse: "Nightly Lighthouse gate",
   checks: "Nightly required checks",
 };
 function gate(name, prerequisites) {
@@ -70,6 +71,7 @@ function fixture(profile = "core") {
           visual: "quality",
           links: "quality",
           bundle: "quality",
+          lighthouse: "quality",
         };
   for (const [id, prerequisite] of Object.entries(dependencies)) jobs[id].needs = prerequisite;
   for (const id of profile === "core" ? ["hosting", "browser"] : ["browser", "visual"]) {
@@ -329,7 +331,7 @@ reject(
   /quality: must need exactly prepare/,
   "nightly",
 );
-for (const id of ["browser", "visual", "links", "bundle"]) {
+for (const id of ["browser", "visual", "links", "bundle", "lighthouse"]) {
   reject(
     `Nightly ${id} requires quality`,
     (w) => {
