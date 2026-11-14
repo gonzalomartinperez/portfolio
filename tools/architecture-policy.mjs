@@ -100,6 +100,10 @@ export const contractPaths = new Set([
   "contracts/assistant-api/types.d.ts",
 ]);
 export const mediaPaths = new Set([
+  "media/companies/cooperativa-obrera.png",
+  "media/companies/pequeverso.png",
+  "media/companies/rampy.png",
+  "media/companies/teamcubation.png",
   "media/identity/avatar.png",
   "media/identity/portrait-source.png",
   "media/identity/portrait.avif",

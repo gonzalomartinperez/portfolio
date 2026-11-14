@@ -31,10 +31,10 @@ no longer replace the owner-selected employer files.
 
 | Organization | Official website | Original asset | Local PNG | Dimensions |
 | --- | --- | --- | --- | --- |
-| Rampy | [Product website](https://rampyapp.com/) | [Official light-theme favicon](https://framerusercontent.com/images/E8BsdeiK3nlRc8LraBXg5L0lfYE.png) | [rampy.png](../../public/images/companies/rampy.png) | 233 × 256 |
-| Teamcubation | [Company website](https://teamcubation.com/) | [Official symbol](https://teamcubation.com/isotipo.svg) | [teamcubation.png](../../public/images/companies/teamcubation.png) | 212 × 160 |
-| Cooperativa Obrera | [Institutional website](https://cooperativaobrera.coop/) | [Official favicon](https://cooperativaobrera.coop/images/favicon.webp) | [cooperativa-obrera.png](../../public/images/companies/cooperativa-obrera.png) | 48 × 48 |
-| Pequeverso | [Client website](https://pequeverso.com/) | [Official touch icon](https://pequeverso.com/apple-touch-icon.png) | [pequeverso.png](../../public/images/companies/pequeverso.png) | 180 × 180 |
+| Rampy | [Product website](https://rampyapp.com/) | [Official light-theme favicon](https://framerusercontent.com/images/E8BsdeiK3nlRc8LraBXg5L0lfYE.png) | [rampy.png](../../media/companies/rampy.png) | 233 × 256 |
+| Teamcubation | [Company website](https://teamcubation.com/) | [Official symbol](https://teamcubation.com/isotipo.svg) | [teamcubation.png](../../media/companies/teamcubation.png) | 212 × 160 |
+| Cooperativa Obrera | [Institutional website](https://cooperativaobrera.coop/) | [Official favicon](https://cooperativaobrera.coop/images/favicon.webp) | [cooperativa-obrera.png](../../media/companies/cooperativa-obrera.png) | 48 × 48 |
+| Pequeverso | [Client website](https://pequeverso.com/) | [Official touch icon](https://pequeverso.com/apple-touch-icon.png) | [pequeverso.png](../../media/companies/pequeverso.png) | 180 × 180 |
 
 `rampyapp.com` returned HTTP 200 after redirecting to `https://www.getrampy.com/`.
 The Framer asset is linked as the light-theme favicon by that official homepage,
