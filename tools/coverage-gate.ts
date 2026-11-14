@@ -71,6 +71,8 @@ export interface DiffCoverage {
   total: number;
   percent: number;
   uncovered: string[];
+  /** In-scope changed files that have no lcov record at all. */
+  missing: string[];
 }
 
 /** Coverage of changed executable in-scope lines; 100 when none changed. */
@@ -81,10 +83,14 @@ export function diffCoverage(
   let covered = 0;
   let total = 0;
   const uncovered: string[] = [];
+  const missing: string[] = [];
   for (const [file, lines] of changed) {
     if (!inScope(file)) continue;
     const hits = lcov.get(file);
-    if (!hits) continue;
+    if (!hits) {
+      missing.push(file);
+      continue;
+    }
     for (const n of lines) {
       const count = hits.get(n);
       if (count === undefined) continue;
@@ -93,7 +99,7 @@ export function diffCoverage(
       else uncovered.push(`${file}:${n}`);
     }
   }
-  return { covered, total, percent: percent(covered, total), uncovered };
+  return { covered, total, percent: percent(covered, total), uncovered, missing };
 }
 
 /** Messages for every metric below its ratchet floor. */
@@ -104,44 +110,103 @@ export function checkFloors(measured: Floors, floors: Floors): string[] {
   );
 }
 
+/** Messages for every floor that is lower than the base ref's floor (ratchets only go up). */
+export function floorRegressions(floors: Floors, baseFloors: Floors): string[] {
+  return METRICS.filter((metric) => floors[metric] < baseFloors[metric]).map(
+    (metric) =>
+      `ratchet floor for ${metric} was lowered from ${baseFloors[metric]}% to ${floors[metric]}%`,
+  );
+}
+
+export interface GateInput {
+  total: Record<Metric, { pct: number }>;
+  floors: Floors;
+  /** Floors at the base ref; undefined when the base has no ratchet file. */
+  baseFloors?: Floors;
+  /** lcov text and unified diff; undefined skips the diff gate. */
+  lcov?: string;
+  diff?: string;
+  root?: string;
+}
+
+/** Pure gate evaluation: log lines and failure messages. */
+export function evaluate(input: GateInput): { lines: string[]; failures: string[] } {
+  const measured = Object.fromEntries(METRICS.map((m) => [m, input.total[m].pct])) as Floors;
+  const failures = checkFloors(measured, input.floors);
+  const lines = [`coverage ${METRICS.map((m) => `${m} ${measured[m]}%`).join(", ")}`];
+  if (input.baseFloors) failures.push(...floorRegressions(input.floors, input.baseFloors));
+  if (input.diff === undefined || input.lcov === undefined) {
+    lines.push("diff coverage skipped: no base ref");
+    return { lines, failures };
+  }
+  const result = diffCoverage(parseLcov(input.lcov, input.root), parseDiffHunks(input.diff));
+  lines.push(
+    `diff coverage ${result.percent}% (${result.covered}/${result.total} changed executable lines)`,
+  );
+  for (const file of result.missing) failures.push(`no lcov record for ${file}`);
+  if (result.total > 0 && result.percent < DIFF_COVERAGE_MIN) {
+    failures.push(
+      `diff coverage ${result.percent}% is below ${DIFF_COVERAGE_MIN}%: ${result.uncovered.slice(0, 20).join(", ")}`,
+    );
+  }
+  return { lines, failures };
+}
+
+export const DIFF_ARGS = [
+  "diff",
+  "-U0",
+  "--no-color",
+  "--no-ext-diff",
+  "--src-prefix=a/",
+  "--dst-prefix=b/",
+];
+
+export function changedDiff(base: string, git = execFileSync): string {
+  return git("git", [...DIFF_ARGS, `${base}...HEAD`], {
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  }) as string;
+}
+
+/** Floors recorded at the base ref, or undefined when it has no ratchet file. */
+export function baseFloors(base: string, git = execFileSync): Floors | undefined {
+  try {
+    const text = git("git", ["show", `${base}:ratchets/coverage.json`], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }) as string;
+    return (JSON.parse(text) as { floors: Floors }).floors;
+  } catch {
+    return undefined;
+  }
+}
+
 function readJson(file: string): unknown {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
-function main(): number {
-  const args = process.argv.slice(2);
+export function main(
+  args: string[],
+  env: Record<string, string | undefined> = process.env,
+): number {
   const baseIndex = args.indexOf("--base");
-  const base = (baseIndex >= 0 ? args[baseIndex + 1] : process.env.CI_BASE_SHA) || "";
-  const dir = process.env.COVERAGE_DIR ?? ".artifacts/coverage";
-  const total = (
-    readJson(path.join(dir, "coverage-summary.json")) as { total: Record<Metric, { pct: number }> }
-  ).total;
-  const measured = Object.fromEntries(METRICS.map((m) => [m, total[m].pct])) as Floors;
+  const base = (baseIndex >= 0 ? args[baseIndex + 1] : env.CI_BASE_SHA) || "";
+  const dir = env.COVERAGE_DIR ?? ".artifacts/coverage";
+  const summary = readJson(path.join(dir, "coverage-summary.json")) as GateInput;
   const ratchet = readJson("ratchets/coverage.json") as { floors: Floors };
-  const failures = checkFloors(measured, ratchet.floors);
-  console.log(`coverage ${METRICS.map((m) => `${m} ${measured[m]}%`).join(", ")}`);
-  if (base) {
-    const diff = execFileSync("git", ["diff", "-U0", "--no-color", `${base}...HEAD`], {
-      encoding: "utf8",
-      maxBuffer: 256 * 1024 * 1024,
-    });
-    const lcov = parseLcov(readFileSync(path.join(dir, "lcov.info"), "utf8"), process.cwd());
-    const result = diffCoverage(lcov, parseDiffHunks(diff));
-    console.log(
-      `diff coverage ${result.percent}% (${result.covered}/${result.total} changed executable lines)`,
-    );
-    if (result.total > 0 && result.percent < DIFF_COVERAGE_MIN) {
-      failures.push(
-        `diff coverage ${result.percent}% is below ${DIFF_COVERAGE_MIN}%: ${result.uncovered.slice(0, 20).join(", ")}`,
-      );
-    }
-  } else {
-    console.log("diff coverage skipped: no base ref");
-  }
+  const { lines, failures } = evaluate({
+    total: (summary as unknown as { total: GateInput["total"] }).total,
+    floors: ratchet.floors,
+    baseFloors: base ? baseFloors(base) : undefined,
+    lcov: base ? readFileSync(path.join(dir, "lcov.info"), "utf8") : undefined,
+    diff: base ? changedDiff(base) : undefined,
+    root: process.cwd(),
+  });
+  for (const line of lines) console.log(line);
   for (const failure of failures) console.error(`coverage-gate: ${failure}`);
   return failures.length ? 1 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = main();
+  process.exitCode = main(process.argv.slice(2));
 }
