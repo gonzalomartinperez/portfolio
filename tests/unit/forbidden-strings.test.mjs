@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { ingest } from "../../tools/ci-build-provenance.mjs";
 import {
   clientOutputDirectories,
   findForbiddenStrings,
@@ -67,4 +68,37 @@ test("a missing output directory is skipped, not an error", (t) => {
     findings: [],
     fileCount: 0,
   });
+});
+
+test("only the exact reviewed CI analytics endpoint is allowed, in HTML and flight payloads", (t) => {
+  const html = `<html><script>self.__next_f.push([1,"{\\"endpoint\\":\\"${ingest}\\"}"])</script></html>`;
+  const allowed = fixture(t, { ".next/server/app/index.html": html });
+  assert.deepEqual(
+    findForbiddenStrings(clientOutputDirectories(allowed), { root: allowed }).findings,
+    [],
+  );
+  for (const other of [
+    "https://127.0.0.1:3160/api/v1/analytics/other",
+    "https://127.0.0.1:3161/api/v1/analytics/events",
+    "http://localhost:3160/",
+  ]) {
+    const root = fixture(t, { ".next/server/app/index.html": `<p>${other}</p>` });
+    const { findings } = findForbiddenStrings(clientOutputDirectories(root), { root });
+    assert.ok(
+      findings.some(({ rule }) => rule === "loopback-origin"),
+      other,
+    );
+  }
+});
+
+test("the openai key rule needs a standalone prefix", (t) => {
+  const root = fixture(t, { ".next/static/a.js": `var s="task-${"a1B2".repeat(8)}"` });
+  assert.deepEqual(findForbiddenStrings(clientOutputDirectories(root), { root }).findings, []);
+});
+
+test("negative cases: ordinary bundle text matches no rule", (t) => {
+  const root = fixture(t, {
+    ".next/static/a.js": 'const a="https://example.com/x",b="localhost",c="ANALYTICS_INGEST_URL"',
+  });
+  assert.deepEqual(findForbiddenStrings(clientOutputDirectories(root), { root }).findings, []);
 });

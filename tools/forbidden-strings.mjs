@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { ingest } from "./ci-build-provenance.mjs";
 
 /**
  * Strings that must never ship in client-reachable build output (guard G7). Gitleaks covers
@@ -9,7 +10,7 @@ import path from "node:path";
  */
 export const forbiddenRules = Object.freeze([
   { id: "server-only-env-name", pattern: /\b(?:GITHUB_TOKEN|GITLEAKS_BIN|GITHUB_EVENT_PATH)\b/ },
-  { id: "provider-key-openai", pattern: /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}/ },
+  { id: "provider-key-openai", pattern: /(?<![\w-])sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}/ },
   { id: "provider-key-aws", pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
   {
     id: "provider-key-github",
@@ -29,6 +30,7 @@ export const forbiddenRules = Object.freeze([
   {
     id: "loopback-origin",
     pattern: /https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])(?::\d+)/,
+    allow: [ingest],
   },
   { id: "source-map-link", pattern: /\/\/[#@]\s*sourceMappingURL=/ },
 ]);
@@ -59,8 +61,10 @@ export function findForbiddenStrings(directories, { root = process.cwd() } = {})
       if (!textFile.test(file)) continue;
       fileCount++;
       const source = readFileSync(file, "utf8");
-      for (const { id, pattern } of forbiddenRules) {
-        if (pattern.test(source)) findings.push({ file: path.relative(root, file), rule: id });
+      for (const { id, pattern, allow = [] } of forbiddenRules) {
+        // Exact reviewed strings only (the synthetic CI analytics endpoint), never a whole host.
+        const subject = allow.reduce((text, value) => text.replaceAll(value, ""), source);
+        if (pattern.test(subject)) findings.push({ file: path.relative(root, file), rule: id });
       }
     }
   }

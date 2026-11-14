@@ -7,8 +7,8 @@ import {
 } from "../helpers/security-headers.ts";
 
 // Header behavior does not depend on the viewport; run it once.
-test.beforeEach(({ browserName }, testInfo) => {
-  test.skip(!browserName || testInfo.project.name !== "desktop", "Headers do not vary by viewport");
+test.beforeEach(({ page: _page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Headers do not vary by viewport");
 });
 
 const responses = [
