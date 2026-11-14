@@ -47,7 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body>
         <AmbientField textureVersions={solarTextureVersions} />
         <SiteHeader />
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           <PageMotion>{children}</PageMotion>
         </main>
         <SiteFooter assistantEnabled={assistantEnabled} analyticsEnabled={analyticsEnabled} />

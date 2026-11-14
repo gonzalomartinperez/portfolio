@@ -175,6 +175,11 @@
     z-index: 1;
   }
 
+  /* The skip link moves focus to main; the container is not an interactive control. */
+  main:focus-visible {
+    outline: none;
+  }
+
   /* The header is sticky, so anchored headings need to clear it. */
   :target,
   h2[id],
@@ -446,6 +451,7 @@
     z-index: 100;
   }
 
+  .skip-link:focus,
   .skip-link:focus-visible {
     transform: translateY(0);
   }
