@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "source": "local-partial",
+  "measured": "2026-11-14, desktop project, local build WITHOUT ASSISTANT_ENABLED",
+  "unmeasured": [
+    "dialog:assistant (EN/ES, 390/1280): launcher absent in the local build; run in CI where ASSISTANT_ENABLED=true",
+    "assistant keyboard-trap journey (same reason)",
+    "/es/stack at 390px: local timeout under machine load (passed in an earlier run with 0 serious or critical)"
+  ],
+  "moderate": {
+    "/work/filomena::heading-order": 1
+  },
+  "tabStopsToPrimaryCta": {
+    "en:/": 12,
+    "en:/contact": 12,
+    "es:/": 12,
+    "es:/contact": 12
+  }
+}
