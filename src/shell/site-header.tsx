@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Mark } from "../shared/identity/mark";
 import { LocaleSwitcher } from "./locale-switcher";
+import { MotionToggle } from "./motion-toggle";
 import styles from "./site-header.module.css";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -85,6 +86,7 @@ export function SiteHeader() {
 
           <div className={styles.controls}>
             <LocaleSwitcher label={copy.languageLabel} locale={locale} pathname={pathname} />
+            <MotionToggle label={copy.pauseMotion} />
             <ThemeToggle
               neutralLabel={copy.themeToggleNeutral}
               toDarkLabel={copy.themeToDark}

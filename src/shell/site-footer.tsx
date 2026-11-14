@@ -13,6 +13,7 @@ import { ExternalLink } from "@/shared/navigation/external-link";
 import { SolarExplorer } from "../features/solar-system/presentation/solar-explorer";
 import { ContactIcons } from "../shared/contact/contact-links";
 import { Mark } from "../shared/identity/mark";
+import { MotionToggle } from "./motion-toggle";
 import styles from "./site-footer.module.css";
 
 function localeFromPath(pathname: string): Locale {
@@ -104,6 +105,7 @@ export function SiteFooter({
       <div className={`frame ${styles.colophon}`}>
         <span>© 2026 {profile.name}</span>
         <span>{copy.colophon}</span>
+        <MotionToggle label={copy.pauseMotion} />
         <SolarExplorer locale={locale} />
       </div>
       <p className={`frame ${styles.privacyNote}`} data-privacy-note>

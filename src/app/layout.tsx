@@ -8,6 +8,7 @@ import { isAssistantEnabled } from "@/features/assistant/application/availabilit
 import { AssistantHost } from "@/features/assistant/presentation/assistant-host";
 import { AmbientField } from "@/features/solar-system/presentation/ambient-field";
 import { solarTextureVersions } from "@/features/solar-system/texture-data";
+import { motionScript } from "@/shared/motion/motion-storage";
 import { PageMotion } from "@/shell/page-motion";
 import { SiteFooter } from "@/shell/site-footer";
 import { SiteHeader } from "@/shell/site-header";
@@ -28,7 +29,7 @@ export const viewport: Viewport = sharedViewport;
  * and corrected on the client; each Spanish page still marks its own content with `lang="es"`
  * in the server HTML, which is what assistive technology actually reads.
  */
-const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}${motionScript}`;
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const assistantEnabled = isAssistantEnabled(process.env.ASSISTANT_ENABLED);
