@@ -16,9 +16,7 @@
     },
     {
       "prompt": "Add a token used nowhere yet.",
-      "assertions": [
-        "Pushes back because a token needs a named consumer."
-      ]
+      "assertions": ["Pushes back because a token needs a named consumer."]
     }
   ]
 }

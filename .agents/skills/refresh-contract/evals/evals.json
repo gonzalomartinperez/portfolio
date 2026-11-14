@@ -10,15 +10,11 @@
     },
     {
       "prompt": "The hash check fails; just edit the hash in source.json.",
-      "assertions": [
-        "Refuses to hand-edit a hash and rehashes regenerated artifacts instead."
-      ]
+      "assertions": ["Refuses to hand-edit a hash and rehashes regenerated artifacts instead."]
     },
     {
       "prompt": "npm run contract:generate needs the network.",
-      "assertions": [
-        "Stops and reports instead of fetching from the network."
-      ]
+      "assertions": ["Stops and reports instead of fetching from the network."]
     }
   ]
 }

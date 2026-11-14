@@ -17,9 +17,7 @@
     },
     {
       "prompt": "The scene needs a bigger texture.",
-      "assertions": [
-        "Checks the scene JavaScript and texture budgets before and after."
-      ]
+      "assertions": ["Checks the scene JavaScript and texture budgets before and after."]
     }
   ]
 }

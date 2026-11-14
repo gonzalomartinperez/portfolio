@@ -17,9 +17,7 @@
     },
     {
       "prompt": "This decision replaces an older ADR.",
-      "assertions": [
-        "Marks the old ADR superseded and links both ways."
-      ]
+      "assertions": ["Marks the old ADR superseded and links both ways."]
     }
   ]
 }

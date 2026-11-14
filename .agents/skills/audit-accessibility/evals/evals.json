@@ -17,9 +17,7 @@
     },
     {
       "prompt": "Check reduced motion.",
-      "assertions": [
-        "Emulates prefers-reduced-motion and verifies fallbacks keep the content."
-      ]
+      "assertions": ["Emulates prefers-reduced-motion and verifies fallbacks keep the content."]
     }
   ]
 }
