@@ -53,13 +53,15 @@ export function NotFoundView({ locale }: { locale: Locale }) {
             {copy.actions.goHome}
             <span aria-hidden="true">→</span>
           </Link>
-          <div className={styles.languageRecovery} lang="es">
-            <p>Esta página no existe. Puedes seguir explorando el portfolio en español.</p>
-            <Link className={buttonVariants({ variant: "outline" })} href="/es">
-              Ir al inicio en español
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
+          {spanish ? null : (
+            <div className={styles.languageRecovery} lang="es">
+              <p>Esta página no existe. Puedes seguir explorando el portfolio en español.</p>
+              <Link className={buttonVariants({ variant: "outline" })} href="/es">
+                Ir al inicio en español
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          )}
         </div>
       </div>
       <nav

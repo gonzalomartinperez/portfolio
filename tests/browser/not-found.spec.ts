@@ -3,6 +3,11 @@ import { expect, test } from "@playwright/test";
 
 for (const locale of ["en", "es"]) {
   const prefix = locale === "es" ? "/es" : "";
+  const spanish = locale === "es";
+  const heading = spanish ? "Esta página no existe" : "This page does not exist";
+  const title = spanish ? "Página no encontrada" : "Page not found";
+  const home = spanish ? "/es" : "/";
+  const href = (path: string) => (spanish ? `/es${path === "/" ? "" : path}` : path);
   test(`${locale} missing pages provide usable recovery routes and retain a real 404`, {
     tag: "@journey",
   }, async ({ page }) => {
@@ -16,9 +21,14 @@ for (const locale of ["en", "es"]) {
     const response = await page.goto(`${prefix}/this-page-does-not-exist/nested`);
     expect(response?.status()).toBe(404);
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
-    await expect(page.locator("main h1")).toHaveText("This page does not exist");
-    await expect(page.locator('main [lang="es"]')).toContainText("Esta página no existe");
-    await expect(page.locator('main a[href="/es"]')).toBeVisible();
+    await expect(page.locator("main h1")).toHaveText(heading);
+    await expect(page).toHaveTitle(new RegExp(title));
+    await expect(page.locator("main section[lang]").first()).toHaveAttribute("lang", locale);
+    await expect(page.locator(`main a[href="${home}"]`).first()).toBeVisible();
+    if (!spanish) {
+      await expect(page.locator('main [lang="es"]')).toContainText("Esta página no existe");
+      await expect(page.locator('main a[href="/es"]')).toBeVisible();
+    }
     const language = page.getByRole("navigation", { name: "Language", exact: true });
     await expect(language.getByRole("link", { name: "EN", exact: true })).toHaveAttribute(
       "href",
@@ -29,8 +39,7 @@ for (const locale of ["en", "es"]) {
       "/es",
     );
     for (const path of ["/", "/work", "/cv", "/contact"]) {
-      const href = path;
-      await expect(page.locator(`main a[href="${href}"]`)).toBeVisible();
+      await expect(page.locator(`main a[href="${href(path)}"]`).first()).toBeVisible();
     }
     for (const theme of ["dark", "light"]) {
       await page.evaluate((value) => {
@@ -51,10 +60,10 @@ for (const locale of ["en", "es"]) {
       });
     }
     expect(hydrationErrors).toEqual([]);
-    const work = page.locator('main a[href="/work"]');
+    const work = page.locator(`main a[href="${href("/work")}"]`);
     await work.focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/work$/);
+    await expect(page).toHaveURL(spanish ? /\/es\/work$/ : /\/work$/);
   });
 
   test(`${locale} recovery navigation works without JavaScript`, async ({ browser, baseURL }) => {
@@ -63,10 +72,12 @@ for (const locale of ["en", "es"]) {
       const page = await context.newPage();
       const response = await page.goto(`${prefix}/missing-page`);
       expect(response?.status()).toBe(404);
-      await expect(page.locator("main h1")).toHaveText("This page does not exist");
-      await expect(page.locator('main [lang="es"]')).toContainText("Esta página no existe");
-      await page.locator(`main a[href="${locale === "es" ? "/es" : "/cv"}"]`).click();
-      await expect(page).toHaveURL(locale === "es" ? /\/es$/ : /\/cv$/);
+      await expect(page.locator("main h1")).toHaveText(heading);
+      if (!spanish) {
+        await expect(page.locator('main [lang="es"]')).toContainText("Esta página no existe");
+      }
+      await page.locator(`main a[href="${href("/cv")}"]`).click();
+      await expect(page).toHaveURL(spanish ? /\/es\/cv$/ : /\/cv$/);
     } finally {
       await context.close();
     }
