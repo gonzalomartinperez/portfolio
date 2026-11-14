@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { test } from "vitest";
 import { solarTextureFiles, solarTextureVersion } from "../../config/solar-textures.ts";
+import { checkRatchet, measureBuild } from "../../tools/bundle-attribution.ts";
 
 /**
  * Performance budgets, measured against the real build output.
@@ -190,6 +191,14 @@ test("technology illustrations reference one shared sprite generated from lucide
     assert.ok(symbol, `illustration is not a sprite reference: ${mark.slice(0, 120)}`);
     assert.ok(sprite.includes(`<symbol id="${symbol}"`), `sprite has no "${symbol}" symbol`);
   }
+});
+
+test("initial JavaScript per route stays within the bundle ratchet", () => {
+  const ratchet = JSON.parse(readFileSync(path.join(root, "ratchets", "bundle.json"), "utf8"));
+  const { failures, aboveTarget } = checkRatchet(measureBuild(root), ratchet);
+  if (aboveTarget.length > 0)
+    console.warn(`initial JS above target (${ratchet.mode} mode):\n${aboveTarget.join("\n")}`);
+  assert.deepEqual(failures, []);
 });
 
 test("no source map is published to the client", () => {

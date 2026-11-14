@@ -1,0 +1,38 @@
+{
+  "$comment": "Initial JavaScript ratchet (PF-M3-1, audit F1). `measuredKiB` is the gzip size of the scripts each prerendered route loads, recorded by `node tools/bundle-attribution.ts --write-ratchet` after `npm run build`; tests/integration/budget.test.ts fails when a route exceeds its measured value by more than `slackKiB`, so it can only go down. `targetsKiB` is the goal: mode warn reports routes above it, mode enforce fails them. warnSince is read by tools/scorecard.ts, which rejects a gate that stays in warn mode past enforceAfterDays.",
+  "version": 1,
+  "mode": "warn",
+  "warnSince": "2026-11-14",
+  "enforceAfterDays": 14,
+  "targetsKiB": {
+    "reading": 90,
+    "home": 110
+  },
+  "homeRoutes": [
+    "/",
+    "/es"
+  ],
+  "slackKiB": 1,
+  "measuredKiB": {
+    "/about": 182.8,
+    "/assistant": 130.9,
+    "/contact": 181.7,
+    "/cv": 190.6,
+    "/education": 181.5,
+    "/es": 190.3,
+    "/es/about": 182.8,
+    "/es/assistant": 130.9,
+    "/es/contact": 181.7,
+    "/es/cv": 190.6,
+    "/es/education": 181.5,
+    "/es/stack": 195.2,
+    "/es/work": 184.3,
+    "/es/work/filomena": 189.5,
+    "/es/work/pequeverso": 187.8,
+    "/": 190.3,
+    "/stack": 195.2,
+    "/work": 184.3,
+    "/work/filomena": 189.5,
+    "/work/pequeverso": 187.8
+  }
+}
