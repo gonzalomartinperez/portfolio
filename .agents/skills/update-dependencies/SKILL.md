@@ -1,6 +1,6 @@
 ---
 name: update-dependencies
-description: Use when handling the single weekly grouped Dependabot PR on develop, or evaluating a requested upgrade: read changelogs, fix breakages on the same branch, keep CI green. Not for ordinary feature work, opening a second dependency PR, or merging automated PRs without authority.
+description: Use when handling the single weekly grouped Dependabot PR on develop, or evaluating a requested upgrade; read changelogs, fix breakages on the same branch, keep CI green. Not for ordinary feature work, opening a second dependency PR, or merging automated PRs without authority.
 metadata:
   owner: gonzalomartinperez
   last-reviewed: 2026-11-14
