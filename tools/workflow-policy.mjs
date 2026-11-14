@@ -232,6 +232,9 @@ function inspectCoreGate(jobs, errors) {
 export function validateWorkflowPolicy(source, { profile } = {}) {
   const errors = [];
   if (!["core", "nightly"].includes(profile)) return ["Unknown workflow profile"];
+  if (String(source).includes("A11Y_RATCHET_WRITE")) {
+    return ["A11Y_RATCHET_WRITE is local-only and must not appear in workflows"];
+  }
   let workflow;
   try {
     const document = parseDocument(source, { uniqueKeys: true, version: "1.2" });

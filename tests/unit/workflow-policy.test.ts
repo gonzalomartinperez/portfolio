@@ -1084,3 +1084,13 @@ reject(
   /exactly one result-gate run step/,
   "nightly",
 );
+for (const profile of ["core", "nightly"]) {
+  reject(
+    "workflows cannot enable the local-only a11y ratchet write mode",
+    (w) => {
+      w.jobs[profile === "core" ? "quality" : "prepare"].env = { A11Y_RATCHET_WRITE: "1" };
+    },
+    /A11Y_RATCHET_WRITE is local-only/,
+    profile,
+  );
+}
