@@ -91,7 +91,7 @@ test("local solar texture maps stay under 8 MiB and match their reviewed manifes
 
 /** Every hashed map URL that the prerendered static scene references. */
 function fallbackTextures() {
-  const html = readFileSync(path.join(root, ".next", "server", "app", "about.html"), "utf8");
+  const html = readFileSync(path.join(root, ".next", "server", "app", "stack.html"), "utf8");
   const urls = new Set(html.match(/\/images\/solar-system\/[a-z0-9-]+\.webp\?v=[0-9a-f]{16}\b/g));
   return [...urls].map((url) => {
     const [file, version] = url.replace("/images/solar-system/", "").split("?v=");
@@ -110,11 +110,10 @@ test("the static solar scene uses thumbnails within a 320 KiB allowance", () => 
 });
 
 test("wide reading mode downloads at most 2.5 MiB of solar textures", () => {
-  // Mirrors textureLimits.reading in solar-system-engine.ts: 2048 texels for the prominent maps
-  // on wide screens, 1024 for every other map; the loader picks the smallest covering variant.
-  const prominent = new Set(["sun.webp", "earth.webp", "jupiter.webp"]);
+  // Mirrors textureLimits.reading in solar-system-engine.ts: every map uploads at most 512
+  // texels; the loader picks the smallest covering variant and decodes it down to 512.
   const reading = solarManifest().assets.map((asset) => {
-    const needed = prominent.has(asset.file) ? 2048 : 1024;
+    const needed = 512;
     const widths = [...(asset.variants ?? []), asset].sort((a, b) => a.width - b.width);
     return widths.find((entry) => entry.width >= needed) ?? asset;
   });

@@ -54,7 +54,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto("/about?solarDebug=1&solarTime=0");
+    await page.goto("/stack?solarDebug=1&solarTime=0");
     const solar = page.locator("[data-solar-system]");
     const canvas = solar.locator("[data-solar-canvas]");
     await expect(solar).toHaveAttribute("data-renderer", "webgl", { timeout: 25_000 });
@@ -88,14 +88,14 @@ for (const theme of ["light", "dark"] as const) {
     expect(frame.glError).toBe(0);
     expect(frame.earthOceanGlint).toBe(true);
     // Reading mode uploads the lighter maps; the explorer decodes finer detail on demand.
-    expect(sun?.textureWidth).toBe(bounds.width < 640 ? 1024 : 2048);
+    expect(sun?.textureWidth).toBe(512);
     expect(frame.estimatedGpuBytes).toBeLessThanOrEqual(
       (bounds.width < 640 ? 128 : 256) * 1024 * 1024,
     );
     for (const body of frame.bodies) {
-      // Reading mode downloads the variant that matches its upload size, not the original.
+      // Reading mode downloads the smallest variant that covers its 512 px upload, not the original.
       const map = expectedMap(body.name, body.textureWidth);
-      expect(map.width, body.name).toBe(body.textureWidth);
+      expect(map.width, body.name).toBeGreaterThanOrEqual(body.textureWidth);
       const url = new URL(body.texture, page.url());
       expect(url.pathname, body.name).toBe(`/images/solar-system/${map.file}`);
       expect(url.searchParams.get("v"), body.name).toBe(map.sha256.slice(0, 16));
@@ -136,7 +136,7 @@ test("cold load and reload preserve the initial solar composition", async ({ pag
       await route.continue();
     });
     if (load === 0)
-      await page.goto("/about?solarDebug=1&solarTime=0", { waitUntil: "domcontentloaded" });
+      await page.goto("/stack?solarDebug=1&solarTime=0", { waitUntil: "domcontentloaded" });
     else await page.reload({ waitUntil: "domcontentloaded" });
     const solar = page.locator("[data-solar-system]");
     await expect(solar).toHaveAttribute("data-renderer", "static");
@@ -181,7 +181,7 @@ test("cold load and reload preserve the initial solar composition", async ({ pag
 });
 
 test("a lost GPU context retains the complete fallback and can recover", async ({ page }) => {
-  await page.goto("/contact?solarDebug=1");
+  await page.goto("/stack?solarDebug=1");
   const solar = page.locator("[data-solar-system]");
   const canvas = solar.locator("[data-solar-canvas]");
   await expect(solar).toHaveAttribute("data-renderer", "webgl", { timeout: 25_000 });
@@ -202,11 +202,11 @@ test("a lost GPU context retains the complete fallback and can recover", async (
 test("shooting stars appear only during their short orbit-independent interval", async ({
   page,
 }) => {
-  await page.goto("/about?solarDebug=1&solarTime=18.6");
+  await page.goto("/stack?solarDebug=1&solarTime=18.6");
   const solar = page.locator("[data-solar-system]");
   await expect(solar).toHaveAttribute("data-renderer", "webgl", { timeout: 25_000 });
   expect((await snapshot(solar.locator("[data-solar-canvas]"))).meteorVisible).toBe(true);
-  await page.goto("/about?solarDebug=1&solarTime=22");
+  await page.goto("/stack?solarDebug=1&solarTime=22");
   await expect(solar).toHaveAttribute("data-renderer", "webgl", { timeout: 25_000 });
   expect((await snapshot(solar.locator("[data-solar-canvas]"))).meteorVisible).toBe(false);
 });
@@ -245,7 +245,7 @@ test("visual credits remain available in both locales without JavaScript", async
 
 test("a failed optional texture preserves the other GPU materials", async ({ page }) => {
   await page.route("**/earth-night*.webp*", (route) => route.abort());
-  await page.goto("/contact?solarDebug=1");
+  await page.goto("/stack?solarDebug=1");
   const solar = page.locator("[data-solar-system]");
   await expect(solar).toHaveAttribute("data-renderer", "webgl", { timeout: 25_000 });
   const frame = await snapshot(solar.locator("[data-solar-canvas]"));
@@ -256,7 +256,7 @@ test("a failed optional texture preserves the other GPU materials", async ({ pag
 
 test("a failed core texture retains the complete static fallback", async ({ page }) => {
   await page.route("**/jupiter*.webp*", (route) => route.abort());
-  await page.goto("/contact?solarDebug=1");
+  await page.goto("/stack?solarDebug=1");
   const solar = page.locator("[data-solar-system]");
   await expect(solar).toHaveAttribute("data-renderer", "static");
   await expect(solar.locator("[data-planet]")).toHaveCount(9);
@@ -267,7 +267,7 @@ test("a failed core texture retains the complete static fallback", async ({ page
 test("visibility events freeze the solar clock and resume without hidden-time catch-up", async ({
   page,
 }) => {
-  await page.goto("/about?solarDebug=1");
+  await page.goto("/stack?solarDebug=1");
   const solar = page.locator("[data-solar-system]");
   const canvas = solar.locator("[data-solar-canvas]");
   await expect(solar).toHaveAttribute("data-renderer", "webgl", { timeout: 25_000 });
@@ -300,7 +300,7 @@ test("visibility events freeze the solar clock and resume without hidden-time ca
 test("scrolling orbits the camera around a centered Sun and recedes behind reading text", async ({
   page,
 }) => {
-  await page.goto("/about?solarDebug=1&solarTime=0");
+  await page.goto("/stack?solarDebug=1&solarTime=0");
   const solar = page.locator("[data-solar-system]");
   const canvas = solar.locator("[data-solar-canvas]");
   await expect(solar).toHaveAttribute("data-renderer", "webgl", { timeout: 25_000 });
@@ -342,7 +342,7 @@ for (const renderer of ["webgl", "static"] as const)
             },
           });
         });
-      await page.goto("/about?solarDebug=1&solarTime=0");
+      await page.goto("/stack?solarDebug=1&solarTime=0");
       await expect(page.locator("[data-solar-system]")).toHaveAttribute("data-renderer", renderer, {
         timeout: 25_000,
       });
@@ -418,7 +418,7 @@ test("the explorer decodes detailed maps on demand and releases them afterwards"
     const { pathname } = new URL(request.url());
     if (pathname.startsWith("/images/solar-system/")) requested.push(pathname);
   });
-  await page.goto("/contact?solarDebug=1");
+  await page.goto("/stack?solarDebug=1");
   const canvas = page.locator("[data-solar-canvas]");
   await expect(page.locator("[data-solar-system]")).toHaveAttribute("data-renderer", "webgl", {
     timeout: 25_000,
@@ -426,7 +426,7 @@ test("the explorer decodes detailed maps on demand and releases them afterwards"
   const earth = async () => (await snapshot(canvas)).bodies.find(({ name }) => name === "earth");
   const earthWidth = async () => (await earth())?.textureWidth;
   const compact = (page.viewportSize()?.width ?? 0) < 640;
-  expect(await earthWidth()).toBe(compact ? 1024 : 2048);
+  expect(await earthWidth()).toBe(512);
   // Reading mode downloads reading-size variants only; the originals wait for the explorer.
   expect(requested).not.toContain("/images/solar-system/earth.webp");
   expect(requested).not.toContain("/images/solar-system/jupiter.webp");
@@ -437,7 +437,7 @@ test("the explorer decodes detailed maps on demand and releases them afterwards"
     // CPU rasterizers (CI) keep reading-size maps and never fetch the larger variants.
     await expect.poll(async () => (await snapshot(canvas)).immersive).toBe(true);
     await page.waitForTimeout(1_000);
-    expect(await earthWidth()).toBe(compact ? 1024 : 2048);
+    expect(await earthWidth()).toBe(512);
     expect(requested).not.toContain("/images/solar-system/earth.webp");
     return;
   }
@@ -451,24 +451,25 @@ test("the explorer decodes detailed maps on demand and releases them afterwards"
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect.poll(earthWidth, { timeout: 30_000 }).toBe(compact ? 1024 : 2048);
+  await expect.poll(earthWidth, { timeout: 30_000 }).toBe(512);
   expect((await snapshot(canvas)).glError).toBe(0);
 });
 
 test("crossing the compact breakpoint refits maps without GPU errors", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 640, "Already compact");
-  await page.goto("/contact?solarDebug=1");
+  await page.goto("/stack?solarDebug=1");
   const canvas = page.locator("[data-solar-canvas]");
   await expect(page.locator("[data-solar-system]")).toHaveAttribute("data-renderer", "webgl", {
     timeout: 25_000,
   });
   const sunWidth = async () =>
     (await snapshot(canvas)).bodies.find(({ name }) => name === "sun")?.textureWidth;
-  expect(await sunWidth()).toBe(2048);
+  // Reading maps are 512 px at every width, so a breakpoint change must not reupload or error.
+  expect(await sunWidth()).toBe(512);
   await page.setViewportSize({ width: 600, height: 900 });
-  await expect.poll(sunWidth, { timeout: 30_000 }).toBe(1024);
+  await expect.poll(sunWidth, { timeout: 30_000 }).toBe(512);
   expect((await snapshot(canvas)).glError).toBe(0);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect.poll(sunWidth, { timeout: 30_000 }).toBe(2048);
+  await expect.poll(sunWidth, { timeout: 30_000 }).toBe(512);
   expect((await snapshot(canvas)).glError).toBe(0);
 });

@@ -7,7 +7,7 @@ test("the shared solar star field drifts, suspends in hidden tabs and survives l
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/about?solarDebug=1");
+  await page.goto("/stack?solarDebug=1");
   const field = page.locator("[data-ambient-field]");
   const canvas = field.locator("canvas[data-solar-canvas]");
   await expect(field).toHaveAttribute("data-state", "running", { timeout: 25_000 });
@@ -81,7 +81,7 @@ test("reduced motion keeps the static field and can remove an already loaded can
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/es/contact");
+  await page.goto("/es/stack");
   const field = page.locator("[data-ambient-field]");
   await expect(field).toHaveAttribute("data-state", "static");
   await expect(field.locator("canvas")).toHaveCount(0);

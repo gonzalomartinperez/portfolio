@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { usePageMotionPaused } from "../../../shared/motion/motion-state";
+import { compactSceneQuery } from "../../../shared/scene/scene-host";
 import type { SolarEngine } from "../adapters/solar-system-engine";
 import {
   type SolarLayout,
@@ -22,6 +23,7 @@ import {
 import { setSolarReady, solarExplorerSnapshot, useSolarExplorer } from "./solar-explorer-state";
 import styles from "./solar-system.module.css";
 
+const compactStill = (enabled: boolean) => enabled && matchMedia(compactSceneQuery).matches;
 type Point = { x: number; y: number; z: number };
 /** Fixed precision keeps server and browser math libraries from producing different markup. */
 const css = (value: number, unit: string) => `${value.toFixed(4)}${unit}`;
@@ -84,9 +86,12 @@ const planetPositions = (planet: (typeof solarPlanets)[number]) =>
 export function SolarSystem({
   onReadyChange,
   textureVersions,
+  stillOnCompact,
 }: {
   onReadyChange: (ready: boolean) => void;
   textureVersions: SolarTextureVersions;
+  /** Another context animates on this route, so a compact screen draws the field on demand only. */
+  stillOnCompact: boolean;
 }) {
   const explorer = useSolarExplorer();
   const revisions = useRef({
@@ -101,6 +106,12 @@ export function SolarSystem({
   const paused = usePageMotionPaused();
   const pausedRef = useRef(paused);
   const resumeInitialization = useRef<() => void>(() => {});
+  const stillOnCompactRef = useRef(stillOnCompact);
+
+  useEffect(() => {
+    stillOnCompactRef.current = stillOnCompact;
+    engine.current?.setOnDemand(compactStill(stillOnCompact));
+  }, [stillOnCompact]);
 
   useEffect(() => {
     const active = engine.current;
@@ -202,6 +213,7 @@ export function SolarSystem({
             light: light(),
             fixedTime,
             debug: query.get("solarDebug") === "1",
+            onDemand: compactStill(stillOnCompactRef.current),
             onReady() {
               if (disposed || token !== generation) return;
               const currentExplorer = solarExplorerSnapshot();
