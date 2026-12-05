@@ -131,6 +131,10 @@
   grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
 }
 
+.decisions h3 {
+  overflow-wrap: anywhere;
+}
+
 .evidence {
   display: grid;
   gap: var(--space-4);

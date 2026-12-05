@@ -26,7 +26,7 @@ for (const prefix of ["", "/es"]) {
           return element;
         };
         const brand = required('a[href="/"], a[href="/es"]').getBoundingClientRect();
-        const theme = required("button").getBoundingClientRect();
+        const theme = required("button:not([aria-pressed])").getBoundingClientRect();
         const languageNav = required('a[hreflang="en"]').closest("nav");
         if (!languageNav) throw new Error("Missing language navigation");
         const language = languageNav.getBoundingClientRect();

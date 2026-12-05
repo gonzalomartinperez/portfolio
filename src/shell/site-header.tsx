@@ -5,8 +5,9 @@ import { navigationPath } from "@config/routes";
 import { chrome } from "@content/chrome";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Mark } from "../shared/identity/mark";
+import { shouldStick } from "./header-stickiness";
 import { LocaleSwitcher } from "./locale-switcher";
 import { MotionToggle } from "./motion-toggle";
 import styles from "./site-header.module.css";
@@ -20,6 +21,24 @@ export function SiteHeader() {
   const pathname = navigationPath(usePathname());
   const locale = localeFromPath(pathname);
   const copy = chrome[locale];
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Stop pinning the header when it would cover too much of the viewport (large text, short screens).
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const update = () => {
+      header.dataset.pinned = String(shouldStick(header.offsetHeight, window.innerHeight));
+    };
+    update();
+    window.addEventListener("resize", update);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update);
+    observer?.observe(header);
+    return () => {
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, []);
 
   // The document is served as English so both languages share one layout tree, which is what
   // makes switching a client-side navigation. Correct the root language once mounted; the
@@ -42,7 +61,7 @@ export function SiteHeader() {
       <a className="skip-link" href="#main" lang={htmlLang[locale]}>
         {copy.skipToContent}
       </a>
-      <header className={styles.header}>
+      <header className={styles.header} ref={headerRef}>
         <div
           className={`frame ${styles.inner}`}
           data-analytics-region="site-header"

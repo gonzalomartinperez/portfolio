@@ -58,5 +58,24 @@ for (const [prefix, locale] of [
       await expect(header).toHaveAttribute("aria-pressed", "false");
       await expect(page.locator("html")).toHaveAttribute("data-motion", "running");
     });
+
+    test("below 360px the header control leaves the accessibility tree and the footer one stays", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto(prefix || "/", { waitUntil: "load" });
+      const header = page.locator("body > header").getByRole("button", { name: label });
+      const footer = page.locator("body > footer").getByRole("button", { name: label });
+      // getByRole only matches accessible elements, so a count of 0 means it is not exposed.
+      await expect(header).toHaveCount(0);
+      await expect(footer).toHaveCount(1);
+      const hidden = page.locator("body > header button[aria-pressed]");
+      await expect(hidden).toHaveCSS("display", "none");
+      await expect(hidden).not.toBeFocused();
+      await footer.scrollIntoViewIfNeeded();
+      await footer.click();
+      await expect(footer).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
+    });
   });
 }

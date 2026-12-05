@@ -442,7 +442,7 @@ for (const locale of ["", "/es"]) {
           name: /Component details|Detalles del componente/,
         });
         await expect(inspection).toBeVisible();
-        await expect(inspection.getByRole("heading")).not.toBeEmpty();
+        await expect(inspection.getByRole("status").locator("p").first()).not.toBeEmpty();
         await expect
           .poll(async () => {
             const panel = await inspection.boundingBox();

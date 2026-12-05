@@ -122,7 +122,7 @@ function fixture(profile = "core"): MutableFixture {
     jobs[id].steps.shift();
   }
   if (profile === "core") {
-    const lane = `\${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && 'pr' || 'full' }}`;
+    const lane = `\${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && needs.classify.outputs.profile == 'docs' && 'pr' || 'full' }}`;
     jobs.build.steps.push({
       run: "node tools/browser-ci-planner.mjs",
       env: { BROWSER_LANE: lane },

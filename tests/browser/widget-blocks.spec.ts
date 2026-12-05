@@ -9,10 +9,11 @@ import {
 import { planScenario } from "../helpers/sse-scenarios";
 
 // PF-M2-X: red tests for typed-block rendering (widget plan section 14, experience plan 4.3).
-// Every test is `test.fail()` until PF-M5-X. Today the widget ignores `blocks` and renders only
-// the legacy content, so each fails on its positive expectation (a block that must render does
-// not). The negative halves (no raw HTML, no remote request) already hold and keep guarding
-// the M5 build once the test.fail() calls are removed. Nightly desktop project only.
+// The typed-block rendering test passes (notice and collapsed details render, unknown types and raw
+// HTML do not), so it is a regular test. The two citation tests stay `test.fail()` until PF-M5-X:
+// their positive expectations (Web badge and host, local icons) are not met yet, while the negative
+// halves (no raw HTML, no remote request) already hold and keep guarding the M5 build once the
+// test.fail() calls are removed. Nightly desktop project only.
 test.describe("@widget blocks", () => {
   test.skip(({ isMobile }) => isMobile, "desktop project only");
 
@@ -32,7 +33,6 @@ test.describe("@widget blocks", () => {
   test("unknown block type renders nothing and never raw HTML, known blocks still render", async ({
     page,
   }) => {
-    test.fail(true, "PF-M5-X: blocks are not rendered yet, so the notice block is missing");
     await ask(page, [...allBlocks(), unknownBlock]);
     const widget = page.locator("#portfolio-assistant");
     await expect(widget.locator('[role="note"]')).toHaveCount(1); // the notice block
