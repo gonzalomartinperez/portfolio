@@ -24,6 +24,9 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     stopping: boolean;
   } | null = null;
   let loading: AbortController | null = null;
+  // The server session is created lazily: opening the widget makes no request.
+  let sessionReady = false;
+  let establishing: Promise<boolean> | null = null;
   function publish(patch: Partial<AssistantState>) {
     if (lifetime.signal.aborted) return;
     state = { ...state, ...patch };
@@ -59,19 +62,28 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
       if (version === selection && !signal.aborted) publish({ historyLoading: false });
     }
   }
+  async function establish(signal: AbortSignal) {
+    const session = await api.session(signal);
+    const items = await api.conversations(signal);
+    if (signal.aborted) return false;
+    sessionReady = true;
+    publish({ items, retentionDays: session.retention_days });
+    return true;
+  }
+  function ensureSession(signal: AbortSignal) {
+    establishing ??= establish(signal).finally(() => {
+      establishing = null;
+    });
+    return establishing;
+  }
   async function initialize() {
     if (isRunning(state.lifecycle)) return;
     publish({ lifecycle: { kind: "initializing" }, notice: null });
     const signal = lifetime.signal;
     try {
-      const session = await api.session(signal);
-      const items = await api.conversations(signal);
-      if (signal.aborted) return;
-      publish({
-        items,
-        retentionDays: session.retention_days,
-        lifecycle: { kind: "ready" },
-      });
+      if (!(await establish(signal))) return;
+      publish({ lifecycle: { kind: "ready" } });
+      const { items } = state;
       await selectConversation(
         items.some((item) => item.id === state.active) ? state.active : (items[0]?.id ?? null),
       );
@@ -114,6 +126,7 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     }
   }
   async function newChat() {
+    if (!sessionReady) return selectConversation(null);
     await mutate(async (signal) => {
       const item = await api.createConversation(signal);
       if (signal.aborted) return;
@@ -188,6 +201,7 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     let terminalFailure: Failure = "interrupted";
     let terminal: "completed" | "cancelled" | "failed" | null = null;
     try {
+      if (!sessionReady && !(await ensureSession(signal))) return true;
       if (!current.conversationId) {
         const item = await api.createConversation(signal);
         if (signal.aborted) return true;
@@ -340,7 +354,7 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
   }
   function start() {
     if (lifetime.signal.aborted) lifetime = new AbortController();
-    void initialize();
+    if (state.lifecycle.kind === "initializing") publish({ lifecycle: { kind: "ready" } });
   }
   return {
     getSnapshot: () => state,
