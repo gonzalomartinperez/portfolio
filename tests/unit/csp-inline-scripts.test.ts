@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { inlineScripts, summarize } from "../../tools/csp-inline-scripts.ts";
+import { inlineScripts, measureDirectory, summarize } from "../../tools/csp-inline-scripts.ts";
 
 const theme = `try{localStorage.getItem("theme")}catch(e){}`;
 const flight = (n: number) => `self.__next_f.push([1,"chunk-${n}"])`;
@@ -60,6 +63,23 @@ describe("summarize", () => {
       sharedByManyPages: 0,
       pageUnique: 0,
       pageUniqueBytes: 0,
+    });
+  });
+});
+
+describe("measureDirectory", () => {
+  test("walks nested html files and ignores other files", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "csp-"));
+    mkdirSync(path.join(root, "es"));
+    writeFileSync(path.join(root, "index.html"), page(theme, flight(1)));
+    writeFileSync(path.join(root, "es", "index.html"), page(theme, flight(2)));
+    writeFileSync(path.join(root, "notes.txt"), page(flight(3)));
+    expect(measureDirectory(root)).toMatchObject({
+      pages: 2,
+      tags: 4,
+      distinctHashes: 3,
+      sharedByManyPages: 1,
+      pageUnique: 2,
     });
   });
 });

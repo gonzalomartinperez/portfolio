@@ -80,10 +80,13 @@ function htmlFiles(directory: string): string[] {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const root = process.argv[2] ?? ".next/server/app";
+export function measureDirectory(root: string): ReturnType<typeof summarize> {
   const pages = new Map(
     htmlFiles(root).map((file) => [file, inlineScripts(readFileSync(file, "utf8"))] as const),
   );
-  console.log(JSON.stringify(summarize(pages), null, 2));
+  return summarize(pages);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  console.log(JSON.stringify(measureDirectory(process.argv[2] ?? ".next/server/app"), null, 2));
 }
