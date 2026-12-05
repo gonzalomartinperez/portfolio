@@ -461,7 +461,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
   }
   if (profile === "core") {
     const planner = workflow.jobs.build?.steps?.find(
-      (step) => step?.run === "node tools/browser-ci-planner.mjs",
+      (step) => step?.run === "node tools/browser-ci-planner.ts",
     );
     if (planner?.env?.BROWSER_LANE !== CORE_LANE_EXPRESSION)
       errors.push("core: the browser planner step must use the exact BROWSER_LANE expression");
@@ -477,7 +477,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
   if (args.length) {
-    console.error("Usage: node tools/workflow-policy.mjs");
+    console.error("Usage: node tools/workflow-policy.ts");
     process.exitCode = 1;
   } else {
     for (const [profile, file] of [

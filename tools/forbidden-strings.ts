@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { ingest } from "./ci-build-provenance.mjs";
+import { ingest } from "./ci-build-provenance.ts";
 
 /**
  * Strings that must never ship in client-reachable build output (guard G7). Gitleaks covers

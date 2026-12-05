@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "vitest";
-import { excludePixelBaselines } from "../../tools/browser-ci-planner.mjs";
+import { excludePixelBaselines } from "../../tools/browser-ci-planner.ts";
 import { visualCases, visualRoutes } from "../browser/visual-matrix.ts";
 
 test("visual matrix is 6-10 routes and 40-60 uniquely named snapshots", () => {

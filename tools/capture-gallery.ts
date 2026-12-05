@@ -2,7 +2,7 @@
  * Captures the README gallery from a running production build.
  *
  * Usage: `npm run build && npm run start`, then in another shell
- * `node tools/capture-gallery.mjs`. GALLERY_ORIGIN selects the server (default
+ * `node tools/capture-gallery.ts`. GALLERY_ORIGIN selects the server (default
  * http://127.0.0.1:3000) and GALLERY_ONLY a comma-separated subset of shot names.
  *
  * Shots render at twice the CSS resolution and are encoded as WebP by Chromium itself, so no

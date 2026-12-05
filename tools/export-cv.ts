@@ -134,7 +134,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [sourcePath, factsPath, releasePath] = process.argv.slice(checkOnly ? 3 : 2);
   assert(
     sourcePath && factsPath && releasePath && process.argv.length === (checkOnly ? 6 : 5),
-    "Usage: node tools/export-cv.mjs [--check] <approved-editorial-json> <verified-facts-json> <reviewed-release-manifest>",
+    "Usage: node tools/export-cv.ts [--check] <approved-editorial-json> <verified-facts-json> <reviewed-release-manifest>",
   );
   const sourceBytes = await readFile(sourcePath);
   const factsBytes = await readFile(factsPath);

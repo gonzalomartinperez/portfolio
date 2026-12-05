@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { test } from "vitest";
 import { academicCatalogue, academicEntry } from "../../../content/academic-catalogue.ts";
 import { getTechnology, technologyCatalog } from "../../../content/technologies.ts";
-import { exportCv, inlineRuns, safeLink } from "../../../tools/export-cv.mjs";
+import { exportCv, inlineRuns, safeLink } from "../../../tools/export-cv.ts";
 import { numRuns, seed } from "../../helpers/property-runs.ts";
 
 // Known rejections: assertions and URL parsing. Never `undefined.map`-style crashes here.

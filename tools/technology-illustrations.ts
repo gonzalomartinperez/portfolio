@@ -36,7 +36,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   assert(
     args.length === 0 || (args.length === 1 && ["--check", "--write"].includes(args[0])),
-    "Usage: node tools/technology-illustrations.mjs [--check|--write]",
+    "Usage: node tools/technology-illustrations.ts [--check|--write]",
   );
   const sprite = renderTechnologyIllustrationSprite();
   if (args[0] === "--write") {

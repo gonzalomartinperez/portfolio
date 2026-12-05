@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { resumeDownloads, resumeFiles } from "../../config/site.ts";
-import { exportCv, inlineRuns, safeLink } from "../../tools/export-cv.mjs";
+import { exportCv, inlineRuns, safeLink } from "../../tools/export-cv.ts";
 
 const cv: typeof import("../../content/cv-public.json") = JSON.parse(
   readFileSync(new URL("../../content/cv-public.json", import.meta.url), "utf8"),

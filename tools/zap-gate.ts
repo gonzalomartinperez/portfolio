@@ -17,7 +17,7 @@ export function highAlerts(report) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [file] = process.argv.slice(2);
-  if (!file) throw new Error("Usage: node tools/zap-gate.mjs <report_json.json>");
+  if (!file) throw new Error("Usage: node tools/zap-gate.ts <report_json.json>");
   const alerts = highAlerts(JSON.parse(readFileSync(file, "utf8")));
   if (alerts.length) {
     console.error(`ZAP reported ${alerts.length} high-risk alert(s): ${alerts.join("; ")}`);

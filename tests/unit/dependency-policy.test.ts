@@ -9,7 +9,7 @@ import {
   identityReason,
   inspectReadiness,
   reviewDependency,
-} from "../../tools/dependency-policy.mjs";
+} from "../../tools/dependency-policy.ts";
 
 // Negative cases deliberately mutate unvalidated JSON into invalid shapes.
 // biome-ignore lint/suspicious/noExplicitAny: validator fixtures must permit malformed fields.

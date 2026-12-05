@@ -8,7 +8,7 @@ import {
   isSharedPresentation,
   placementViolation,
   publicEntries,
-} from "./architecture-policy.mjs";
+} from "./architecture-policy.ts";
 
 const codePattern = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const nodeModules = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));

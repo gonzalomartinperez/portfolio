@@ -9,7 +9,7 @@ import {
   historicalProvenanceExceptions,
   isCanonicalSkillLink,
   scanSecrets,
-} from "../../tools/secret-scan.mjs";
+} from "../../tools/secret-scan.ts";
 
 const binary = process.env.GITLEAKS_BIN || "gitleaks";
 // Deliberately not a provider key. A test-only rule proves detection without credentials.
@@ -209,7 +209,7 @@ test("scanner errors and their raw output never reach CLI logs", (t) => {
   chmodSync(fake, 0o700);
   const result = spawnSync(
     process.execPath,
-    [fileURLToPath(new URL("../../tools/secret-scan.mjs", import.meta.url))],
+    [fileURLToPath(new URL("../../tools/secret-scan.ts", import.meta.url))],
     {
       cwd: root,
       env: { ...process.env, GITLEAKS_BIN: fake },

@@ -358,7 +358,7 @@ async function main() {
   const { chromium } = await import("@playwright/test");
   const executable = chromium.executablePath();
   const { default: lighthouse } = await import("lighthouse");
-  const { startTestServer } = await import("./test-server.mjs");
+  const { startTestServer } = await import("./test-server.ts");
   const port = await freePort();
   const server = options.origin ? undefined : await startTestServer(port);
   const origin = options.origin ?? (server as { origin: string }).origin;

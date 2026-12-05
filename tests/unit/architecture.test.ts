@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "vitest";
-import { auditArchitecture, readArchitectureSources } from "../../tools/architecture.mjs";
+import { auditArchitecture, readArchitectureSources } from "../../tools/architecture.ts";
 
 const audit = (sources: Record<string, string | null>) =>
   auditArchitecture(new Map(Object.entries(sources)));

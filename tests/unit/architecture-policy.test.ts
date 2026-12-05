@@ -8,7 +8,7 @@ import {
   mediaPaths,
   placementViolation,
   publicEntries,
-} from "../../tools/architecture-policy.mjs";
+} from "../../tools/architecture-policy.ts";
 
 const canonical = "unregistered module placement: source paths must be canonical";
 const unknownShared = "unregistered module placement: unknown shared capability";

@@ -16,7 +16,7 @@ export default defineConfig({
       provider: "v8",
       reportsDirectory: ".artifacts/coverage",
       reporter: ["json-summary", "lcov", "text-summary"],
-      include: ["src/**/*.{ts,tsx}", "content/**/*.ts", "tools/**/*.{ts,mjs}"],
+      include: ["src/**/*.{ts,tsx}", "content/**/*.ts", "tools/**/*.ts"],
       exclude: [
         "**/*.test.*",
         "**/*.d.ts",

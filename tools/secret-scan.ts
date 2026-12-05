@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clientOutputDirectories, findForbiddenStrings } from "./forbidden-strings.mjs";
+import { clientOutputDirectories, findForbiddenStrings } from "./forbidden-strings.ts";
 
 export const gitleaksVersion = "8.30.1";
 const findingsExitCode = 23;
