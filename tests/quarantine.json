@@ -1,0 +1,5 @@
+{
+  "$comment": "Flake quarantine (PF-M2-12, docs/master-plan/testing.md section 5). A flaky required test is listed here the same day it is found and fixed or deleted within 7 days (deadline = since + 7 days). The cap is min(2% of tests, 5). Quarantined tests are excluded from required lanes through playwright.config.ts and run by the non-blocking nightly quarantine job. Entries: { test, reason, since (YYYY-MM-DD), deadline (YYYY-MM-DD, optional, at most since + 7 days), issue (optional) }; `test` is the exact Playwright test title.",
+  "version": 1,
+  "entries": []
+}

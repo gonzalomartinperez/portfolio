@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { loadQuarantine, quarantinePattern } from "./tools/quarantine.ts";
 
 const port = Number(process.env.BROWSER_TEST_PORT ?? 3160);
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
@@ -28,23 +29,30 @@ const includeVisual = Boolean(process.env.CI) || process.env.VISUAL === "1";
 const journeys = /@journey/;
 const pullRequestLane = process.env.BROWSER_LANE === "pr";
 
+// Project-level testIgnore replaces the top-level one, so lane-specific specs are listed per project.
+const lanePrivateSpecs = ["**/gpu-proxy.spec.ts", "**/fluidity.spec.ts"];
+
 const journeyProjects = [
   {
     name: "desktop",
-    testIgnore: "visual.spec.ts",
+    testIgnore: ["visual.spec.ts", ...lanePrivateSpecs],
     ...(pullRequestLane ? { grep: journeys } : {}),
     use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } },
   },
   {
     name: "iphone-webkit",
-    testIgnore: "visual.spec.ts",
+    testIgnore: ["visual.spec.ts", ...lanePrivateSpecs],
     grep: journeys,
     use: { ...devices["iPhone 15"] },
   },
 ];
 
 const fullMatrixProjects = [
-  { name: "mobile", testIgnore: "visual.spec.ts", use: { ...devices["Pixel 7"] } },
+  {
+    name: "mobile",
+    testIgnore: ["visual.spec.ts", ...lanePrivateSpecs],
+    use: { ...devices["Pixel 7"] },
+  },
   {
     name: "assistant-firefox",
     testMatch: "assistant.spec.ts",
@@ -67,8 +75,15 @@ const fullMatrixProjects = [
   },
 ];
 
+// tests/quarantine.json lists flaky tests: required lanes exclude them, and the non-blocking
+// nightly quarantine job (QUARANTINE_LANE=1) runs only them.
+const quarantined = quarantinePattern(loadQuarantine());
+const quarantineLane = process.env.QUARANTINE_LANE === "1";
+
 export default defineConfig({
   testDir: "./tests/browser",
+  testIgnore: lanePrivateSpecs,
+  ...(quarantined ? (quarantineLane ? { grep: quarantined } : { grepInvert: quarantined }) : {}),
   outputDir: ".artifacts/playwright/results",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

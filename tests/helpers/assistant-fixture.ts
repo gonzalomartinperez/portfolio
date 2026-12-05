@@ -1,9 +1,10 @@
 import { expect, type Page } from "@playwright/test";
+import { fixtureDate, frame, ids, type StreamPlan } from "./sse-scenarios";
 
 const api = "https://assistant.gonzalomartinperez.com";
-const conversationId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const runId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const date = "2026-10-04T00:00:00Z";
+const conversationId = ids.conversation;
+const runId = ids.run;
+const date = fixtureDate;
 export const answer =
   "Gonzalo builds software with a focus on clear architecture and public evidence.";
 const citation = {
@@ -22,9 +23,6 @@ const message = {
   citations: [citation],
   created_at: date,
 };
-function frame(type: string, sequence: number, payload: object) {
-  return `event: ${type}\ndata: ${JSON.stringify({ type, schema_version: "1", run_id: runId, conversation_id: conversationId, sequence, timestamp: date, payload })}\n\n`;
-}
 export async function fixture(
   page: Page,
   mode:
@@ -37,6 +35,8 @@ export async function fixture(
     | "long"
     | "rejected" = "complete",
   delayMs = 0,
+  /** A planned stream (see `planScenario`): pacing, stall, cut, 429, offline and block bodies. */
+  plan?: StreamPlan,
 ) {
   let session = false;
   let requests = 0;
@@ -66,7 +66,7 @@ export async function fixture(
       "Access-Control-Allow-Headers":
         "Content-Type, X-CSRF-Token, X-Session-Bootstrap, Idempotency-Key",
       "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-      "Access-Control-Expose-Headers": "X-Run-ID",
+      "Access-Control-Expose-Headers": "X-Run-ID, Retry-After",
     };
     async function json(body: unknown, status = 200) {
       await route.fulfill({
@@ -99,13 +99,29 @@ export async function fixture(
         session = true;
       }
       return session
-        ? json({ csrf_token: "fixture-token", retention_days: 7 })
+        ? json({
+            csrf_token: "fixture-token",
+            retention_days: 7,
+            capabilities: { blocks: true, memory: false, web: false, feedback: true },
+          })
         : json({ code: "unauthorized" }, 401);
     }
     if (method !== "GET") expect(request.headers()["x-csrf-token"]).toBe("fixture-token");
     if (url.pathname.endsWith("/messages/stream")) {
       requests += 1;
       submissions.push(request.postDataJSON());
+      if (plan) {
+        if (plan.abort) return route.abort(plan.abort);
+        if (plan.hold) await streamGate;
+        else if (plan.delayMs > 0)
+          await new Promise((resolve) => setTimeout(resolve, plan.delayMs));
+        return route.fulfill({
+          status: plan.status,
+          contentType: plan.contentType,
+          headers: { ...headers, ...plan.headers },
+          body: plan.body,
+        });
+      }
       if (mode === "rejected")
         return json({ code: "invalid_request", message: "private data" }, 422);
       if (mode === "expired") return json({ code: "unauthorized" }, 401);

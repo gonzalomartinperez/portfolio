@@ -49,7 +49,7 @@ Part of the [master plan](README.md). Applies [ecosystem.md](ecosystem.md) secti
 | Accessibility | Screen-reader checklist | manual NVDA and VoiceOver | new patterns (transitions, hero controls, diagram) | signed checklist | release |
 | Performance | Lighthouse budgets | `tools/lighthouse-gate.ts` (13.5, median of 5) | home, `/work`, both case studies, `/about`, `/cv`, `/es`, `/stack` | section 2 | PR on code changes (home, `no3d` lane, 3 runs; there is no `scene` classify group yet, so it runs on every code PR and stays cheap), nightly full (both lanes: 5 runs `no3d`, 3 runs `default`), release |
 | Performance | Bundle budgets | `test:budget` extended with `ratchets/bundle.json` | per-route JS, CSS, fonts, textures, hero chunk, page height | ratchet | PR |
-| Performance | Fluidity: frame time, LoAF, INP | Playwright with CDP throttling and `PerformanceObserver` | hero journey, route transitions, five interactions; full and reduced-motion lanes | p95 <= 20 ms, p99 <= 33 ms, 0 LoAF > 100 ms, INP <= 150 ms | nightly; PR on `scene` changes |
+| Performance | Fluidity: frame time, LoAF, INP | Playwright with CDP throttling and `PerformanceObserver` | hero journey, route transitions, five interactions; full and reduced-motion lanes | p95 <= 20 ms, p99 <= 33 ms, 0 LoAF > 100 ms, INP <= 150 ms | nightly; PR on `scene` changes: deferred (no classify `scene` group yet) |
 | Performance | GPU lane, RUM | scheduled run on the owner's GPU machine; `web-vitals` after MV | frame time per tier | hero-particles.md 11.5 | weekly; MV |
 | Performance | API latency, TTFT | not applicable | no API in this repo | - | - |
 | Load and resilience | Load, stress, soak | not applicable | static site on managed hosting; no streams served here | - | - |
@@ -114,6 +114,16 @@ no runtime schema validator to fuzz. The suite fuzzes the exported content ident
 lookups and CV snapshot/inline parsers instead; malformed CV structures may reject
 with `AssertionError` or `TypeError`, while successful links must be HTTPS.
 
+### Fluidity and GPU lane cadence (PF-M2-8)
+
+`tests/browser/fluidity.spec.ts` runs through `playwright.fluidity.config.ts` (Chromium `desktop`, CDP 4x CPU throttle, full and `reduced` lanes) and is ignored by the default browser config, so the PR shards and the planner never see it. It runs in the nightly `fluidity` job and writes `.artifacts/fluidity/*.json` plus a `$GITHUB_STEP_SUMMARY` table. The job is advisory: its spec step uses `continue-on-error` and the job is not in the `checks` aggregate; it joins the gate after the first green nightly. The PR trigger on `scene` changes is deferred: `.github/ci-profile.json` has no `scene` group, a coordinator decision.
+
+Hard failures (the spec goes red): functional errors (a selector or navigation breaks), fewer than 5 sampled frames or no Event Timing interaction, more than 10 page-owned rAF callbacks in 2 s idle in the reduced lane, and a regression beyond the ratchet tolerance for a key that has a baseline. Warn-only (annotation and summary row): misses against p95 <= 20 ms, p99 <= 33 ms, 0 LoAF > 100 ms and INP <= 150 ms, and keys with no baseline. `tools/fluidity-budget.ts` compares against `ratchets/fluidity.json`; in `enforce` mode, from `warnSince` plus `enforceAfterDays` (2026-11-14 plus 14 days), threshold misses and missing baselines also fail (PF-M2-11).
+
+Baseline runbook: after a nightly has run, download the `nightly-fluidity` artifact, run `node tools/fluidity-budget.ts record <dir> ratchets/fluidity.json ci-nightly "<note>"`, and open a PR with the updated ratchet. Local runs on a loaded host are not valid baselines.
+
+The GPU lane runs weekly on the owner's machine as a manual checklist item (hero-particles.md 11.5), with no workflow.
+
 ## 4. Runner and mutation decision (E7, PF-D8)
 
 Spike PF-M2-1 (1-2 days): run StrykerJS with the Vitest runner and with `tap-runner` on `node:test`, and the Stryker TypeScript checker under TS 7 (needs a TS 6 alias until 7.1). Outcome per DR-09: one decision for all four TypeScript repos (Vitest 4 preferred if StrykerJS works with TS 7, otherwise `node:test` with the tap-runner); the Vitest-named rows in this catalog assume the preferred outcome and are renamed if the spike picks the fallback. Vitest Browser Mode is not used for mutation. The 18 `.test.mjs` files convert to TypeScript in M2 with the runner. **Decided 2026-11-14** ([ADR 0010](../adr/test-runner-vitest.md)): Vitest 5 with the Stryker Vitest runner; the Stryker TypeScript checker waits for TypeScript 7.1.
@@ -123,6 +133,22 @@ Mutation budget (PF-D30, flagged deviation): the ecosystem's 30 min PR figure ca
 ## 5. Flake policy
 
 Per ecosystem 6.3: no blanket retries on unit tests; Playwright `retries: 1` on CI only and a pass on retry is recorded as flaky, not green; `failOnFlakyTests` on `main` and release (already on in CI); a flaky test is quarantined the same day in `tests/quarantine.json` (non-blocking nightly job) and fixed or deleted within 7 days; quarantine cap min(2%, 5); first-attempt failure rate on `develop` above 2% over 20 runs stops feature work; 0 `waitForTimeout` (spec lint).
+
+### Flake detector and quarantine (PF-M2-12)
+
+The nightly `flake` job runs the `@journey` specs on `desktop` and `iphone-webkit` with `--repeat-each=5 --retries=0` against the reviewed build and `tools/flake-report.ts report` writes `.artifacts/flake/report.json` (flaky = passed in some repetitions and failed in others). The report is the `nightly-flake` artifact (30 days); the scorecard reads `requiredFlaky` from it and fails the nightly when it is above 0. The "0 flaky required tests over 14 days" window is the history of those artifacts: it is read from the last N nightly artifacts and is not computed inside one run.
+
+`tests/quarantine.json` starts empty. Each entry is `{ test, reason, since, issue? , deadline? }` with `test` the exact Playwright title and the deadline at most `since` plus 7 days. `npm run test:quarantine` (part of `check:quality`, so every PR and nightly) fails when the list exceeds `min(ceil(2% of tests), 5)` or an entry is past its deadline. `playwright.config.ts` turns the list into a `grepInvert` so required lanes (PR shards, nightly shards, the planner inventory) skip quarantined tests; the non-blocking nightly `quarantine` job runs only those tests with `QUARANTINE_LANE=1` and keeps the JSON as the `nightly-quarantine` artifact.
+
+### Mobile-GPU proxy lane (PF-M2-16)
+
+`.github/workflows/release-gpu-proxy.yml` runs on the release profile (the same-repository `develop` to `main` pull request, the condition the branch policy already uses, or a manual dispatch). `ci.yml` keeps a fixed job inventory, so the lane is a separate workflow. It builds the site and runs `playwright.gpu-proxy.config.ts`: Chromium on a Pixel 7 profile with a 4x CPU throttle through CDP and the WebKit iPhone project, both on software GL, each scrolling the hero and recording frame p95 and Long Animation Frames (WebKit has no LoAF API, so it records `null`). `tools/gpu-proxy.ts check` compares the result with `ratchets/gpu-proxy.json` (the previous release; empty until the first release run, then recorded with `tools/gpu-proxy.ts record`) and a regression beyond the tolerance fails the lane. The results are stored as the 90-day `release-gpu-proxy` artifact. The default browser config ignores `tests/browser/gpu-proxy.spec.ts`, so PR shards and the planner never run it.
+
+Forcing hero tier 1 and tier 2 is blocked: the hero has no tiers yet (tiering, the governor and a QA override arrive with hero v2, hero-particles.md section 7), and the only QA parameters today are `sceneProgress` and `sceneTime`. The lane therefore runs with automatic tiering and records `tier: auto`; once the hero exposes an override, set `GPU_PROXY_TIERS=1,2` in the workflow. Software GL measures regressions, not mobile GPU time: the owner device checklist on real hardware stays a manual M5 and M7 step.
+
+Release checklist step: after each release to `main`, download the `release-gpu-proxy` artifact of the release run and record it with `node tools/gpu-proxy.ts record <dir> ratchets/gpu-proxy.json <release>` in a PR; until then the next run only notes that there is no baseline. A baseline key with no result in a run fails the lane. Each project records the median of three scroll passes by frame p95.
+
+Ratchet deadline: `ratchets/lighthouse.json` has been in warn mode since 2026-11-14, so it must be re-baselined from the CI nightly artifact and switched to `enforce` by 2026-11-28, otherwise `test:ratchets` fails every PR from 2026-11-29.
 
 ## 6. Environment notes
 

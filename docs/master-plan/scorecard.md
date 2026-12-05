@@ -62,6 +62,10 @@ Single statement used everywhere (README PF-D24, PF-MV-2): floored parts are D7 
 
 `tools/scorecard.ts` (PF-M2-11) runs nightly and on the `release` profile, reads CI artifacts (guard output, knip, tsc, Biome, Vitest coverage, Stryker report, axe JSON, Lighthouse medians, `test:budget`, Playwright JSON and visual results, `gh run list` timings, Scorecard SARIF, zizmor, osv) and writes `.artifacts/scorecard.json`: per axis the criterion inputs and pass or fail, and a regression verdict against `ratchets/*.json`. Judgement axes (P1-P6, R1-R7) are recorded per release by `designer-evaluator` and a recruiter-evaluator run against screenshots, the scorecard and the rubric, with evidence links, and stored in `docs/master-plan/progress.md` milestone rows.
 
+### Running the scorecard (PF-M2-11)
+
+`npm run scorecard -- --artifacts <dir>` reads every `ratchets/*.json` plus the optional nightly artifacts listed in the header of `tools/scorecard.ts`, writes `.artifacts/scorecard/scorecard.json` and `$GITHUB_STEP_SUMMARY`, and exits 1 on a regression beyond a ratchet tolerance or on a warn-age violation. `npm run test:ratchets` (`--ratchets-only`, part of `check:quality`) runs the warn-age rule alone on every PR: a ratchet with `mode: "warn"` fails once today is later than `warnSince` plus `enforceAfterDays` (default 14), so no gate stays in warn mode longer than 14 days. An axis gets a `measured` score only when every criterion of its row has an input; otherwise `partialScore` and `coverage` show what was measured. Diff coverage (PR-only) and CI duration (`gh run list`) are not nightly inputs, so section 7 weights are renormalized over the criteria the tool can read. P-axes stay evaluator-only: automatic inputs are an evidence checklist. Missing artifacts are warnings, never a silent pass.
+
 ### Ratchet files
 
 | File | Holds | Tightens when | Loosening needs |

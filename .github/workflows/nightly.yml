@@ -375,6 +375,71 @@ jobs:
       - name: Verify tracked sources and baselines remain unchanged
         run: git diff --exit-code
 
+  fluidity:
+    name: Nightly fluidity checks
+    permissions:
+      contents: read
+    needs: quality
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:7852dc5a7d72f5fe458a597d690f6c42fbc8e9e26ddfa95f8e6ef552558d9bbf
+      options: --init --ipc=host
+    timeout-minutes: 30
+    env:
+      CI_SOURCE_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_HEAD_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_ARTIFACT_SHA256: ${{ needs.quality.outputs.archive_sha256 }}
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+    steps:
+      - name: Check out the frozen candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.quality.outputs.source_sha }}
+          persist-credentials: false
+      - name: Align the isolated browser checkout
+        run: |
+          chown -- "$(id -u):$(id -g)" "$HOME"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rev-parse --show-toplevel
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Download this run's reviewed build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/portfolio-ci-build
+      - name: Verify the archive before extraction
+        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+      - name: Restore the reviewed production build
+        run: |
+          tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
+          node tools/ci-build-artifact.mjs restore
+      - name: Verify every preinstalled browser runtime
+        run: node tools/check-browser-runtime.mjs
+      - name: Run the fluidity lanes (advisory until the first green nightly run)
+        continue-on-error: true
+        run: npx playwright test --config playwright.fluidity.config.ts
+      - name: Retain synthetic diagnostics and exact selection plan
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-fluidity
+          path: |
+            .artifacts/fluidity
+            .artifacts/playwright/results
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Verify tracked sources and baselines remain unchanged
+        run: git diff --exit-code
+
   links:
     name: Nightly link checks
     permissions:
@@ -602,11 +667,232 @@ jobs:
       - name: Verify tracked sources and baselines remain unchanged
         run: git diff --exit-code
 
+  flake:
+    name: Nightly flake detector
+    permissions:
+      contents: read
+    needs: quality
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:7852dc5a7d72f5fe458a597d690f6c42fbc8e9e26ddfa95f8e6ef552558d9bbf
+      options: --init --ipc=host
+    timeout-minutes: 45
+    env:
+      CI_SOURCE_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_HEAD_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_ARTIFACT_SHA256: ${{ needs.quality.outputs.archive_sha256 }}
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+    steps:
+      - name: Check out the frozen candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.quality.outputs.source_sha }}
+          persist-credentials: false
+      - name: Align the isolated browser checkout
+        run: |
+          chown -- "$(id -u):$(id -g)" "$HOME"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rev-parse --show-toplevel
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Download this run's reviewed build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/portfolio-ci-build
+      - name: Verify the archive before extraction
+        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+      - name: Restore the reviewed production build
+        run: |
+          tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
+          node tools/ci-build-artifact.mjs restore
+      - name: Verify every preinstalled browser runtime
+        run: node tools/check-browser-runtime.mjs
+      # Tagged required journeys, five repetitions, no retries. Test failures are judged from the JSON
+      # report (flake-report.ts, then the scorecard), so the Playwright exit status is not the verdict.
+      - name: Repeat the tagged journeys on desktop and iPhone WebKit
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: .artifacts/flake/playwright.json
+        run: |
+          npx playwright test --grep @journey --project=desktop --project=iphone-webkit \
+            --repeat-each=5 --retries=0 --reporter=json || echo "playwright exited $?; the flake report decides"
+      - name: Write the flake report
+        run: node tools/flake-report.ts report .artifacts/flake/playwright.json --out .artifacts/flake/report.json
+      - name: Retain the flake report (the 14 day window is this artifact history)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-flake
+          path: |
+            .artifacts/flake/report.json
+            .artifacts/flake/playwright.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Verify tracked sources and baselines remain unchanged
+        run: git diff --exit-code
+
+  quarantine:
+    name: Nightly quarantine lane
+    permissions:
+      contents: read
+    needs: quality
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:7852dc5a7d72f5fe458a597d690f6c42fbc8e9e26ddfa95f8e6ef552558d9bbf
+      options: --init --ipc=host
+    timeout-minutes: 30
+    env:
+      CI_SOURCE_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_HEAD_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_ARTIFACT_SHA256: ${{ needs.quality.outputs.archive_sha256 }}
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+    steps:
+      - name: Check out the frozen candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.quality.outputs.source_sha }}
+          persist-credentials: false
+      - name: Align the isolated browser checkout
+        run: |
+          chown -- "$(id -u):$(id -g)" "$HOME"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rev-parse --show-toplevel
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Download this run's reviewed build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/portfolio-ci-build
+      - name: Verify the archive before extraction
+        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+      - name: Restore the reviewed production build
+        run: |
+          tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
+          node tools/ci-build-artifact.mjs restore
+      - name: Verify every preinstalled browser runtime
+        run: node tools/check-browser-runtime.mjs
+      - name: Check the quarantine policy
+        run: node tools/flake-report.ts check
+      # Non-blocking by design: quarantined tests may fail; the results are artifacts, not a gate.
+      - name: Run the quarantined tests
+        env:
+          QUARANTINE_LANE: "1"
+          PLAYWRIGHT_JSON_OUTPUT_FILE: .artifacts/quarantine/playwright.json
+        run: |
+          if [ "$(node -e 'console.log(require("./tests/quarantine.json").entries.length)')" = "0" ]; then
+            echo "The quarantine is empty; nothing to run."
+            exit 0
+          fi
+          npx playwright test --reporter=json --retries=0 || echo "Quarantined tests failed; informational only."
+      - name: Retain the quarantine results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-quarantine
+          path: .artifacts/quarantine
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verify tracked sources and baselines remain unchanged
+        run: git diff --exit-code
+
+  scorecard:
+    name: Nightly scorecard
+    permissions:
+      contents: read
+    needs: [quality, mutation, lighthouse, flake]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI_SOURCE_SHA: ${{ needs.quality.outputs.source_sha }}
+      CI_HEAD_SHA: ${{ needs.quality.outputs.source_sha }}
+    steps:
+      - name: Harden the runner (egress audit)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the frozen candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.quality.outputs.source_sha }}
+          persist-credentials: false
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/api-contract/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Measure unit coverage for the scorecard
+        run: npm run test:coverage
+      # A pattern (not a name) keeps a missing artifact from failing the job; the scorecard tool
+      # reports an absent input as a warning, or as a failure for the --require list below.
+      - name: Download the mutation report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-mutation
+          path: .artifacts
+      - name: Download the Lighthouse summary
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-lighthouse
+          path: .artifacts
+      - name: Download the flake report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nightly-flake
+          path: .artifacts
+      - name: Write the scorecard and check every ratchet
+        run: npm run scorecard -- --artifacts .artifacts --require coverage,mutation,lighthouse,flake
+      - name: Retain the scorecard
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-scorecard
+          path: .artifacts/scorecard/scorecard.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Verify tracked sources remain unchanged
+        run: git diff --exit-code
+
   checks:
     name: Nightly required checks
     permissions: {}
     if: always()
-    needs: [prepare, quality, mutation, browser, visual, links, bundle, dast, lighthouse]
+    needs:
+      [
+        prepare,
+        quality,
+        mutation,
+        browser,
+        visual,
+        links,
+        bundle,
+        dast,
+        lighthouse,
+        flake,
+        quarantine,
+        scorecard,
+      ]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -621,6 +907,9 @@ jobs:
           BUNDLE_RESULT: ${{ needs.bundle.result }}
           DAST_RESULT: ${{ needs.dast.result }}
           LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+          FLAKE_RESULT: ${{ needs.flake.result }}
+          QUARANTINE_RESULT: ${{ needs.quarantine.result }}
+          SCORECARD_RESULT: ${{ needs.scorecard.result }}
         run: |
           test "$PREPARE_RESULT" = success &&
           test "$QUALITY_RESULT" = success &&
@@ -630,4 +919,7 @@ jobs:
           test "$LINKS_RESULT" = success &&
           test "$BUNDLE_RESULT" = success &&
           test "$DAST_RESULT" = success &&
-          test "$LIGHTHOUSE_RESULT" = success
+          test "$LIGHTHOUSE_RESULT" = success &&
+          test "$FLAKE_RESULT" = success &&
+          test "$QUARANTINE_RESULT" = success &&
+          test "$SCORECARD_RESULT" = success

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "mode": "warn",
+  "warnSince": "2026-12-05",
+  "enforceAfterDays": 14,
+  "thresholds": {
+    "frameP95Ms": 20,
+    "frameP99Ms": 33,
+    "loafOver100": 0,
+    "inpMaxMs": 150
+  },
+  "tolerance": {
+    "frameRatio": 1.25,
+    "frameSlackMs": 2,
+    "loafExtra": 1,
+    "inpRatio": 1.25,
+    "inpSlackMs": 16
+  },
+  "baseline": {
+    "source": "none",
+    "note": "No CI baseline yet; record from the first green nightly (see testing.md runbook).",
+    "measured": {}
+  }
+}

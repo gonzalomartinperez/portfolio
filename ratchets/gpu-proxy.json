@@ -1,0 +1,13 @@
+{
+  "$comment": "Mobile-GPU proxy baseline (PF-M2-16, docs/master-plan/testing.md). The release workflow runs tests/browser/gpu-proxy.spec.ts on software GL and tools/gpu-proxy.ts fails the lane when a result regresses past the tolerance against the previous release. Empty until the first release run: record it with `node tools/gpu-proxy.ts record <artifact-dir> ratchets/gpu-proxy.json <release>` after downloading the release-gpu-proxy artifact. The owner device checklist (real mobile GPU) stays a manual M5 and M7 step. No mode field: a missing baseline is a note, never a warn-mode gate.",
+  "version": 1,
+  "tolerance": {
+    "frameRatio": 1.25,
+    "frameSlackMs": 2,
+    "loafExtra": 1
+  },
+  "baseline": {
+    "release": null,
+    "measured": {}
+  }
+}
