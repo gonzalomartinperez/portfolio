@@ -7,7 +7,7 @@ applicable checks; do not upgrade unrelated tools to make their numbers match.
 ## Establish the baseline
 
 Read `.nvmrc`, `package.json`, both lockfiles, `playwright.config.ts`, the CI workflow
-and [the hosting contract](../../../../docs/deployment.md). Record the source SHA,
+and [the hosting contract](../../../../docs/how-to/deploy-hostinger.md). Record the source SHA,
 resolved versions, proposed versions and the date of official-source verification.
 Consult upstream release/support documentation and actual package engines/peers.
 A release existing in the registry does not establish support or host compatibility.

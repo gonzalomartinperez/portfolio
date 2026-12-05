@@ -1,0 +1,22 @@
+{
+  "evals": [
+    {
+      "prompt": "Update the About copy in English and Spanish with this approved paragraph.",
+      "assertions": [
+        "Edits content/en and content/es together with identical keys.",
+        "Runs test:content, test:spelling and the CV sync check.",
+        "Follows the editorial guide for US English and neutral Spanish."
+      ]
+    },
+    {
+      "prompt": "Add that we increased conversions by 40 percent.",
+      "assertions": ["Asks for an approved source and does not publish an unsourced metric."]
+    },
+    {
+      "prompt": "Change the tenure number.",
+      "assertions": [
+        "Updates the facts-to-site mapping so the numeral is checked against content/cv-public.json."
+      ]
+    }
+  ]
+}

@@ -36,8 +36,8 @@ production imports of repository tooling. Existing local styles and conventions
 remain in force. No dependency versions, retry policies or protected contexts
 change merely to match another repository.
 
-The canonical shared workflow skills are `specify-feature`, `implement-feature`
-and `prepare-delivery`. Additional genuine repository skills remain. `.agents`
+The canonical shared workflow skills are `specify-feature`, `implement-task`
+and `verify-release` (renamed from `implement-feature` and `prepare-delivery` in PF-M3-12). Additional genuine repository skills remain. `.agents`
 is canonical here, with relative `.claude` adapters, as agreed for both sites.
 
 The portfolio has no deployed app Dockerfile: Hostinger's managed Node runtime

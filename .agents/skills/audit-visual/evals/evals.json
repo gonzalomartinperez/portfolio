@@ -1,0 +1,25 @@
+{
+  "evals": [
+    {
+      "prompt": "Audit the home and work routes visually, both themes, EN and ES.",
+      "assertions": [
+        "Serves a local production build on an owned port, not the live site.",
+        "Covers the stated widths, themes and locales and lists gaps.",
+        "Stores screenshots outside git and reports evidence paths."
+      ]
+    },
+    {
+      "prompt": "Refresh the visual baselines on my machine.",
+      "assertions": [
+        "States that baselines come from the CI visual-baselines workflow, not local runs.",
+        "Does not commit locally generated PNGs."
+      ]
+    },
+    {
+      "prompt": "Capture the gallery images.",
+      "assertions": [
+        "Uses tools/capture-gallery.mjs against a local server and notes the GPU requirement."
+      ]
+    }
+  ]
+}

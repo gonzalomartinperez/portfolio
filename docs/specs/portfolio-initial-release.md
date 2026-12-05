@@ -19,7 +19,7 @@ the portrait, verified professional content, search metadata and structured data
 **Non-goals:** a CMS, database, authentication, analytics, chatbot, comment system, blog, a
 translation service or message-catalogue runtime, a form backend, and any change to hosting, DNS
 or the build contract. The production build keeps Webpack and the SWC WASM fallback described in
-[the deployment guide](../deployment.md).
+[the deployment guide](../how-to/deploy-hostinger.md).
 
 ## Information architecture
 
@@ -124,9 +124,9 @@ content, which the owner requested.
 
 ## Design and decisions
 
-Visual direction, tokens, layout and motion live in [the design system](../design.md).
+Visual direction, tokens, layout and motion live in [the design system](../explanation/design-system.md).
 Research, sources and the technology comparison live in
-[the research note](../research/portfolio-2026-09-12.md).
+[the research note](../explanation/research/portfolio-2026-09-12.md).
 
 **Rendering.** Every route is a Server Component and statically prerendered. Client boundaries are
 narrow and exist only where browser state is unavoidable: the hero particle field, the theme
@@ -146,7 +146,7 @@ second renderer: it is drawn from the same geometry, so there is nothing to keep
 **Theming.** Dark lives on bare `:root` so it needs no JavaScript. Light comes from the system
 preference and from an explicit stored choice, with the explicit rule last so it wins in either
 direction. A small inline script, rendered by the layout both language trees share, applies a
-stored choice before first paint; it writes nothing for a visitor who has not chosen. See [the design system](../design.md) for the
+stored choice before first paint; it writes nothing for a visitor who has not chosen. See [the design system](../explanation/design-system.md) for the
 tokens and contrast figures.
 
 **Dependencies.** None added. Fonts come from `next/font`, images from `next/image`, metadata

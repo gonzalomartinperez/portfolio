@@ -88,9 +88,9 @@ test("MCP contains exactly the pinned isolated browser and Next.js servers witho
   assert.doesNotMatch(JSON.stringify(config), /"env"\s*:/);
 });
 
-test("all six Claude skills are relative symlinks to their canonical directories", () => {
+test("every Claude skill is a relative symlink to its canonical directory", () => {
   const names = readdirSync(path.join(root, ".agents/skills")).sort();
-  assert.equal(names.length, 6);
+  assert.ok(names.length >= 16);
   assert.deepEqual(readdirSync(path.join(root, ".claude/skills")).sort(), names);
   for (const name of names) {
     const link = path.join(root, ".claude/skills", name);

@@ -56,7 +56,7 @@ test("software licensing preserves the MIT text, metadata and separate content s
     assert.equal(manifest.private, true, "Licensing does not authorize npm publication");
   }
   const readme = read("README.md");
-  assert.match(readme, /^## Software license$/m);
+  assert.match(readme, /^## License$/m);
   assert.match(readme, /\[MIT License\]\(LICENSE\)/);
   assert.match(readme, /\[content scope and third-party notices\]\(NOTICE\.md\)/);
   const notice = read("NOTICE.md");

@@ -1,6 +1,6 @@
 # Public-launch label and historical source anchors
 
-[Repository overview](../README.md#delivery-and-quality) · [Delivery workflow](development.md) · [Deployment ownership](deployment.md)
+[Repository overview](../README.md#delivery-and-quality) · [Delivery workflow](how-to/develop.md) · [Deployment ownership](how-to/deploy-hostinger.md)
 
 ## Release policy
 

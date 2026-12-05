@@ -26,7 +26,7 @@ for (const locale of ["en", "es"]) {
     await expect(focus.locator("article")).toHaveCount(3);
     const approach = page.locator('section[aria-labelledby="about-principles-heading"]');
     await expect(approach.getByRole("listitem")).toHaveCount(5);
-    expect(await approach.innerText()).not.toMatch(
+    expect(await approach.textContent()).not.toMatch(
       /Rampy|Teamcubation|Cooperativa|Filomena|Morpho|Aave|Compound|Hyperliquid/,
     );
     await expect(approach).toContainText(locale === "es" ? "arranque" : "startup");

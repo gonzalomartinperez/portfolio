@@ -9,6 +9,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases 
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation is organized with Diataxis under `docs/` (`tutorials/`, `how-to/`, `reference/`,
+  `explanation/`, plus `architecture/` and `decisions/`). Guides, reference pages, diagrams and
+  research notes moved with `git mv`; existing ADRs keep their `docs/adr/` paths.
+- The README follows the ecosystem template (80-180 lines); the removed gallery, technology
+  badges, architecture detail, command list and source map now live in `docs/`.
+
+### Added
+
+- MADR 4 scaffolding in `docs/decisions/` with a Confirmation section.
+- A tutorial (`docs/tutorials/first-change.md`) and a README structure and local-link test
+  (`tests/unit/readme.test.ts`).
+
 ## [1.0.0] - 2026-10-18
 
 ### Changed

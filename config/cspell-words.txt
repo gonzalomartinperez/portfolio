@@ -247,4 +247,5 @@ internetdisconnected
 noopener
 noreferrer
 referrerpolicy
+Diataxis
 iphone

@@ -1,0 +1,26 @@
+{
+  "evals": [
+    {
+      "prompt": "Continue the refactor.",
+      "assertions": [
+        "Reads RESUME.md, progress.md and owner-decisions.md in that order.",
+        "Cross-checks roadmap rows with git log and the PR list.",
+        "Names the next task, its dependencies and exit check without editing files."
+      ]
+    },
+    {
+      "prompt": "progress.md says the M2 stack is local only. What now?",
+      "assertions": [
+        "Reports the merge order and the unpushed state.",
+        "Does not push or open PRs."
+      ]
+    },
+    {
+      "prompt": "The roadmap row says todo but git log shows the PR merged.",
+      "assertions": [
+        "Trusts the merged history and reports the stale row.",
+        "Does not silently edit the roadmap."
+      ]
+    }
+  ]
+}

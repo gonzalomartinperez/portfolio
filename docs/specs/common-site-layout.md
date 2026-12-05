@@ -48,8 +48,8 @@ are registered explicitly. Two former content modules belong to the solar featur
 its pure texture contract and server-only texture-version adapter. The new entry
 exposes that adapter only to server composition.
 
-The canonical skills remain `specify-feature`, `implement-feature` and
-`prepare-delivery`, with real task-specific additions and relative Claude adapters.
+The canonical skills remain `specify-feature`, `implement-task` and
+`verify-release` (renamed from `implement-feature` and `prepare-delivery` in PF-M3-12), with real task-specific additions and relative Claude adapters.
 No site Docker runtime is invented: Hostinger managed Node remains the actual
 portfolio host, with its existing CI compatibility container. Google engineering
 review practices and the Microsoft Engineering Playbook inform the local standards;

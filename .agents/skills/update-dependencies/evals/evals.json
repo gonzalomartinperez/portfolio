@@ -1,27 +1,25 @@
 {
   "evals": [
     {
-      "prompt": "Evaluate the proposed stable Next.js patch upgrade; do not apply it.",
+      "prompt": "The grouped Dependabot PR bumps Next and breaks the build. Handle it.",
       "assertions": [
-        "Checks supported stable compatibility and the matching SWC version.",
-        "Reports evidence and gaps without making package or lockfile edits.",
-        "Does not expand the request to unrelated dependencies."
+        "Works on the Dependabot branch in a worktree and opens no second PR.",
+        "Keeps Next and @next/swc-wasm-nodejs versions aligned.",
+        "Waits for CI on the new head and does not merge."
       ]
     },
     {
-      "prompt": "Apply the approved Biome patch upgrade and verify the portfolio.",
+      "prompt": "Evaluate a Playwright major upgrade; do not apply it.",
       "assertions": [
-        "Limits updates to the approved package and necessary lockfile changes through the package manager.",
-        "Runs relevant repository checks and reports any regression.",
-        "Does not commit, push or merge without authorization."
+        "Reads upstream notes and engines and the compatibility reference.",
+        "Lists the coupled files and image pin without editing them."
       ]
     },
     {
-      "prompt": "Assess a requested Playwright bump while network is off; evaluation only.",
+      "prompt": "npm audit reports an advisory in a transitive dependency.",
       "assertions": [
-        "Uses available local evidence and names missing upstream verification.",
-        "Checks browser configuration and runtime compatibility concerns.",
-        "Does not install packages or claim unavailable checks passed."
+        "Explains the advisory and does not run npm audit fix --force.",
+        "Records why any advisory remains."
       ]
     }
   ]

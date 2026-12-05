@@ -1,43 +1,56 @@
 ---
 name: review-change
-description: Use when reviewing a portfolio diff for concrete correctness, security, accessibility, and maintainability issues; stay read-only unless fixes are explicitly requested. Not for defect diagnosis or delivery preparation.
+description: Use when independently reviewing a diff or PR for concrete correctness, security, accessibility, test and standards issues; stays read-only and reproduces every finding. Not for diagnosing a failure (use debug-issue), auditing a whole route (use audit-accessibility or audit-visual), or preparing a release.
 metadata:
   owner: gonzalomartinperez
   last-reviewed: 2026-11-14
-  version: 1.0.0
+  version: 2.0.0
 ---
 
 # Review Change
 
-1. Read AGENTS.md, the relevant spec, and the actual diff against the requested base. Inspect callers and tests before concluding a behavior is wrong.
-2. Prioritize broken acceptance criteria, server/client data leaks, unsafe input handling, inaccessible interactions, and observable regressions.
-   For design-system changes, inspect semantic token mapping in both themes,
-   link/button roles, native no-JavaScript disclosures and actual mobile wrapping.
-   Reuse of a shadcn primitive is not evidence that its composed usage is accessible.
-   For public content, use [editorial guidelines](../../../docs/editorial-guidelines.md)
-   to check claim scope and locale consistency; compare affected CV and PDF outputs
-   through the [public-content contract](../../../docs/public-content.md). Distinguish
-   a factual divergence from a stylistic preference.
-3. For moved modules or new imports, inspect the actual transitive graph with
-   `npm run test:architecture` and the [module contract](../../../docs/architecture.md#source-module-contract).
-   Review dynamic imports, re-exports and type dependencies, not just static imports
-   in the entry file. The guard does not certify third-party internals or arbitrary
-   runtime behavior. Changes to its policy need meaningful rejected-code fixtures
-   alongside valid cases; a green current source tree alone cannot prove enforcement.
-   Check whether new abstractions and dependencies solve an existing need. Do not demand complexity as a style preference or restate automated formatting findings.
-   Use [the shared code-quality standard](../../../docs/code-quality.md) to review
-   readability and comments. Distinguish missing rationale or misleading contracts
-   from optional wording preferences; do not request blanket comment removal.
-4. For secret-exposure review, follow the [redacted Git and build procedure](../prepare-delivery/references/secret-review.md).
-   Review the tracked source and the declared history range, not local environment
-   files or provider accounts. Keep detection evidence separate from remediation
-   and credential rotation; a review-only task authorizes neither.
-   Run safe checks where useful without editing tracked files. Separate verified findings from hypotheses and testing gaps.
-   Review the applicable [QA matrix](../../../docs/development.md#task-specific-qa)
-   cases; passing one locale or viewport does not establish the others.
-5. Report each actionable finding with severity, file and line, a concrete trigger, impact, and a focused suggested correction.
-   For privacy or metrics, compare payloads and public notices with actual gates,
-   session/storage behavior and the versioned contract. Do not claim anonymity,
-   provider retention, legal compliance or unique-visitor counts from implementation
-   labels. Keyboard evidence requires key actions, not only programmatic selection.
-6. When no defects are found, say so and state review coverage and remaining risks. Do not implement, stage, commit, approve a release, or publish as part of a review-only request.
+Read-only: do not edit, stage, commit, approve a release or publish. Review from the diff, spec and
+repository, never from the implementer's narrative.
+
+## Checklist
+
+- [ ] Base and head SHAs recorded; the actual diff read, plus callers and tests it touches.
+- [ ] Every finding reproduced or marked as hypothesis.
+- [ ] Lenses applied: correctness, security and privacy, accessibility, tests, architecture, content.
+- [ ] UI change has rendered evidence (screenshots, both themes) or the gap is stated.
+- [ ] Blockers separated from suggestions; nothing speculative or formatting-only.
+
+## Steps
+
+1. `git fetch origin && git diff --stat origin/develop...HEAD` then read the full diff and `AGENTS.md`.
+2. Correctness: acceptance criteria, server and client data leaks, unsafe input, edge states.
+3. Architecture: `npm run test:architecture`; inspect dynamic imports, re-exports and type imports
+   against the [module contract](../../../docs/architecture/overview.md#source-module-contract). Policy changes
+   need rejected-code fixtures; a green tree alone does not prove enforcement.
+4. Accessibility: semantic roles, keyboard actions (not only programmatic focus), both themes, narrow
+   wrapping, native no-JavaScript disclosures. For UI, ask the `designer-evaluator` agent for
+   P1-P6 scores from screenshots at 320-1920 px.
+5. Content and privacy: [editorial guidelines](../../../docs/reference/editorial-guidelines.md), EN and ES parity,
+   claims against [public content](../../../docs/reference/public-content.md); analytics payloads against the
+   versioned contract. No claim of anonymity or compliance from labels.
+6. Secrets: [redacted procedure](../implement-task/references/secret-review.md); never print values.
+7. Standards: [code quality](../../../docs/reference/code-quality.md). Do not demand abstractions or repeat what CI formats.
+8. Reproduce: run the smallest safe command or test that shows each defect, for example
+   `npx vitest run <file>`; keep tracked files unchanged (`git status` clean afterwards).
+9. Record the review in the PR as an independent-reviewer entry; a Codex second opinion is advisory.
+
+## Verify, fix, re-verify
+
+For each finding, write the trigger and observe it. If it does not reproduce, downgrade it to a
+hypothesis or drop it. When the author pushes fixes, re-review only the delta, rerun the reproducing
+command and close findings with evidence.
+
+## Output template
+
+```text
+Scope: <base>...<head>   Coverage: <files, commands run>
+Blockers:
+- [severity] path:line - trigger -> impact -> suggested fix (reproduced: <command/result>)
+Suggestions: <list>   Hypotheses/testing gaps: <list>
+Verdict: no defects found | blockers present   Confidence: high|medium|low
+```

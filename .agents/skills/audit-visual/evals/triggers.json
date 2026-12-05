@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Audit the site visually at 320 to 1920 px in both themes.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Take screenshots of every route in EN and ES, light and dark.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Check for horizontal overflow and clipped text at 320 px.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Refresh the docs/gallery screenshots after the redesign.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Run the visual project and tell me which baselines differ.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Compare the layout in chromium, WebKit and Firefox for the home page.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Do a visual QA pass on the About route in both locales.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Check long Spanish strings for wrapping problems on mobile.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Capture the hero at progress 0, 0.42 and 1 for review.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Evaluate the rendered result with the designer rubric from screenshots.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Review this CSS diff for mistakes.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Run axe and keyboard checks on all routes.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Measure the Lighthouse performance score.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Change the accent color token.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Debug why the hero flickers.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Update the About copy.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Implement the new gallery layout.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Verify the release.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Animate the solar scene entrance.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Write the spec for the new layout.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

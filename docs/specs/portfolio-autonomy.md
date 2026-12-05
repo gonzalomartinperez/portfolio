@@ -57,6 +57,6 @@ not part of this release. No external professional platform is edited.
 Implementation and local acceptance are recorded in the
 [verification log](../verification/portfolio-autonomy.md); the release PR records
 required GitHub checks and subsequent production verification. The
-[motion research](../research/motion-performance.md) explains the selected optimizations.
+[motion research](../explanation/research/motion-performance.md) explains the selected optimizations.
 Physical-device frame targets and field Web Vitals remain explicitly unverified;
 they are not implied by implementation completion or automated browser coverage.

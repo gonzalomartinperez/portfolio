@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Write an ADR recording that we keep Vitest as the test runner.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Record the decision to use merge commits for integration as an ADR.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Draft a MADR 4 decision record for the Hostinger Node 24 floor.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Create docs/adr for the choice of exact dependency pins.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "We decided against release-please; capture it as an architecture decision.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Supersede the old Dependabot ADR with the new grouping decision.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add an ADR for keeping the assistant disabled by default and link it from the docs.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Document why we chose a single weekly dependency PR in an ADR.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Turn this design discussion into a decision record with considered options.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Write the ADR for pinning the isolated Chromium in MCP and link it from development.md.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Write the feature spec for the comparison section.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Add a changelog entry for the release.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Implement the decision we just made.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review the ADR text for typos only in a pull request diff.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Explain the existing release automation ADR to me.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Plan the migration to server components.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Update the README commands table.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Verify the release candidate.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Resume the refactor from RESUME.md.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Edit the English About copy.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}

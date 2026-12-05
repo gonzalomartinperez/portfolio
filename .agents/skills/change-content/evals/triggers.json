@@ -1,0 +1,104 @@
+{
+  "queries": [
+    {
+      "query": "Update the English and Spanish About paragraph from the approved facts.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add a new project entry to content/en and content/es.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Correct the tenure number in the copy and keep parity.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add a catalogue item with both locales and run the content tests.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Fix a typo in the Spanish stack copy.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Reword the contact page intro in both languages.",
+      "should_trigger": true,
+      "split": "train"
+    },
+    {
+      "query": "Add a new fact from cv-public.json to the site and map it in the facts test.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Translate the new gallery caption into neutral Latin American Spanish.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Update the education entry and verify the CV export is in sync.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Change the project description copy and run the spelling check.",
+      "should_trigger": true,
+      "split": "validation"
+    },
+    {
+      "query": "Refresh all public copy against the facts source for the final milestone.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Change the heading font size token.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Review the copy diff in this PR.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Animate the text reveal on the hero.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Invent a stronger metric for the Rampy case study.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Plan the stack page feature.",
+      "should_trigger": false,
+      "split": "train"
+    },
+    {
+      "query": "Verify the release.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Fix the layout wrapping of the Spanish heading with CSS.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Audit accessibility of the About page.",
+      "should_trigger": false,
+      "split": "validation"
+    },
+    {
+      "query": "Write an ADR for the editorial guide.",
+      "should_trigger": false,
+      "split": "validation"
+    }
+  ]
+}
