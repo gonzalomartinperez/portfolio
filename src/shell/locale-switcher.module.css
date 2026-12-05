@@ -17,8 +17,8 @@
   font-size: var(--text-label);
   justify-content: center;
   letter-spacing: 0.06em;
-  min-block-size: 2.125rem;
-  min-inline-size: 2.375rem;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
   text-decoration: none;
   transition:
     background-color var(--duration-micro) var(--ease-standard),
@@ -36,11 +36,4 @@
 
 .list li + li .option {
   border-left: 1px solid var(--line-strong);
-}
-
-@media (width < 52rem) {
-  .option {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-  }
 }
