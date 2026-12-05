@@ -9,7 +9,7 @@ import {
   POINT_COUNT_STATIC,
   projectConstellation,
 } from "../../src/features/hero/domain/constellation.ts";
-import { SceneBudgetPlugin } from "../../tools/scene-budget-plugin.mjs";
+import { SceneBudgetPlugin } from "../../tools/scene-budget-plugin.ts";
 
 test("static scene batches every deterministic square without changing its position", () => {
   const layers = buildStaticLayers();

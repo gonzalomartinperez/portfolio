@@ -68,7 +68,7 @@ jobs:
         env:
           INPUT_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
           INPUT_CANDIDATE_REF: ${{ inputs.candidate_ref }}
-        run: node tools/nightly-candidate.mjs
+        run: node tools/nightly-candidate.ts
 
   quality:
     name: Nightly quality checks
@@ -135,9 +135,9 @@ jobs:
       - name: Build one synthetic-enabled candidate
         run: npm run build
       - name: Prove the complete disjoint browser and visual inventory
-        run: node tools/browser-ci-planner.mjs --nightly
+        run: node tools/browser-ci-planner.ts --nightly
       - name: Normalize ephemeral framework material for the CI transfer
-        run: node tools/ci-build-artifact.mjs prepare
+        run: node tools/ci-build-artifact.ts prepare
       - name: Reject secrets in the actual transferred build
         run: npm run test:secrets:artifacts
       - name: Package the verified build and selection plan
@@ -146,7 +146,7 @@ jobs:
           tar --exclude=.next/cache -cf - .next .artifacts/ci | gzip -1 > /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
       - name: Bind the archive to this source, configuration and run
         id: manifest
-        run: node tools/ci-build-provenance.mjs create /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts create /tmp/portfolio-ci-build
       - name: Share the immutable reviewed build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -268,13 +268,13 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       - name: Run the reviewed browser assertions
         env:
           SHARD: ${{ matrix.shard }}
@@ -338,13 +338,13 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       - name: Select pixel baselines (bootstrap rule)
         id: baselines
         run: |
@@ -417,13 +417,13 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       - name: Run the fluidity lanes (advisory until the first green nightly run)
         continue-on-error: true
         run: npx playwright test --config playwright.fluidity.config.ts
@@ -477,11 +477,11 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Run the reviewed links assertions
         run: npm run test:rendered
       - name: Verify tracked sources and baselines remain unchanged
@@ -524,11 +524,11 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Run the reviewed bundle assertions
         run: npm run test:budget
       - name: Verify tracked sources and baselines remain unchanged
@@ -571,11 +571,11 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Serve the production build on loopback
         run: |
           node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3170 > /tmp/portfolio-dast-server.log 2>&1 &
@@ -597,7 +597,7 @@ jobs:
           fail_action: false
           artifact_name: nightly-zap-baseline-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Fail on high-risk alerts only
-        run: node tools/zap-gate.mjs report_json.json
+        run: node tools/zap-gate.ts report_json.json
       - name: Stop the local server
         if: always()
         run: |
@@ -647,13 +647,13 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       - name: Run the Lighthouse gate on every route and both lanes (5 runs no3d, 3 runs default)
         run: node tools/lighthouse-gate.ts --runs 5 --runs-default 3 --out .artifacts/lighthouse
       - name: Retain Lighthouse reports
@@ -709,13 +709,13 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       # Tagged required journeys, five repetitions, no retries. Test failures are judged from the JSON
       # report (flake-report.ts, then the scorecard), so the Playwright exit status is not the verdict.
       - name: Repeat the tagged journeys on desktop and iPhone WebKit
@@ -781,13 +781,13 @@ jobs:
           name: enabled-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/portfolio-ci-build
       - name: Verify the archive before extraction
-        run: node tools/ci-build-provenance.mjs verify /tmp/portfolio-ci-build
+        run: node tools/ci-build-provenance.ts verify /tmp/portfolio-ci-build
       - name: Restore the reviewed production build
         run: |
           tar -xzf /tmp/portfolio-ci-build/portfolio-production-build.tar.gz
-          node tools/ci-build-artifact.mjs restore
+          node tools/ci-build-artifact.ts restore
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       - name: Check the quarantine policy
         run: node tools/flake-report.ts check
       # Non-blocking by design: quarantined tests may fail; the results are artifacts, not a gate.
@@ -862,6 +862,9 @@ jobs:
           pattern: nightly-flake
           path: .artifacts
       - name: Write the scorecard and check every ratchet
+        env:
+          CANDIDATE_SHA: ${{ needs.quality.outputs.source_sha }}
+          CANDIDATE_REF_SHA: ${{ needs.quality.outputs.ref_sha }}
         run: npm run scorecard -- --artifacts .artifacts --require coverage,mutation,lighthouse,flake
       - name: Retain the scorecard
         if: always()

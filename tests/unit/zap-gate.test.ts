@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { highAlerts } from "../../tools/zap-gate.mjs";
+import { highAlerts } from "../../tools/zap-gate.ts";
 
 const report = (...alerts: unknown[]) => ({ site: [{ alerts }] });
 

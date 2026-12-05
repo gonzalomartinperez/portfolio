@@ -172,13 +172,13 @@ test("prerendered HTML stays under 70 KB gzipped per page", () => {
 
 test("technology illustrations reference one shared sprite generated from lucide-react", async () => {
   const { renderTechnologyIllustrationSprite, spriteFile } = await import(
-    "../../tools/technology-illustrations.mjs"
+    "../../tools/technology-illustrations.ts"
   );
   const sprite = readFileSync(spriteFile, "utf8");
   assert.equal(
     sprite,
     renderTechnologyIllustrationSprite(),
-    "run `node tools/technology-illustrations.mjs --write` to regenerate the sprite",
+    "run `node tools/technology-illustrations.ts --write` to regenerate the sprite",
   );
   const home = readFileSync(path.join(root, ".next", "server", "app", "index.html"), "utf8");
   const marks = home.match(/<svg[^>]*data-representation="illustration"[^>]*>.*?<\/svg>/g) ?? [];

@@ -29,16 +29,20 @@ const maxArchiveBytes = 256 * 1024 * 1024;
 const sha40 = /^[a-f0-9]{40}$/;
 const sha256 = /^[a-f0-9]{64}$/;
 
-function requireCondition(condition) {
+/** Untrusted JSON-shaped input; every field is validated at runtime by validateContext. */
+// biome-ignore lint/suspicious/noExplicitAny: shape is checked by exactKeys and per-field guards
+type Context = Record<string, any>;
+
+function requireCondition(condition: unknown): asserts condition {
   if (!condition) throw new Error("Invalid CI build provenance.");
 }
-function exactKeys(value, keys) {
+function exactKeys(value: unknown, keys: string[]) {
   requireCondition(value !== null && typeof value === "object" && !Array.isArray(value));
   requireCondition(
     Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key)),
   );
 }
-function regularFile(file, maximum) {
+function regularFile(file: string, maximum: number) {
   const info = lstatSync(file);
   requireCondition(
     info.isFile() && !info.isSymbolicLink() && info.size > 0 && info.size <= maximum,
@@ -58,7 +62,7 @@ function regularFile(file, maximum) {
     throw error;
   }
 }
-function boundedBytes(file, maximum) {
+function boundedBytes(file: string, maximum: number) {
   const { fd, size } = regularFile(file, maximum);
   try {
     const buffer = Buffer.alloc(size + 1);
@@ -74,10 +78,10 @@ function boundedBytes(file, maximum) {
     closeSync(fd);
   }
 }
-function digest(bytes) {
+function digest(bytes: Uint8Array) {
   return createHash("sha256").update(bytes).digest("hex");
 }
-function archiveDigest(directory) {
+function archiveDigest(directory: string) {
   requireCondition(lstatSync(directory).isDirectory() && !lstatSync(directory).isSymbolicLink());
   const { fd, size } = regularFile(path.join(directory, archiveName), maxArchiveBytes);
   try {
@@ -101,8 +105,16 @@ function archiveDigest(directory) {
 }
 
 /** Only selected public CI identity and build configuration enter this context. */
-export function readContext({ root = process.cwd(), env = process.env, runtime = process } = {}) {
-  const git = (...args) =>
+export function readContext({
+  root = process.cwd(),
+  env = process.env,
+  runtime = process,
+}: {
+  root?: string;
+  env?: NodeJS.ProcessEnv;
+  runtime?: Pick<NodeJS.Process, "version" | "platform" | "arch">;
+} = {}) {
+  const git = (...args: string[]) =>
     execFileSync("git", args, {
       cwd: root,
       encoding: "utf8",
@@ -151,7 +163,7 @@ export function readContext({ root = process.cwd(), env = process.env, runtime =
   });
 }
 
-export function validateContext(context) {
+export function validateContext(context: Context) {
   exactKeys(context, ["source", "workflow", "inputs", "runtime", "configuration"]);
   const { source: s, workflow: w, inputs: i, runtime: r, configuration: c } = context;
   exactKeys(s, ["sha", "tree", "headSha", "baseSha"]);
@@ -190,7 +202,7 @@ export function validateContext(context) {
   requireCondition(r.node === "v24.22.0" && r.platform === "linux" && r.arch === "x64");
   exactKeys(c, ["files"]);
   requireCondition(Array.isArray(c.files) && c.files.length === configFiles.length);
-  c.files.forEach((file, index) => {
+  c.files.forEach((file: Context, index: number) => {
     exactKeys(file, ["path", "sha256"]);
     requireCondition(
       file.path === configFiles[index] &&
@@ -201,7 +213,10 @@ export function validateContext(context) {
   return { source: s, workflow: w, inputs: i, runtime: r, configuration: c };
 }
 
-export function createProvenance(directory, { context = readContext(), output } = {}) {
+export function createProvenance(
+  directory: string,
+  { context = readContext(), output }: { context?: Context; output?: string } = {},
+) {
   const reviewed = validateContext(context);
   const archive = archiveDigest(directory);
   const receipt = { schemaVersion: 1, ...reviewed, archive };
@@ -232,7 +247,10 @@ export function createProvenance(directory, { context = readContext(), output } 
   return receipt;
 }
 
-export function verifyProvenance(directory, { context = readContext(), expectedHash } = {}) {
+export function verifyProvenance(
+  directory: string,
+  { context = readContext(), expectedHash }: { context?: Context; expectedHash?: string } = {},
+) {
   requireCondition(typeof expectedHash === "string" && sha256.test(expectedHash));
   const receipt = JSON.parse(
     boundedBytes(path.join(directory, receiptName), 10 * 1024).toString("utf8"),
@@ -272,7 +290,8 @@ export function verifyProvenance(directory, { context = readContext(), expectedH
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const [mode, directory, ...extra] = process.argv.slice(2);
-    requireCondition(directory && extra.length === 0 && ["create", "verify"].includes(mode));
+    const modes: (string | undefined)[] = ["create", "verify"];
+    requireCondition(directory && extra.length === 0 && modes.includes(mode));
     if (mode === "create") createProvenance(directory, { output: process.env.GITHUB_OUTPUT });
     else verifyProvenance(directory, { expectedHash: process.env.CI_ARTIFACT_SHA256 });
     console.log("CI build provenance verified.");
