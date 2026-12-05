@@ -10,7 +10,16 @@ type MutableFixture = Record<string, any>;
 
 const SHA = "a".repeat(40);
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle", "dast", "lighthouse"];
+const NIGHTLY = [
+  "prepare",
+  "quality",
+  "browser",
+  "visual",
+  "links",
+  "bundle",
+  "dast",
+  "lighthouse",
+];
 const CORE_NAMES: Record<string, string> = {
   workflows: "Workflow validation",
   secrets: "Secret scan",

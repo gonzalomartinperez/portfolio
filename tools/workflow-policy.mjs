@@ -4,7 +4,16 @@ import { pathToFileURL } from "node:url";
 import { parseDocument } from "yaml";
 
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle", "dast", "lighthouse"];
+const NIGHTLY = [
+  "prepare",
+  "quality",
+  "browser",
+  "visual",
+  "links",
+  "bundle",
+  "dast",
+  "lighthouse",
+];
 const CORE_NAMES = {
   policy: "Branch policy",
   quality: "Quality checks",
