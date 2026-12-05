@@ -54,7 +54,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       <HeroView locale={locale} />
 
       <section
-        className="section-tight frame"
+        className={cn("section-tight frame", styles.compact)}
         data-home-rampy
         data-analytics-region="home-experience"
         data-analytics-exposure="home-experience"
@@ -84,7 +84,11 @@ export function HomeView({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <section className="section-tight frame" data-analytics-exposure="home-featured">
+      <section
+        className={cn("section-tight frame", styles.compact)}
+        data-analytics-exposure="home-featured"
+        id="projects"
+      >
         <div className="section-head">
           <p className="eyebrow">{copy.home.selectedEyebrow}</p>
           <h2>{copy.home.selectedHeading}</h2>
@@ -147,7 +151,7 @@ export function HomeView({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <section className="section-tight frame">
+      <section className={cn("section-tight frame", styles.compact)}>
         <div className="section-head">
           <p className="eyebrow">{copy.home.workEyebrow}</p>
           <h2>{copy.home.workHeading}</h2>
@@ -249,7 +253,7 @@ export function HomeView({ locale }: { locale: Locale }) {
         </article>
       </section>
 
-      <section className="section-tight frame">
+      <section className={cn("section-tight frame", styles.compact)}>
         <div className="section-head">
           <p className="eyebrow">{copy.home.experienceEyebrow}</p>
           <h2>{copy.home.experienceHeading}</h2>
@@ -289,7 +293,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       <section
-        className="section frame"
+        className={cn("section frame", styles.compact)}
         data-analytics-region="home-about"
         data-analytics-exposure="home-about"
       >
@@ -358,7 +362,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       <ToolCarousel locale={locale} />
 
       <section
-        className="section-tight frame"
+        className={cn("section-tight frame", styles.compact)}
         data-analytics-region="home-education"
         data-analytics-exposure="home-education"
       >
@@ -381,7 +385,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       <section
-        className="section-tight frame"
+        className={cn("section-tight frame", styles.compact)}
         data-analytics-region="home-contact"
         data-analytics-exposure="home-contact"
       >

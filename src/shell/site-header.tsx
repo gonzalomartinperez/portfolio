@@ -56,8 +56,15 @@ export function SiteHeader() {
     { path: "/contact", label: copy.nav.contact },
   ];
 
+  const onHome = pathname === localePath(locale, "/");
+
   return (
     <>
+      {onHome && (
+        <a className="skip-link" href="#projects" lang={htmlLang[locale]}>
+          {copy.skipToProjects}
+        </a>
+      )}
       <a className="skip-link" href="#main" lang={htmlLang[locale]}>
         {copy.skipToContent}
       </a>

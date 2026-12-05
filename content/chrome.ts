@@ -11,6 +11,7 @@ import { professionalHeadline } from "../config/site";
  */
 export type ChromeCopy = {
   skipToContent: string;
+  skipToProjects: string;
   roleSubtitle: string;
   mainNavLabel: string;
   footerNavLabel: string;
@@ -41,6 +42,7 @@ export type ChromeCopy = {
 export const chrome: Record<Locale, ChromeCopy> = {
   en: {
     skipToContent: "Skip to content",
+    skipToProjects: "Skip to projects",
     roleSubtitle: professionalHeadline,
     mainNavLabel: "Main",
     footerNavLabel: "Footer",
@@ -70,6 +72,7 @@ export const chrome: Record<Locale, ChromeCopy> = {
   },
   es: {
     skipToContent: "Ir al contenido",
+    skipToProjects: "Ir a los proyectos",
     roleSubtitle: professionalHeadline,
     mainNavLabel: "Principal",
     footerNavLabel: "Pie de página",

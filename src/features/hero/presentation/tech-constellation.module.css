@@ -93,3 +93,40 @@
 .marks > li {
   max-width: 100%;
 }
+.collapsible {
+  display: grid;
+  gap: 1.5rem;
+}
+.toggle {
+  display: none;
+}
+.preview {
+  display: none;
+}
+@media (width < 768px) {
+  .preview {
+    display: block;
+  }
+  .toggle {
+    align-items: center;
+    background: transparent;
+    border: 1px solid var(--line-subtle);
+    border-radius: 0.6rem;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-size: 0.875rem;
+    justify-content: center;
+    justify-self: center;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+  }
+  .toggle:hover {
+    border-color: var(--accent);
+  }
+  .collapsible[data-expanded="true"] .preview,
+  .panel[data-expanded="false"] {
+    display: none;
+  }
+}

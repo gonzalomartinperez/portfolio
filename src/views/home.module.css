@@ -282,3 +282,23 @@
 .projects {
   margin-top: var(--space-5);
 }
+
+/* Phone density: the first screen and the long reading sections share one 12,000 px budget. */
+@media (width < 52rem) {
+  .split > :global(.portrait-frame) {
+    margin-inline: auto;
+    max-width: 12rem;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .screenPreviews {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compact {
+    padding-block: var(--space-6);
+  }
+}

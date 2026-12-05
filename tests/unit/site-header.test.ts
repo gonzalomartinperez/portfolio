@@ -84,3 +84,13 @@ describe("SiteHeader pinning", () => {
     view.unmount();
   });
 });
+
+describe("SiteHeader skip links", () => {
+  test("Home offers a skip to projects link before the skip to content link", () => {
+    const view = mount(createElement(SiteHeader));
+    const links = [...view.container.querySelectorAll("a.skip-link")];
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#projects", "#main"]);
+    expect(links[0].textContent).toBe("Skip to projects");
+    view.unmount();
+  });
+});
