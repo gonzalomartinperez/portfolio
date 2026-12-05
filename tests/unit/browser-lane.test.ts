@@ -31,7 +31,10 @@ test("the full lane keeps every project and restricts iPhone WebKit to journeys"
   for (const lane of [undefined, "full"]) {
     const projects = await projectsFor(lane);
     assert.deepEqual(
-      projects.map((project) => project.name).sort(),
+      projects
+        .map((project) => project.name)
+        .filter((name) => name !== "visual")
+        .sort(),
       [
         "analytics-firefox",
         "analytics-webkit",

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "source": "local-partial",
+  "measured": "2026-11-14, desktop project, local build without ASSISTANT_ENABLED",
+  "howToRecord": "Build like CI (ASSISTANT_ENABLED=true), run `A11Y_RATCHET_WRITE=1 npx playwright test tests/browser/accessibility.spec.ts tests/browser/keyboard.spec.ts --project=desktop --workers=1`, then delete the recorded entry from `unmeasured`. Write mode is local-only and forbidden in workflows.",
+  "unmeasured": ["dialog:assistant", "es:/stack@390"],
+  "tabStopTarget": 6,
+  "moderate": {
+    "/work/filomena::heading-order": 1
+  },
+  "tabStopsToPrimaryCta": {
+    "en:/": 12,
+    "en:/contact": 12,
+    "es:/": 12,
+    "es:/contact": 12
+  }
+}

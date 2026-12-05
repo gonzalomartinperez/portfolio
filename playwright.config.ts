@@ -8,6 +8,21 @@ if (externalOrigin && !/^https?:\/\/(?:127\.0\.0\.1|localhost):\d{4,5}$/.test(ex
   throw new Error("Browser tests require a loopback production server");
 }
 
+// Pixel baselines are valid only from the pinned container, so the project is registered
+// only in CI or with VISUAL=1; a plain local `npx playwright test` never writes PNGs.
+const visualProject = {
+  // Pixel baselines exist only for the pinned container; the CI job regenerates them.
+  name: "visual",
+  testMatch: "visual.spec.ts",
+  snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",
+  use: {
+    ...devices["Desktop Chrome"],
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+  },
+};
+const includeVisual = Boolean(process.env.CI) || process.env.VISUAL === "1";
+
 // BROWSER_LANE=pr selects the pull-request lane: only tests tagged @journey, on
 // Chromium and iPhone WebKit. Any other value keeps the full matrix.
 const journeys = /@journey/;
@@ -16,14 +31,20 @@ const pullRequestLane = process.env.BROWSER_LANE === "pr";
 const journeyProjects = [
   {
     name: "desktop",
+    testIgnore: "visual.spec.ts",
     ...(pullRequestLane ? { grep: journeys } : {}),
     use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } },
   },
-  { name: "iphone-webkit", grep: journeys, use: { ...devices["iPhone 15"] } },
+  {
+    name: "iphone-webkit",
+    testIgnore: "visual.spec.ts",
+    grep: journeys,
+    use: { ...devices["iPhone 15"] },
+  },
 ];
 
 const fullMatrixProjects = [
-  { name: "mobile", use: { ...devices["Pixel 7"] } },
+  { name: "mobile", testIgnore: "visual.spec.ts", use: { ...devices["Pixel 7"] } },
   {
     name: "assistant-firefox",
     testMatch: "assistant.spec.ts",
@@ -71,7 +92,12 @@ export default defineConfig({
   },
   projects: pullRequestLane
     ? journeyProjects
-    : [journeyProjects[0], ...fullMatrixProjects, journeyProjects[1]],
+    : [
+        journeyProjects[0],
+        ...fullMatrixProjects,
+        ...(includeVisual ? [visualProject] : []),
+        journeyProjects[1],
+      ],
   webServer: externalOrigin
     ? undefined
     : {

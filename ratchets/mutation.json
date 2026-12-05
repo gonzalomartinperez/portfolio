@@ -1,0 +1,23 @@
+{
+  "_comment": "Mutation ratchet (PF-M2-4, docs/master-plan/testing.md sections 2 and 4). The baseline is a LOCAL SUBSET measured on a loaded 4 vCPU host because a full scoped run takes hours here; the first nightly full run (nightly.yml, 90 minute budget) must replace it with source \"nightly-full\".",
+  "version": 1,
+  "source": "local-subset",
+  "measured": {
+    "date": "2026-11-14",
+    "score": 91.01,
+    "killed": 344,
+    "survived": 34,
+    "noCoverage": 0,
+    "timeout": 0,
+    "modules": [
+      "src/features/analytics/domain/click-grid.ts",
+      "src/features/analytics/domain/events.ts",
+      "src/features/analytics/domain/interactions.ts",
+      "src/features/technology-catalogue/domain/query.ts"
+    ],
+    "runner": "Stryker 10.1.1 with the Vitest runner, 378 mutants, 11.5 tests per mutant, 16.5 min at concurrency 2"
+  },
+  "target": { "low": 75, "high": 80 },
+  "break": { "pullRequest": 60, "nightly": 60 },
+  "thresholds": { "high": 80, "low": 65, "break": 60 }
+}

@@ -99,7 +99,7 @@ test("full profiles stay built in", () => {
 });
 
 test("the job inventory per profile is pinned, so a PR cannot quietly empty it", () => {
-  const full = ["quality", "build", "hosting", "browser", "performance"];
+  const full = ["quality", "coverage", "mutation", "build", "hosting", "browser", "performance"];
   assert.deepEqual(config.base, ["policy", "security", "secrets", "quality"]);
   assert.deepEqual(
     Object.fromEntries(

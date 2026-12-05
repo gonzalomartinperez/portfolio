@@ -3,10 +3,21 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseDocument } from "yaml";
 
-const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
+const CORE = [
+  "workflows",
+  "secrets",
+  "quality",
+  "coverage",
+  "mutation",
+  "build",
+  "hosting",
+  "browser",
+  "performance",
+];
 const NIGHTLY = [
   "prepare",
   "quality",
+  "mutation",
   "browser",
   "visual",
   "links",
@@ -20,6 +31,8 @@ const CORE_NAMES = {
   "ci-gate": "ci-gate",
   workflows: "Workflow validation",
   secrets: "Secret scan",
+  coverage: "Coverage gates",
+  mutation: "Mutation (changed files)",
   build: "Build",
   hosting: "Hosting contract",
   browser: `Browser tests (\${{ matrix.shard }}/\${{ strategy.job-total }})`,
@@ -34,6 +47,7 @@ const NIGHTLY_NAMES = {
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
   lighthouse: "Nightly Lighthouse gate",
+  mutation: "Nightly full mutation",
   checks: "Nightly required checks",
 };
 // Core runs the four-shard journey lane for pull requests into develop and eight shards otherwise.
@@ -218,6 +232,9 @@ function inspectCoreGate(jobs, errors) {
 export function validateWorkflowPolicy(source, { profile } = {}) {
   const errors = [];
   if (!["core", "nightly"].includes(profile)) return ["Unknown workflow profile"];
+  if (String(source).includes("A11Y_RATCHET_WRITE")) {
+    return ["A11Y_RATCHET_WRITE is local-only and must not appear in workflows"];
+  }
   let workflow;
   try {
     const document = parseDocument(source, { uniqueKeys: true, version: "1.2" });
@@ -377,6 +394,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
       ? { build: ["quality"], hosting: ["quality"], browser: ["build"], performance: ["build"] }
       : {
           quality: ["prepare"],
+          mutation: ["prepare"],
           browser: ["quality"],
           visual: ["quality"],
           links: ["quality"],

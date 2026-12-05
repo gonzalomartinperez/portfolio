@@ -9,10 +9,21 @@ import { validateWorkflowPolicy } from "../../tools/workflow-policy.mjs";
 type MutableFixture = Record<string, any>;
 
 const SHA = "a".repeat(40);
-const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
+const CORE = [
+  "workflows",
+  "secrets",
+  "quality",
+  "coverage",
+  "mutation",
+  "build",
+  "hosting",
+  "browser",
+  "performance",
+];
 const NIGHTLY = [
   "prepare",
   "quality",
+  "mutation",
   "browser",
   "visual",
   "links",
@@ -27,6 +38,8 @@ const CORE_NAMES: Record<string, string> = {
   build: "Build",
   hosting: "Hosting contract",
   browser: `Browser tests (\${{ matrix.shard }}/\${{ strategy.job-total }})`,
+  coverage: "Coverage gates",
+  mutation: "Mutation (changed files)",
   performance: "Performance checks",
 };
 const NIGHTLY_NAMES: Record<string, string> = {
@@ -38,6 +51,7 @@ const NIGHTLY_NAMES: Record<string, string> = {
   bundle: "Nightly bundle checks",
   dast: "Nightly ZAP baseline scan",
   lighthouse: "Nightly Lighthouse gate",
+  mutation: "Nightly full mutation",
   checks: "Nightly required checks",
 };
 function gate(name: string, prerequisites: string[]) {
@@ -81,6 +95,7 @@ function fixture(profile = "core"): MutableFixture {
       ? { build: "quality", hosting: "quality", browser: "build", performance: "build" }
       : {
           quality: "prepare",
+          mutation: "prepare",
           browser: "quality",
           visual: "quality",
           links: "quality",
@@ -1069,3 +1084,13 @@ reject(
   /exactly one result-gate run step/,
   "nightly",
 );
+for (const profile of ["core", "nightly"]) {
+  reject(
+    "workflows cannot enable the local-only a11y ratchet write mode",
+    (w) => {
+      w.jobs[profile === "core" ? "quality" : "prepare"].env = { A11Y_RATCHET_WRITE: "1" };
+    },
+    /A11Y_RATCHET_WRITE is local-only/,
+    profile,
+  );
+}
