@@ -233,10 +233,17 @@ test("visual credits remain available in both locales without JavaScript", async
         "href",
         "https://science.nasa.gov/resource/pluto-global-color-map/",
       );
-      await expect(page.locator("[data-solar-system] [data-planet]")).toHaveCount(9);
+      // A reading route shows the poster: no scene markup, and the credits still render.
+      await expect(page.locator('[data-ambient-field][data-scene-mode="poster"]')).toHaveCount(1);
+      await expect(page.locator("[data-solar-system]")).toHaveCount(0);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       ).toBe(true);
+    }
+    // A live route keeps the complete static solar system in the HTML.
+    for (const route of ["/", "/es"]) {
+      await page.goto(route);
+      await expect(page.locator("[data-solar-system] [data-planet]")).toHaveCount(9);
     }
   } finally {
     await context.close();

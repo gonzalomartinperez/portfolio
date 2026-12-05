@@ -10,6 +10,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createIdleClock, loopStopped, sampleStride, skipFrame } from "../domain/frame-schedule";
 import {
   type SolarCamera,
   type SolarLayout,
@@ -56,9 +57,6 @@ const compactWidth = 640;
 const memoryBudgetBytes = { compact: 128 * 1024 * 1024, wide: 256 * 1024 * 1024 } as const;
 const pixelBudget = { compact: 1_650_000, wide: 3_700_000 } as const;
 const maxDeltaSeconds = 0.05;
-/** Reading mode sits behind content, so it draws at 30 fps and stops after this much inactivity. */
-const readingFrameMs = 1000 / 30;
-const idleStopMs = 10_000;
 const wakeEvents = [
   "pointermove",
   "pointerdown",
@@ -135,8 +133,10 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
   let framesRendered = 0;
   let paused = options.paused;
   let onDemand = options.onDemand;
-  let idle = false;
-  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  const idleClock = createIdleClock(() => sync(), {
+    set: (callback, ms) => setTimeout(callback, ms),
+    clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  });
   let light = options.light;
   let disposed = false;
   let loaded = false;
@@ -295,7 +295,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
     if (disposed || stopped() || !contextAvailable || !loaded) return;
     // Reading mode draws every other 60 Hz frame; the explorer keeps the display rate.
     const capped = !immersive;
-    if (capped && lastTime && time - lastTime < readingFrameMs - quality.refreshMs / 2) {
+    if (skipFrame(time, lastTime, capped, quality.refreshMs)) {
       frame = requestAnimationFrame(animate);
       return;
     }
@@ -304,7 +304,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
     if (options.fixedTime === null) elapsed += delta;
     if (lastTime && options.fixedTime === null) {
       // The controller compares against the display refresh, so scale out the intended skips.
-      const stride = capped ? Math.max(1, Math.round(readingFrameMs / quality.refreshMs)) : 1;
+      const stride = sampleStride(capped, quality.refreshMs);
       quality.sample(time, (time - lastTime) / stride);
     }
     lastTime = time;
@@ -312,7 +312,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
     frame = requestAnimationFrame(animate);
   };
   /** No animation loop: paused, idle for a while, or another context owns the motion. */
-  const stopped = () => paused || idle || onDemand;
+  const stopped = () => loopStopped({ paused, idle: idleClock.idle, onDemand });
   const sync = () => {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -323,19 +323,12 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
     frame = requestAnimationFrame(animate);
   };
   const armIdle = () => {
-    clearTimeout(idleTimer);
-    idleTimer = undefined;
-    if (disposed || immersive || paused || onDemand || options.fixedTime !== null) return;
-    idleTimer = setTimeout(() => {
-      idle = true;
-      sync();
-    }, idleStopMs);
+    idleClock.arm(!(disposed || immersive || paused || onDemand || options.fixedTime !== null));
   };
   /** Any visitor input resumes a scene that went idle and restarts the idle countdown. */
   const wake = () => {
     if (disposed) return;
-    const resume = idle;
-    idle = false;
+    const resume = idleClock.reset();
     armIdle();
     if (resume) sync();
   };
@@ -567,14 +560,14 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
   return {
     setPaused(value) {
       paused = value;
-      idle = false;
+      idleClock.reset();
       armIdle();
       sync();
     },
     setOnDemand(value) {
       if (value === onDemand) return;
       onDemand = value;
-      idle = false;
+      idleClock.reset();
       armIdle();
       sync();
       if (value) redraw();
@@ -596,7 +589,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
       )
         return;
       immersive = value;
-      idle = false;
+      idleClock.reset();
       armIdle();
       sync();
       controls?.dispose();
@@ -659,7 +652,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
       if (originalHost instanceof HTMLElement) originalHost.style.opacity = "";
       disposed = true;
       cancelAnimationFrame(frame);
-      clearTimeout(idleTimer);
+      idleClock.dispose();
       for (const name of wakeEvents) window.removeEventListener(name, wake);
       quality.dispose();
       controls?.dispose();
