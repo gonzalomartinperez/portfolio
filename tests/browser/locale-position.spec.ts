@@ -29,7 +29,10 @@ for (const { route, progress } of [
     }, progress);
     const position = await page.evaluate(() => scrollY);
     // Activate without Playwright first scrolling the offscreen mobile header into view.
-    await page.locator("header button").evaluate((button) => (button as HTMLButtonElement).click());
+    await page
+      .locator("header")
+      .getByRole("button", { name: /theme|tema/i })
+      .evaluate((button) => (button as HTMLButtonElement).click());
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(position);
     await page
       .locator('header a[hreflang="es"]')

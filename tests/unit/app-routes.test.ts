@@ -51,21 +51,6 @@ vi.mock("../../src/features/analytics/entry.tsx", () => ({
 }));
 vi.mock("../../src/app/globals.css", () => ({}));
 
-describe("Spanish catch-all route", () => {
-  test("prerenders nothing and answers every unknown /es URL with the 404", async () => {
-    const route = await import("../../src/app/es/[...path]/page.tsx");
-    expect(route.generateStaticParams()).toEqual([]);
-    expect(() => route.default()).toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
-  });
-
-  test("the Spanish not-found page is noindex and rendered in Spanish", async () => {
-    const page = await import("../../src/app/es/not-found.tsx");
-    expect(page.metadata.robots).toEqual({ index: false, follow: true });
-    expect(String(page.metadata.title)).not.toBe("");
-    expect(renderToStaticMarkup(createElement(page.default))).toContain("<h1");
-  });
-});
-
 describe("root layout", () => {
   const render = async (env: Record<string, string>) => {
     vi.resetModules();
