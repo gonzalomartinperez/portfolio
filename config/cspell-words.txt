@@ -242,3 +242,4 @@ organised
 # Missing accents in docs (tecnologico, tecnologias); remove after fixing.
 tecnologias
 tecnologico
+iphone
