@@ -5,7 +5,7 @@
  *   node tools/flake-report.ts check [--total <tests>] [--today YYYY-MM-DD]
  *
  * `report` (add `--strict` to fail on flaky or failing tests) parses the Playwright JSON report of a `--repeat-each=5 --retries=0` run: a test is flaky
- * when it passed in some repetitions and failed in others. `check` enforces the quarantine policy
+ * when it passed in some repetitions and failed in others, or passed only after a retry; `expectedStatus` is honoured (an expected failure is not a failure, a pass of a `test.fail` test is an unexpected pass). `check` enforces the quarantine policy
  * (cap and deadlines). The scorecard reads `requiredFlaky` from the report; the "0 flaky over 14 days"
  * window is the history of nightly `nightly-flake` artifacts, not computed here.
  */
@@ -26,11 +26,19 @@ export interface RunCounts {
   file: string;
   passed: number;
   failed: number;
+  /** Repetitions that failed an attempt and then passed on a retry (a flake even though the final status is green). */
+  retried: number;
+  /** Repetitions of an expected failure (test.fail) that passed: a defect, the annotation is stale. */
+  unexpectedPass: number;
 }
 
 const FAILED = new Set(["failed", "timedOut", "interrupted"]);
 
-/** Per test and project: how many repetitions passed and failed (skipped runs are ignored). */
+/**
+ * Per test and project: how many repetitions passed and failed. Outcomes honour Playwright's
+ * `expectedStatus`: an expected failure is neutral-green, a pass of a `test.fail` test is an
+ * unexpected pass, a failed attempt followed by a passing retry is a flake, skipped runs are ignored.
+ */
 export function collectRuns(report: unknown): RunCounts[] {
   const byKey = new Map<string, RunCounts>();
   const visit = (suite: unknown, parents: string[]) => {
@@ -54,9 +62,18 @@ export function collectRuns(report: unknown): RunCounts[] {
           file,
           passed: 0,
           failed: 0,
+          retried: 0,
+          unexpectedPass: 0,
         };
-        if (status === "passed") entry.passed += 1;
-        else if (FAILED.has(status)) entry.failed += 1;
+        const expectsFailure =
+          test.expectedStatus === "failed" || test.expectedStatus === "timedOut";
+        if (status === "passed" && expectsFailure) entry.unexpectedPass += 1;
+        else if (FAILED.has(status) && expectsFailure) entry.passed += 1;
+        else if (status === "passed") {
+          entry.passed += 1;
+          if (results.some((result) => isRecord(result) && FAILED.has(String(result.status))))
+            entry.retried += 1;
+        } else if (FAILED.has(status)) entry.failed += 1;
         byKey.set(key, entry);
       }
     }
@@ -71,21 +88,25 @@ export interface FlakeReport {
   version: 1;
   generatedAt: string;
   total: number;
-  /** Required tests that passed in some repetitions and failed in others. */
+  /** Required tests that passed in some repetitions and failed in others, or that needed a retry. */
   flaky: RunCounts[];
+  /** Tests marked `test.fail` that passed (the annotation is stale or the defect is fixed). */
+  unexpectedPasses: RunCounts[];
   /** Tests that failed in every repetition (broken, not flaky). */
   failing: RunCounts[];
   requiredFlaky: number;
 }
 
 export function buildReport(runs: readonly RunCounts[], generatedAt: string): FlakeReport {
-  const flaky = runs.filter((run) => run.passed > 0 && run.failed > 0);
+  const flaky = runs.filter((run) => (run.passed > 0 && run.failed > 0) || run.retried > 0);
+  const unexpectedPasses = runs.filter((run) => run.unexpectedPass > 0);
   const failing = runs.filter((run) => run.passed === 0 && run.failed > 0);
   return {
     version: 1,
     generatedAt,
     total: runs.length,
     flaky,
+    unexpectedPasses,
     failing,
     requiredFlaky: flaky.length,
   };
@@ -93,7 +114,7 @@ export function buildReport(runs: readonly RunCounts[], generatedAt: string): Fl
 
 export function markdownSummary(report: FlakeReport): string {
   const rows = [
-    `Flake run: ${report.total} test and project pairs, ${report.requiredFlaky} flaky, ${report.failing.length} consistently failing.`,
+    `Flake run: ${report.total} test and project pairs, ${report.requiredFlaky} flaky, ${report.failing.length} consistently failing, ${report.unexpectedPasses.length} unexpected pass(es).`,
   ];
   if (report.flaky.length) {
     rows.push("", "| Flaky test | Project | Passed | Failed |", "| --- | --- | ---: | ---: |");
@@ -141,7 +162,10 @@ export function main(
       return 1;
     }
     // The scorecard turns requiredFlaky into a regression; --strict makes this step fail itself.
-    return args.includes("--strict") && (report.requiredFlaky || report.failing.length) ? 1 : 0;
+    return args.includes("--strict") &&
+      (report.requiredFlaky || report.failing.length || report.unexpectedPasses.length)
+      ? 1
+      : 0;
   }
   if (command === "check") {
     const entries = loadQuarantine(flag(args, "--file"));

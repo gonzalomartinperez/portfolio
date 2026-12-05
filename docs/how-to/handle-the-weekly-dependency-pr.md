@@ -34,8 +34,8 @@ release; until then run the workflows manually on `develop` (see the ADR).
 
 ## Local assessment
 
-`tools/dependency-policy.mjs` is a read-only classifier that never installs or executes PR code;
-no workflow runs it, so an operator runs `GITHUB_TOKEN=<read token> node tools/dependency-policy.mjs`
+`tools/dependency-policy.ts` is a read-only classifier that never installs or executes PR code;
+no workflow runs it, so an operator runs `GITHUB_TOKEN=<read token> node tools/dependency-policy.ts`
 locally when wanted.
 It flags only exact stable patch bumps of the development-only `@types/react` and
 `@types/react-dom` as a narrow review candidate; everything else, including any added, removed

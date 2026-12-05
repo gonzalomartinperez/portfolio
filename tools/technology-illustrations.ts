@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import * as lucide from "lucide-react";
-import { createElement } from "react";
+import { type ComponentType, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   technologyIllustrationNames,
@@ -13,8 +13,8 @@ export const spriteFile = new URL(`../public${technologyIllustrationSprite}`, im
 
 // A build-time script, so loading the whole icon set to resolve names is intended.
 const lucideIcons = new Map(Object.entries(lucide));
-const componentName = (name) =>
-  name.replace(/(?:^|-)([a-z0-9])/g, (_, character) => character.toUpperCase());
+const componentName = (name: string) =>
+  name.replace(/(?:^|-)([a-z0-9])/g, (_: string, character: string) => character.toUpperCase());
 
 /**
  * Renders each illustration with lucide-react and keeps only its drawing. Stroke and fill
@@ -24,8 +24,8 @@ export function renderTechnologyIllustrationSprite() {
   const symbols = technologyIllustrationNames.map((name) => {
     const icon = lucideIcons.get(componentName(name));
     assert.ok(icon, `lucide-react has no ${componentName(name)} icon for "${name}"`);
-    const markup = renderToStaticMarkup(createElement(icon));
-    const drawing = markup.match(/^<svg\b[^>]*>(.*)<\/svg>$/s)?.[1];
+    const markup = renderToStaticMarkup(createElement(icon as ComponentType));
+    const drawing = markup.match(/^<svg\b[^>]*>([\s\S]*)<\/svg>$/)?.[1];
     assert.ok(drawing, `unexpected lucide markup for "${name}"`);
     return `<symbol id="${name}" viewBox="0 0 24 24">${drawing}</symbol>`;
   });
@@ -36,7 +36,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   assert(
     args.length === 0 || (args.length === 1 && ["--check", "--write"].includes(args[0])),
-    "Usage: node tools/technology-illustrations.mjs [--check|--write]",
+    "Usage: node tools/technology-illustrations.ts [--check|--write]",
   );
   const sprite = renderTechnologyIllustrationSprite();
   if (args[0] === "--write") {

@@ -5,7 +5,7 @@ import { solarTextureCacheRules } from "./config/solar-textures.ts";
 import { AssistantBudgetPlugin } from "./tools/assistant-budget-plugin.ts";
 import { resolveBuildInfo } from "./tools/build-info.ts";
 import { BundleAttributionPlugin } from "./tools/bundle-attribution-plugin.ts";
-import { SceneBudgetPlugin } from "./tools/scene-budget-plugin.mjs";
+import { SceneBudgetPlugin } from "./tools/scene-budget-plugin.ts";
 
 /**
  * Response headers.

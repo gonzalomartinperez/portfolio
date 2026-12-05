@@ -6,18 +6,18 @@ import { fileURLToPath } from "node:url";
 const marker = "PORTFOLIO_CI_RUNTIME_MATERIAL_REMOVED";
 const previewFields = ["previewModeSigningKey", "previewModeEncryptionKey"];
 
-function requireCondition(condition) {
+function requireCondition(condition: unknown) {
   if (!condition) throw new Error("CI build artifact has an unsupported runtime manifest.");
 }
 
-function isRecord(value) {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function buildFiles(directory) {
+function buildFiles(directory: string) {
   requireCondition(lstatSync(directory).isDirectory());
-  const files = [];
-  function visit(current) {
+  const files: string[] = [];
+  function visit(current: string) {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       if (current === directory && entry.name === "cache") continue;
       const name = path.join(current, entry.name);
@@ -33,7 +33,13 @@ function buildFiles(directory) {
 }
 
 /** CI transfer only: hosting builds never call this command. No Server Actions may be present. */
-export function transferBuild({ root = process.cwd(), mode } = {}) {
+export function transferBuild({
+  root = process.cwd(),
+  mode,
+}: {
+  root?: string;
+  mode?: string;
+} = {}) {
   requireCondition(mode === "prepare" || mode === "restore");
   const directory = path.join(root, ".next");
   const files = buildFiles(directory);

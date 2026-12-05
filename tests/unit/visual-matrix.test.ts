@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "vitest";
-import { excludePixelBaselines } from "../../tools/browser-ci-planner.mjs";
+import { excludePixelBaselines } from "../../tools/browser-ci-planner.ts";
 import { visualCases, visualRoutes } from "../browser/visual-matrix.ts";
 
 test("visual matrix is 6-10 routes and 40-60 uniquely named snapshots", () => {
@@ -57,6 +57,7 @@ test("the visual project is isolated from the default projects and PR lanes", as
     );
   }
   const file = "tests/browser/visual.spec.ts";
-  const kept = excludePixelBaselines([{ file }, { file: "tests/browser/routes.spec.ts" }]);
-  assert.deepEqual(kept, [{ file: "tests/browser/routes.spec.ts" }]);
+  const entry = (name: string) => ({ file: name, identity: name, project: "p", selector: name });
+  const kept = excludePixelBaselines([entry(file), entry("tests/browser/routes.spec.ts")]);
+  assert.deepEqual(kept, [entry("tests/browser/routes.spec.ts")]);
 });
