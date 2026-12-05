@@ -5,6 +5,8 @@ import {
   contractPaths,
   isNeutralShared,
   isSharedPresentation,
+  javascriptViolation,
+  javascriptViolations,
   mediaPaths,
   placementViolation,
   publicEntries,
@@ -143,5 +145,18 @@ describe("path classifiers", () => {
     for (const entry of publicEntries) {
       expect(placementViolation(`src/features/${entry}`)).toBeNull();
     }
+  });
+
+  test("G10 forbids JavaScript files except the two documented configs", () => {
+    for (const file of ["next.config.mjs", "postcss.config.mjs", "tools/a.ts", "a.json", "b.mjsx"])
+      expect(javascriptViolation(file)).toBeNull();
+    for (const file of ["tools/a.mjs", "a.js", "src/b.cjs", "src/c.jsx", "next.config.js"])
+      expect(javascriptViolation(file)).toMatch(/G10/);
+  });
+
+  test("G10 reports each forbidden tracked file with its path", () => {
+    expect(javascriptViolations(["a.ts", "tools/a.mjs", "next.config.mjs", ""])).toEqual([
+      "tools/a.mjs: JavaScript is forbidden outside the documented exceptions (G10)",
+    ]);
   });
 });

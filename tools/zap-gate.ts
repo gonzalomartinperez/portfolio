@@ -4,9 +4,13 @@ import { fileURLToPath } from "node:url";
 const highRisk = "3";
 
 /** Returns the distinct names of High-risk alerts in a ZAP JSON report. */
-export function highAlerts(report) {
+// ZAP JSON is untrusted input validated at runtime, so it is deliberately loosely typed.
+// biome-ignore lint/suspicious/noExplicitAny: untrusted JSON validated at runtime
+type ZapReport = any;
+
+export function highAlerts(report: ZapReport): string[] {
   if (!report || !Array.isArray(report.site)) throw new Error("Not a ZAP JSON report");
-  const names = new Set();
+  const names = new Set<string>();
   for (const site of report.site) {
     for (const alert of site.alerts ?? []) {
       if (String(alert.riskcode) === highRisk) names.add(String(alert.name ?? alert.alert));

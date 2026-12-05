@@ -24,7 +24,7 @@ function fixture(overrides: Record<string, string | Error | undefined> = {}) {
     if (Object.hasOwn(overrides, command)) {
       const result = overrides[command];
       if (result instanceof Error) throw result;
-      return result;
+      return result as string;
     }
     if (command === "rev-parse --is-shallow-repository") return "false";
     if (command === `rev-parse --verify --end-of-options ${source}^{commit}`) return source;

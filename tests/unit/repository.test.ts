@@ -254,8 +254,7 @@ test("source and build scans retain verified tooling and normalized transfers", 
   assert.match(secrets, /run: npm run test:secrets\n/);
   assert.match(build, /run: npm run test:secrets:artifacts\n/);
   assert.ok(
-    build.indexOf("ci-build-artifact.ts prepare") <
-      build.indexOf("npm run test:secrets:artifacts"),
+    build.indexOf("ci-build-artifact.ts prepare") < build.indexOf("npm run test:secrets:artifacts"),
   );
   assert.ok(
     build.indexOf("npm run test:secrets:artifacts") <

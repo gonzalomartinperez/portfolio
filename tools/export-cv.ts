@@ -3,18 +3,30 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
+/** Approved source and facts are untrusted JSON; every field is asserted before it is published. */
+// biome-ignore lint/suspicious/noExplicitAny: validated by assertions at runtime
+type Json = any;
+
 const requiredSectionIds = ["experience", "skills", "education", "projects"];
 /** Published only while the approved source keeps them visible; a shorter CV may omit them. */
 const optionalSectionIds = ["languages", "certifications"];
 const sectionIds = [...requiredSectionIds, ...optionalSectionIds];
-const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-const decode = (text) => text.replace(/&([a-z]+);/g, (match, name) => entities[name] ?? match);
-const localized = (value, locale) =>
+const entities: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+const decode = (text: string) =>
+  text.replace(/&([a-z]+);/g, (match: string, name: string) => entities[name] ?? match);
+const localized = (value: Json, locale: string) =>
   value && typeof value === "object" && !Array.isArray(value) && "en" in value && "es" in value
     ? value[locale]
     : value;
 
-export function safeLink(value) {
+export function safeLink(value?: string | null) {
   if (!value) return "";
   const url = new URL(value);
   assert.equal(url.protocol, "https:", "Only HTTPS evidence links are exportable");
@@ -28,8 +40,8 @@ export function safeLink(value) {
   return url.href;
 }
 
-export function inlineRuns(html) {
-  const runs = [];
+export function inlineRuns(html: string) {
+  const runs: { text: string; bold: boolean; href: string }[] = [];
   let bold = false;
   let href = "";
   for (const token of html.match(/<[^>]*>|[^<]+/g) ?? []) {
@@ -43,20 +55,20 @@ export function inlineRuns(html) {
         /^<a href="[^"]+"(?: target="_blank")?(?: rel="noreferrer")?>$/.test(token),
         "Unsupported link markup",
       );
-      href = safeLink(token.match(/href="([^"]+)"/)[1]);
+      href = safeLink((token.match(/href="([^"]+)"/) as RegExpMatchArray)[1]);
     } else assert(/^<\/?(?:p|li)>$/.test(token), `Unsupported editorial markup: ${token}`);
   }
   assert(!bold && !href, "Unclosed inline formatting");
   return runs;
 }
 
-export function exportCv(source, facts) {
+export function exportCv(source: Json, facts: Json) {
   assert.equal(source.schemaVersion, 1);
   assert.equal(facts.schemaVersion, 1);
   assert.equal(source.revision, facts.revision, "Source revision differs from facts");
-  const byId = new Map(facts.facts.map((fact) => [fact.id, fact]));
+  const byId = new Map<string, Json>(facts.facts.map((fact: Json) => [fact.id, fact]));
   assert.equal(byId.size, facts.facts.length, "Duplicate fact IDs");
-  const resolveFact = (id) => {
+  const resolveFact = (id: string) => {
     const fact = byId.get(id);
     assert.equal(fact?.status, "confirmed", `Unconfirmed or missing fact: ${id}`);
     return fact.fields;
@@ -65,10 +77,12 @@ export function exportCv(source, facts) {
   assert.equal(identity.name, "Gonzalo Martin Perez");
   const locales = Object.fromEntries(
     ["en", "es"].map((locale) => {
-      const text = (value) => localized(value, locale) ?? "";
-      const resolve = (html) =>
+      const text = (value: Json) => localized(value, locale) ?? "";
+      const resolve = (html: string) =>
         inlineRuns(
-          text(html).replace(/\{\{fact:([a-z0-9-]+)\}\}/g, (_, id) => text(resolveFact(id).value)),
+          text(html).replace(/\{\{fact:([a-z0-9-]+)\}\}/g, (_: string, id: string) =>
+            text(resolveFact(id).value),
+          ),
         );
       return [
         locale,
@@ -80,20 +94,20 @@ export function exportCv(source, facts) {
           summaryTitle: text(source.summaryTitle),
           summary: resolve(source.summaries.general),
           sections: source.sectionOrder
-            .filter((id) => sectionIds.includes(id))
-            .filter((id) => {
-              const section = source.sections.find((item) => item.id === id);
+            .filter((id: string) => sectionIds.includes(id))
+            .filter((id: string) => {
+              const section = source.sections.find((item: Json) => item.id === id);
               return requiredSectionIds.includes(id) || (section && !section.hidden);
             })
-            .map((id) => {
-              const section = source.sections.find((item) => item.id === id);
+            .map((id: string) => {
+              const section = source.sections.find((item: Json) => item.id === id);
               assert(section && !section.hidden, `Missing public CV section: ${id}`);
               return {
                 id,
                 title: text(section.title),
                 entries: section.entries
-                  .filter((entry) => !entry.hidden)
-                  .map((entry) => {
+                  .filter((entry: Json) => !entry.hidden)
+                  .map((entry: Json) => {
                     const fields = resolveFact(entry.factRef);
                     const website = text(fields.website);
                     return {
@@ -113,7 +127,7 @@ export function exportCv(source, facts) {
                         .map(text),
                       href: safeLink(website?.url),
                       keywords: fields.keywords ?? [],
-                      blocks: entry.blocks.map((block) => {
+                      blocks: entry.blocks.map((block: Json) => {
                         for (const evidence of block.evidenceRefs) resolveFact(evidence);
                         assert(["paragraph", "bullet"].includes(block.kind));
                         return { id: block.id, kind: block.kind, runs: resolve(block.html) };
@@ -138,8 +152,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   );
   const sourceBytes = await readFile(sourcePath);
   const factsBytes = await readFile(factsPath);
-  const result = exportCv(JSON.parse(sourceBytes), JSON.parse(factsBytes));
-  const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const result: ReturnType<typeof exportCv> & { provenance?: Json } = exportCv(
+    JSON.parse(sourceBytes.toString("utf8")),
+    JSON.parse(factsBytes.toString("utf8")),
+  );
+  const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
   result.provenance = { sourceSha256: sha256(sourceBytes), factsSha256: sha256(factsBytes) };
   const release = JSON.parse(await readFile(releasePath, "utf8"));
   assert.equal(release.revision, result.revision, "PDF release revision is stale");

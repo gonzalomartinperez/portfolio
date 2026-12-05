@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
@@ -6,16 +7,51 @@ import { parse } from "@babel/parser";
 import {
   isNeutralShared,
   isSharedPresentation,
+  javascriptViolations,
   placementViolation,
   publicEntries,
 } from "./architecture-policy.ts";
 
+// Babel AST nodes are walked structurally and every access is guarded by a `type` check at
+// runtime, so nodes are deliberately loosely typed.
+// biome-ignore lint/suspicious/noExplicitAny: structural Babel AST walking
+type AstNode = any;
+type Sources = Map<string, string | null>;
+interface Scope {
+  parent: Scope | null;
+  function: boolean;
+  bindings: Map<string, Binding>;
+}
+interface DefaultInit {
+  init: AstNode;
+  scope: Scope;
+  suffix: string[];
+}
+interface Binding extends DefaultInit {
+  defaults: DefaultInit[];
+}
+interface ImportRecord {
+  specifier: string;
+  runtime: boolean;
+  line: number;
+  target?: string | undefined;
+}
+interface EffectRecord {
+  name: string;
+  line: number;
+}
+interface ModuleInfo {
+  imports: ImportRecord[];
+  effects: EffectRecord[];
+  client: boolean;
+}
+
 const codePattern = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const nodeModules = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));
 
-export function readArchitectureSources(root) {
-  const sources = new Map();
-  function visit(directory) {
+export function readArchitectureSources(root: string): Sources {
+  const sources: Sources = new Map();
+  function visit(directory: string): void {
     for (const entry of readdirSync(path.join(root, directory), { withFileTypes: true })) {
       const name = path.posix.join(directory, entry.name);
       if (entry.isDirectory()) visit(name);
@@ -50,8 +86,8 @@ const lexicalNodes = new Set([
   "ClassDeclaration",
   "ClassExpression",
 ]);
-function childNodes(node) {
-  const children = [];
+function childNodes(node: AstNode): AstNode[] {
+  const children: AstNode[] = [];
   for (const [key, value] of Object.entries(node)) {
     if (["loc", "start", "end", "comments", "tokens"].includes(key)) continue;
     if (Array.isArray(value)) children.push(...value);
@@ -59,7 +95,7 @@ function childNodes(node) {
   }
   return children;
 }
-const memberName = (node) => {
+const memberName = (node: AstNode): string => {
   if (!node.computed) return node.property.name;
   if (["StringLiteral", "NumericLiteral"].includes(node.property.type))
     return String(node.property.value);
@@ -69,10 +105,17 @@ const memberName = (node) => {
 };
 
 /** Lexical declarations distinguish injected ports from ambient globals, including hoisted names. */
-function lexicalScopes(program) {
-  const scopes = new WeakMap();
-  const declarations = new WeakMap();
-  function bind(pattern, scope, init = null, suffix = [], initScope = scope, defaults = []) {
+function lexicalScopes(program: AstNode) {
+  const scopes = new WeakMap<object, Scope>();
+  const declarations = new WeakMap<object, AstNode[]>();
+  function bind(
+    pattern: AstNode,
+    scope: Scope,
+    init: AstNode = null,
+    suffix: string[] = [],
+    initScope: Scope = scope,
+    defaults: DefaultInit[] = [],
+  ): AstNode[] {
     if (!pattern) return [];
     if (pattern.type === "Identifier") {
       const binding = { scope: initScope, init, suffix, defaults };
@@ -90,7 +133,7 @@ function lexicalScopes(program) {
       return bind(pattern.parameter, scope, init, suffix, initScope, defaults);
     if (pattern.type === "RestElement") return bind(pattern.argument, scope);
     if (pattern.type === "ObjectPattern")
-      return pattern.properties.flatMap((property) => {
+      return pattern.properties.flatMap((property: AstNode) => {
         if (property.type === "RestElement") return bind(property.argument, scope);
         const key = property.computed
           ? (property.key.value ?? "*")
@@ -98,17 +141,18 @@ function lexicalScopes(program) {
         return bind(property.value, scope, init, [...suffix, key], initScope, defaults);
       });
     if (pattern.type === "ArrayPattern")
-      return pattern.elements.flatMap((item) => bind(item, scope));
+      return pattern.elements.flatMap((item: AstNode) => bind(item, scope));
     return [];
   }
-  function visit(node, parent) {
+  function visit(node: AstNode, parent: Scope | null): void {
     if (!node || typeof node !== "object" || !node.type) return;
-    if (["FunctionDeclaration", "ClassDeclaration"].includes(node.type)) bind(node.id, parent);
+    if (["FunctionDeclaration", "ClassDeclaration"].includes(node.type))
+      bind(node.id, parent as Scope);
     const isFunction = functionNodes.has(node.type);
-    const scope =
+    const scope: Scope =
       node.type === "Program" || isFunction || lexicalNodes.has(node.type)
         ? { parent, function: isFunction || node.type === "Program", bindings: new Map() }
-        : parent;
+        : (parent as Scope);
     scopes.set(node, scope);
     if (isFunction) {
       bind(node.id, scope);
@@ -118,7 +162,7 @@ function lexicalScopes(program) {
     if (node.type === "CatchClause") bind(node.param, scope);
     if (node.type === "VariableDeclaration") {
       let target = scope;
-      if (node.kind === "var") while (!target.function) target = target.parent;
+      if (node.kind === "var") while (!target.function) target = target.parent as Scope;
       for (const declaration of node.declarations)
         declarations.set(declaration, bind(declaration.id, target, declaration.init, [], scope));
     }
@@ -131,14 +175,18 @@ function lexicalScopes(program) {
   return { scopes, declarations };
 }
 
-function bindingFor(scope, name) {
+function bindingFor(scope: Scope | null | undefined, name: string): Binding | null {
   for (let current = scope; current; current = current.parent)
-    if (current.bindings.has(name)) return current.bindings.get(name);
+    if (current.bindings.has(name)) return current.bindings.get(name) as Binding;
   return null;
 }
 
 // Follow static initializer aliases; reassignment and reflection are outside this source policy.
-function clockPath(node, scope, seen = new Set()) {
+function clockPath(
+  node: AstNode,
+  scope: Scope | null | undefined,
+  seen: Set<Binding> = new Set(),
+): string[] | null {
   if (!node) return null;
   if (
     [
@@ -162,7 +210,9 @@ function clockPath(node, scope, seen = new Set()) {
       return base && [...base, ...origin.suffix];
     });
     return (
-      origins.find((parts) => ["Date", "performance"].includes(ambientPath(parts)?.[0])) ??
+      origins.find((parts) =>
+        ["Date", "performance"].includes(ambientPath(parts)?.[0] as string),
+      ) ??
       origins.find(Boolean) ??
       null
     );
@@ -173,20 +223,24 @@ function clockPath(node, scope, seen = new Set()) {
   }
   return null;
 }
-const ambientPath = (parts) =>
+const ambientPath = (parts: string[] | null): string[] | null =>
   parts && (["globalThis", "global"].includes(parts[0]) ? parts.slice(1) : parts);
-const readsClock = (parts) =>
-  parts && (parts[0] === "performance" || (parts[0] === "Date" && ["now", "*"].includes(parts[1])));
+const readsClock = (parts: string[] | null): parts is string[] =>
+  Boolean(
+    parts &&
+      (parts[0] === "performance" ||
+        (parts[0] === "Date" && ["now", "*"].includes(parts[1] as string))),
+  );
 
-function dependencies(source, file) {
+function dependencies(source: string, file: string): ModuleInfo {
   const ast = parse(source, {
     sourceType: "module",
     createImportExpressions: true,
     plugins: ["typescript", "jsx"],
     sourceFilename: file,
   });
-  const imports = [];
-  const effects = [];
+  const imports: ImportRecord[] = [];
+  const effects: EffectRecord[] = [];
   const { scopes, declarations } = lexicalScopes(ast.program);
   const environmentObjects = new Set([
     "window",
@@ -203,13 +257,13 @@ function dependencies(source, file) {
     "setTimeout",
     "setInterval",
   ]);
-  function add(node, specifier, runtime) {
+  function add(node: AstNode, specifier: AstNode, runtime: boolean): void {
     if (specifier?.type !== "StringLiteral") {
       throw new Error(`${file}:${node.loc.start.line}: computed module imports cannot be audited`);
     }
     imports.push({ specifier: specifier.value, runtime, line: node.loc.start.line });
   }
-  function visit(node) {
+  function visit(node: AstNode): void {
     if (!node || typeof node !== "object") return;
     const scope = scopes.get(node);
     const parts = ambientPath(clockPath(node, scope));
@@ -258,7 +312,7 @@ function dependencies(source, file) {
         node.source,
         node.importKind !== "type" &&
           (node.specifiers.length === 0 ||
-            node.specifiers.some((item) => item.importKind !== "type")),
+            node.specifiers.some((item: AstNode) => item.importKind !== "type")),
       );
     } else if (
       (node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") &&
@@ -270,7 +324,7 @@ function dependencies(source, file) {
         node.exportKind !== "type" &&
           (node.type === "ExportAllDeclaration" ||
             node.specifiers.length === 0 ||
-            node.specifiers.some((item) => item.exportKind !== "type")),
+            node.specifiers.some((item: AstNode) => item.exportKind !== "type")),
       );
     } else if (node.type === "ImportExpression") {
       add(node, node.source, true);
@@ -298,11 +352,11 @@ function dependencies(source, file) {
   return {
     imports,
     effects,
-    client: ast.program.directives.some((item) => item.value.value === "use client"),
+    client: ast.program.directives.some((item: AstNode) => item.value.value === "use client"),
   };
 }
 
-function internalBase(from, specifier) {
+function internalBase(from: string, specifier: string): string {
   if (specifier === "@content") return "content/index.ts";
   const aliases = {
     "@/": "src/",
@@ -319,7 +373,7 @@ function internalBase(from, specifier) {
   );
 }
 
-function resolveInternal(from, specifier, sources) {
+function resolveInternal(from: string, specifier: string, sources: Sources): string | undefined {
   const base = internalBase(from, specifier);
   const candidates = [
     base,
@@ -344,10 +398,15 @@ function resolveInternal(from, specifier, sources) {
   return candidates.find((candidate) => sources.has(candidate));
 }
 
-const within = (file, directory) => file.startsWith(`${directory}/`);
-const feature = (file) => file.match(/^src\/features\/([^/]+)\//)?.[1];
+const within = (file: string, directory: string) => file.startsWith(`${directory}/`);
+const feature = (file: string) => file.match(/^src\/features\/([^/]+)\//)?.[1];
 
-function boundaryViolation(from, to, specifier, runtime) {
+function boundaryViolation(
+  from: string,
+  to: string | undefined,
+  specifier: string,
+  runtime: boolean,
+): string | null {
   const sourceFeature = feature(from);
   const targetFeature = to && feature(to);
   if (
@@ -405,7 +464,7 @@ function boundaryViolation(from, to, specifier, runtime) {
   if (
     targetFeature &&
     sourceFeature !== targetFeature &&
-    !publicEntries.has(to.slice("src/features/".length))
+    !publicEntries.has((to as string).slice("src/features/".length))
   )
     return "feature internals must be accessed through an explicit entry file";
   if (/^src\/features\/[^/]+\/domain\//.test(from)) {
@@ -444,9 +503,9 @@ function boundaryViolation(from, to, specifier, runtime) {
 }
 
 /** Audits repository-relative source text; null entries represent non-code assets. */
-export function auditArchitecture(sources) {
-  const violations = [];
-  const modules = new Map();
+export function auditArchitecture(sources: Sources): string[] {
+  const violations: string[] = [];
+  const modules = new Map<string, ModuleInfo>();
   for (const [file, source] of sources) {
     const reason = placementViolation(file);
     if (reason) violations.push(`${file}: ${reason}`);
@@ -456,7 +515,7 @@ export function auditArchitecture(sources) {
     try {
       modules.set(file, dependencies(source, file));
     } catch (error) {
-      violations.push(error.message);
+      violations.push((error as Error).message);
     }
   }
   for (const [file, module] of modules) {
@@ -489,10 +548,10 @@ export function auditArchitecture(sources) {
       if (reason) violations.push(`${file}:${dependency.line}: ${reason}: ${dependency.specifier}`);
     }
   }
-  const complete = new Set();
-  const active = new Set();
-  const stack = [];
-  function visit(file) {
+  const complete = new Set<string>();
+  const active = new Set<string>();
+  const stack: string[] = [];
+  function visit(file: string): void {
     if (active.has(file)) {
       violations.push(
         `Circular dependency: ${[...stack.slice(stack.indexOf(file)), file].join(" -> ")}`,
@@ -502,8 +561,8 @@ export function auditArchitecture(sources) {
     if (complete.has(file)) return;
     active.add(file);
     stack.push(file);
-    for (const dependency of modules.get(file).imports)
-      if (modules.has(dependency.target)) visit(dependency.target);
+    for (const dependency of (modules.get(file) as ModuleInfo).imports)
+      if (modules.has(dependency.target as string)) visit(dependency.target as string);
     stack.pop();
     active.delete(file);
     complete.add(file);
@@ -511,11 +570,11 @@ export function auditArchitecture(sources) {
   for (const file of modules.keys()) visit(file);
   for (const [client, module] of modules) {
     if (!module.client) continue;
-    const seen = new Set();
-    function check(file, chain) {
+    const seen = new Set<string>();
+    function check(file: string, chain: string[]): void {
       if (seen.has(file)) return;
       seen.add(file);
-      for (const dependency of modules.get(file).imports) {
+      for (const dependency of (modules.get(file) as ModuleInfo).imports) {
         if (!dependency.runtime) continue;
         const next = [...chain, dependency.specifier];
         if (
@@ -523,7 +582,7 @@ export function auditArchitecture(sources) {
           nodeModules.has(dependency.specifier.replace(/^node:/, ""))
         )
           violations.push(`Client runtime reaches a server-only dependency: ${next.join(" -> ")}`);
-        if (modules.has(dependency.target)) check(dependency.target, next);
+        if (modules.has(dependency.target as string)) check(dependency.target as string, next);
       }
     }
     check(client, [client]);
@@ -533,6 +592,9 @@ export function auditArchitecture(sources) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const violations = auditArchitecture(readArchitectureSources(process.cwd()));
+  violations.push(
+    ...javascriptViolations(execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n")),
+  );
   if (violations.length) {
     console.error(violations.join("\n"));
     process.exitCode = 1;

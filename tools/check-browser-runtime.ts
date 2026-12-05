@@ -1,6 +1,6 @@
-import { chromium, firefox, webkit } from "@playwright/test";
+import { type BrowserType, chromium, firefox, type LaunchOptions, webkit } from "@playwright/test";
 
-const runtimes = [
+const runtimes: [string, BrowserType, LaunchOptions][] = [
   ["Chromium headless shell", chromium, {}],
   ["Chromium full browser", chromium, { channel: "chromium" }],
   ["Firefox", firefox, {}],

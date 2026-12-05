@@ -57,6 +57,7 @@ test("the visual project is isolated from the default projects and PR lanes", as
     );
   }
   const file = "tests/browser/visual.spec.ts";
-  const kept = excludePixelBaselines([{ file }, { file: "tests/browser/routes.spec.ts" }]);
-  assert.deepEqual(kept, [{ file: "tests/browser/routes.spec.ts" }]);
+  const entry = (name: string) => ({ file: name, identity: name, project: "p", selector: name });
+  const kept = excludePixelBaselines([entry(file), entry("tests/browser/routes.spec.ts")]);
+  assert.deepEqual(kept, [entry("tests/browser/routes.spec.ts")]);
 });

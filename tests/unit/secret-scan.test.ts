@@ -54,6 +54,14 @@ test("accepts a clean tracked tree and ignores untracked private files", (t) => 
   assert.deepEqual(scan(root), { fileCount: 2 });
 });
 
+test("a locally deleted tracked file does not fail the scan", (t) => {
+  const root = fixture(t);
+  writeFileSync(path.join(root, "gone.txt"), "clean\n");
+  git(root, "add", "gone.txt");
+  rmSync(path.join(root, "gone.txt"));
+  assert.deepEqual(scan(root), { fileCount: 2 });
+});
+
 test("rejects an ignored file that is already tracked", (t) => {
   const root = fixture(t);
   writeFileSync(path.join(root, ".gitignore"), "private.txt\n");
