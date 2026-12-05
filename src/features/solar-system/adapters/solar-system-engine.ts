@@ -28,6 +28,7 @@ import { createSolarTextures, sourceWidth, type TextureSource } from "./solar-sy
 
 export type SolarEngine = {
   setPaused(value: boolean): void;
+  setOnDemand(value: boolean): void;
   setLight(value: boolean): void;
   setHost(host: HTMLElement | null): void;
   setImmersive(value: boolean, interactionElement?: HTMLElement): void;
@@ -43,6 +44,8 @@ type SolarOptions = {
   light: boolean;
   fixedTime: number | null;
   debug: boolean;
+  /** Draws once and then only on demand (scroll, theme, resize); another context owns the motion. */
+  onDemand: boolean;
   onReady(): void;
   onUnavailable(reason: "context" | "texture"): void;
 };
@@ -53,11 +56,22 @@ const compactWidth = 640;
 const memoryBudgetBytes = { compact: 128 * 1024 * 1024, wide: 256 * 1024 * 1024 } as const;
 const pixelBudget = { compact: 1_650_000, wide: 3_700_000 } as const;
 const maxDeltaSeconds = 0.05;
+/** Reading mode sits behind content, so it draws at 30 fps and stops after this much inactivity. */
+const readingFrameMs = 1000 / 30;
+const idleStopMs = 10_000;
+const wakeEvents = [
+  "pointermove",
+  "pointerdown",
+  "wheel",
+  "keydown",
+  "touchstart",
+  "scroll",
+] as const;
 /** Explorer close-ups look at the sunlit side, turned by this angle for a gibbous phase. */
 const sunlitViewAngle = 0.7;
 /** Largest uploaded dimension per map. Explorer close-ups decode finer detail on demand. */
 const textureLimits = {
-  reading: { prominent: 2048, other: 1024 },
+  reading: { prominent: 512, other: 512 },
   immersive: { featured: 4096, compactFeatured: 2048, detailed: 2048, other: 1024 },
 } as const;
 const featuredTextures = new Set<SolarTextureName>(["earth", "jupiter"]);
@@ -71,31 +85,29 @@ const detailedTextures = new Set<SolarTextureName>([
 ]);
 
 /**
- * Probes for a CPU rasterizer (blocklisted GPUs, virtual machines, CI) before the real context
- * exists, because MSAA can only be chosen at creation.
+ * Reads the renderer name from the context the engine already owns, so no second context is
+ * created just to ask. It detects CPU rasterizers (blocklisted GPUs, virtual machines, CI).
  */
-function detectSoftwareRenderer() {
-  const context = document.createElement("canvas").getContext("webgl2");
-  if (!context) return false;
+function isSoftwareRenderer(context: WebGLRenderingContext | WebGL2RenderingContext) {
   const info = context.getExtension("WEBGL_debug_renderer_info");
   const name = info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
-  context.getExtension("WEBGL_lose_context")?.loseContext();
   return /swiftshader|llvmpipe|softpipe|software/i.test(name);
 }
 
 /** Owns its GPU resources and RAF; disposal also invalidates in-flight texture work. */
 export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptions): SolarEngine {
-  // A software rasterizer gets the lightest configuration: no MSAA, the lowest resolution step,
-  // no full-screen galaxy pass and a sparser star field.
-  const software = detectSoftwareRenderer();
   const renderer = new WebGLRenderer({
     canvas,
     alpha: true,
     premultipliedAlpha: true,
     // High-density screens already supersample edges; MSAA would only cost fill rate there.
-    antialias: !software && (window.devicePixelRatio || 1) < 1.5,
+    antialias: (window.devicePixelRatio || 1) < 1.5,
     powerPreference: "high-performance",
   });
+  // A software rasterizer gets the lightest configuration: the lowest resolution step, no
+  // full-screen galaxy pass and a sparser star field. MSAA is fixed at context creation, so it is
+  // the one setting a second probe context used to change; the context itself is created once.
+  const software = isSoftwareRenderer(renderer.getContext());
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -122,6 +134,9 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
   let frame = 0;
   let framesRendered = 0;
   let paused = options.paused;
+  let onDemand = options.onDemand;
+  let idle = false;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
   let light = options.light;
   let disposed = false;
   let loaded = false;
@@ -199,7 +214,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
     const top = light ? 0.9 : 0.82;
     const floor = light ? 0.5 : 0.48;
     const targetVeil = top - reading * reading * (3 - 2 * reading) * (top - floor);
-    if (!rig.initialized || (paused && delta === 0)) {
+    if (!rig.initialized || (stopped() && delta === 0)) {
       Object.assign(rig, {
         azimuth: targetAzimuth,
         elevation: targetElevation,
@@ -277,24 +292,54 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
   };
   const animate = (time: number) => {
     frame = 0;
-    if (disposed || paused || !contextAvailable || !loaded) return;
+    if (disposed || stopped() || !contextAvailable || !loaded) return;
+    // Reading mode draws every other 60 Hz frame; the explorer keeps the display rate.
+    const capped = !immersive;
+    if (capped && lastTime && time - lastTime < readingFrameMs - quality.refreshMs / 2) {
+      frame = requestAnimationFrame(animate);
+      return;
+    }
     // Clamped so a stalled or resumed tab never fast-forwards the scene.
     const delta = lastTime ? Math.min(maxDeltaSeconds, (time - lastTime) / 1000) : 0;
     if (options.fixedTime === null) elapsed += delta;
-    if (lastTime && options.fixedTime === null) quality.sample(time, time - lastTime);
+    if (lastTime && options.fixedTime === null) {
+      // The controller compares against the display refresh, so scale out the intended skips.
+      const stride = capped ? Math.max(1, Math.round(readingFrameMs / quality.refreshMs)) : 1;
+      quality.sample(time, (time - lastTime) / stride);
+    }
     lastTime = time;
     draw(delta);
     frame = requestAnimationFrame(animate);
   };
+  /** No animation loop: paused, idle for a while, or another context owns the motion. */
+  const stopped = () => paused || idle || onDemand;
   const sync = () => {
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
     quality.discard(400);
-    if (!loaded || !contextAvailable || paused || disposed) return;
+    if (!loaded || !contextAvailable || stopped() || disposed) return;
     quality.calibrate();
     frame = requestAnimationFrame(animate);
   };
+  const armIdle = () => {
+    clearTimeout(idleTimer);
+    idleTimer = undefined;
+    if (disposed || immersive || paused || onDemand || options.fixedTime !== null) return;
+    idleTimer = setTimeout(() => {
+      idle = true;
+      sync();
+    }, idleStopMs);
+  };
+  /** Any visitor input resumes a scene that went idle and restarts the idle countdown. */
+  const wake = () => {
+    if (disposed) return;
+    const resume = idle;
+    idle = false;
+    armIdle();
+    if (resume) sync();
+  };
+  for (const name of wakeEvents) window.addEventListener(name, wake, { passive: true });
 
   let textureClass = "";
   let bufferKey = "";
@@ -385,6 +430,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
     startup.firstFrame = performance.now() - startup.created;
     if (contextAvailable) options.onReady();
     sync();
+    armIdle();
     // The layout may have changed while the first variants were downloading.
     refitTextures();
   };
@@ -417,7 +463,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
   window.addEventListener("resize", onResize);
   // A paused scene still follows the scroll position, without animating.
   const onScroll = () => {
-    if (paused && loaded && !immersive) draw();
+    if (stopped() && loaded && !immersive) draw();
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   resize();
@@ -521,7 +567,17 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
   return {
     setPaused(value) {
       paused = value;
+      idle = false;
+      armIdle();
       sync();
+    },
+    setOnDemand(value) {
+      if (value === onDemand) return;
+      onDemand = value;
+      idle = false;
+      armIdle();
+      sync();
+      if (value) redraw();
     },
     setLight(value) {
       light = value;
@@ -540,6 +596,9 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
       )
         return;
       immersive = value;
+      idle = false;
+      armIdle();
+      sync();
       controls?.dispose();
       controls = undefined;
       rig.initialized = false;
@@ -557,7 +616,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
         controls.maxDistance = defaultDistance * 1.9;
         controls.target.set(0, 0, 0);
         controls.addEventListener("change", () => {
-          if (paused) draw();
+          if (stopped()) draw();
         });
       }
       applyTheme();
@@ -600,6 +659,8 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
       if (originalHost instanceof HTMLElement) originalHost.style.opacity = "";
       disposed = true;
       cancelAnimationFrame(frame);
+      clearTimeout(idleTimer);
+      for (const name of wakeEvents) window.removeEventListener(name, wake);
       quality.dispose();
       controls?.dispose();
       observer.disconnect();

@@ -18,6 +18,7 @@ const sharedCapabilities = new Set([
   "ui",
   "styles",
   "motion",
+  "scene",
   "identity",
   "technology",
   "navigation",

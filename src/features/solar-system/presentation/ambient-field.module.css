@@ -60,3 +60,29 @@
     transition: none;
   }
 }
+
+/* Reading-route poster: rendered from the live scene by tools/scene-posters.ts. The reading veil
+   of the live scene is applied here as opacity, because the poster is captured at full strength. */
+.poster {
+  position: absolute;
+  inset: 0;
+  background: url("/images/scene-poster-dark-desktop.avif") center / cover no-repeat;
+  opacity: 0.62;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .poster {
+    background-image: url("/images/scene-poster-dark-mobile.avif");
+  }
+}
+
+:global(:root[data-theme="light"]) .poster {
+  background-image: url("/images/scene-poster-light-desktop.avif");
+  opacity: 0.55;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  :global(:root[data-theme="light"]) .poster {
+    background-image: url("/images/scene-poster-light-mobile.avif");
+  }
+}
