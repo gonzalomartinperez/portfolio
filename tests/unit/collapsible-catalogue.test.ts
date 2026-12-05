@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { type ComponentProps, createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { CollapsibleCatalogue } from "../../src/features/hero/presentation/collapsible-catalogue.tsx";
 import { act, mount } from "../helpers/dom.ts";
@@ -68,5 +69,21 @@ describe("CollapsibleCatalogue", () => {
     expect(panel.hasAttribute("inert")).toBe(true);
     view.unmount();
     expect(viewport.listeners.size).toBe(0);
+  });
+
+  test("the server render is collapsed but never inert, so desktop is not blocked before hydration", () => {
+    const html = renderToString(
+      createElement(
+        CollapsibleCatalogue,
+        {
+          collapseLabel: "Show fewer",
+          expandLabel: "Show all",
+          preview: createElement("a", { href: "/preview" }, "preview"),
+        } as ComponentProps<typeof CollapsibleCatalogue>,
+        createElement("a", { href: "/full" }, "full"),
+      ),
+    );
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("inert");
   });
 });
