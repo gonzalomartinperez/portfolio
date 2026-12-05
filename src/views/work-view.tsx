@@ -8,6 +8,7 @@ import { PageHeader } from "@/shared/editorial/page-header";
 import { ProductionBadge } from "@/shared/editorial/production-badge";
 import { CompanyMark } from "@/shared/identity/company-mark";
 import { ExternalLink } from "@/shared/navigation/external-link";
+import { isGithubUrl } from "@/shared/navigation/is-github-url";
 import { cn } from "@/shared/styles/cn";
 import { Badge } from "@/shared/ui/badge";
 import { buttonVariants } from "@/shared/ui/button";
@@ -193,7 +194,7 @@ export function WorkView({ locale }: { locale: Locale }) {
               {copy.actions.readCaseStudy}
             </Link>
             {filomena.links
-              .filter((link) => link.href.startsWith("https://github.com"))
+              .filter((link) => isGithubUrl(link.href))
               .map((link) => (
                 <ExternalLink
                   className={buttonVariants({ variant: "outline" })}

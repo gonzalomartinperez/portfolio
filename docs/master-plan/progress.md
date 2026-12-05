@@ -80,17 +80,17 @@ Measured (audit, 2026-11-09): Lighthouse mobile home 35 / LCP 6.2 s, Filomena 39
 
 | Repo | Milestone reached | Date | `develop` SHA (`main` SHA for main-only repos) | Resume pointer |
 |---|---|---|---|---|
-| portfolio | M0 in progress | 2026-11-09 | `0a1ff56` (`origin/develop`) | `docs/master-plan/RESUME.md` |
-| portfolio-assistant-api | planning (M0 pending) | 2026-11-09 | `e749ca7` (`origin/develop`) | `docs/master-plan/RESUME.md` |
-| portfolio-backoffice | planning (M0 pending) | 2026-11-09 | `e356b13` (`origin/develop`) | `docs/master-plan/RESUME.md` |
-| pequeverso | planning (M0 pending) | 2026-11-09 | `cbf519c` (`origin/develop`) | `docs/master-plan/RESUME.md` |
-| pequeverso-assistant-api | planning (M0 pending) | 2026-11-09 | `6912579` (`origin/develop`) | `docs/master-plan/RESUME.md` |
-| pequeverso-backoffice | planning (M0 pending) | 2026-11-09 | `4d4fb96` (`origin/develop`) | `docs/master-plan/RESUME.md` |
-| vps-ops | planning (M0 pending) | 2026-11-09 | `f52c3e6` (`origin/main`) | `docs/master-plan/RESUME.md` |
-| pequeverso-marketing | planning (M0 pending) | 2026-11-09 | `7d26bf4` (`origin/main`) | `docs/master-plan/RESUME.md` |
-| dropshipping-ops | planning (M0 pending) | 2026-11-09 | `8ff0283` (`origin/main`) | `docs/master-plan/RESUME.md` |
+| portfolio | M4 in progress; last tag `checkpoint/M0` (M1 to M3 not yet tagged) | 2026-12-05 | `c1ab78b` (`origin/develop`) | `docs/master-plan/RESUME.md` |
+| portfolio-assistant-api | M1 (`checkpoint/M1`) | 2026-12-05 | `36bfc3b` (`origin/develop`) | `docs/master-plan/RESUME.md` |
+| portfolio-backoffice | M1 (`checkpoint/M1`) | 2026-12-05 | `459a5d6` (`origin/develop`) | `docs/master-plan/RESUME.md` |
+| pequeverso | M1 (`checkpoint/M1`); showcase only (OD-81) | 2026-12-05 | `e3b7d87` (`origin/develop`) | `docs/master-plan/RESUME.md` |
+| pequeverso-assistant-api | M1 (`checkpoint/M1`) | 2026-12-05 | `591919c` (`origin/develop`) | `docs/master-plan/RESUME.md` |
+| pequeverso-backoffice | M1 (`checkpoint/M1`) | 2026-12-05 | `5b55c6c` (`origin/develop`) | `docs/master-plan/RESUME.md` |
+| vps-ops | M0 (`checkpoint/M0`) | 2026-12-05 | `05a390e` (`origin/develop`) | `docs/master-plan/RESUME.md` |
+| pequeverso-marketing | M0 (`checkpoint/M0`) | 2026-12-05 | `6529fd4` (`origin/main`) | `docs/master-plan/RESUME.md` |
+| dropshipping-ops | M0 (`checkpoint/M0`) | 2026-12-05 | `f718687` (`origin/main`) | `docs/master-plan/RESUME.md` |
 
-The ecosystem tracker (`engineering-standards/progress/ecosystem.md`, or `vps-ops` until that repo exists) is the source; SHAs are `git -C <repo> rev-parse origin/<branch>` after `git fetch -q` on 2026-11-09 (`main` for the main-only repos `vps-ops`, `pequeverso-marketing`, `dropshipping-ops`, OD-12).
+The ecosystem tracker (`engineering-standards/progress/ecosystem.md`, or `vps-ops` until that repo exists) is the source; SHAs are `git -C <repo> rev-parse origin/<branch>` after `git fetch -q` on 2026-12-05 (`main` for the main-only repos `vps-ops`, `pequeverso-marketing`, `dropshipping-ops`, OD-12).
 
 ## Milestone log
 
