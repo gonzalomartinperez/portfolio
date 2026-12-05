@@ -115,11 +115,12 @@ audit mode; CodeQL runs through GitHub's default setup (JavaScript/TypeScript an
 `ratchets/ossf-scorecard.json` (the three-lens project scorecard skeleton is `ratchets/scorecard.json`); `.npmrc` keeps `ignore-scripts=true`, with an empty allow-list
 enforced by a repository test. No workflow uses `pull_request_target`.
 
-Browser lanes: pull requests into `develop` run the journey lane (`BROWSER_LANE=pr`):
-tests tagged `@journey` (`{ tag: "@journey" }`) on Chromium (`desktop`) and
-`iphone-webkit`, planned into four shards. Push, merge group, dispatch, release PRs into
-`main` and the nightly run the full matrix in eight shards, with `iphone-webkit` still
-limited to journeys. Tag a new test `@journey` only when it covers a core user journey
+Browser lanes: only documentation-profile pull requests into `develop` use the journey lane
+(`BROWSER_LANE=pr`): tests tagged `@journey` (`{ tag: "@journey" }`) on Chromium (`desktop`) and
+`iphone-webkit`, planned into four shards. Any pull request that changes code, styles or browser
+tests, and every push, merge group, dispatch, release PR into `main` and the nightly, runs the
+full matrix in eight shards (`iphone-webkit` still limited to journeys), so a regression cannot
+first appear on `develop`. Tag a new test `@journey` only when it covers a core user journey
 (keep the total between 10 and 20 tagged declarations); `BROWSER_LANE=pr npx playwright
 test --list` previews the lane. Journey gap: contact copy-to-clipboard has no browser test yet.
 

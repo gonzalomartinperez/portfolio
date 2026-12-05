@@ -37,3 +37,11 @@
 .list li + li .option {
   border-left: 1px solid var(--line-strong);
 }
+
+/* Fixed-pixel targets on narrow screens: rem would double them at 200% text and starve the brand. */
+@media (width < 52rem) {
+  .option {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}

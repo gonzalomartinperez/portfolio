@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setDocumentHidden } from "./document-visibility";
+import { hydrated } from "./hydration";
 
 for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
   test(`the scene reproduces its ${progress} checkpoint`, async ({ page }, info) => {
@@ -80,6 +81,7 @@ test("catalogue search and categories preserve a recoverable empty state", {
   await page.goto("/stack");
   const results = page.locator("#technology-results");
   const search = page.getByRole("searchbox", { name: "Search technologies", exact: true });
+  await hydrated(search);
   await search.fill("LangGraph");
   await expect(results.getByRole("heading", { name: "LangGraph", exact: true })).toBeVisible();
   await expect(results.getByRole("heading", { name: "React", exact: true })).toHaveCount(0);

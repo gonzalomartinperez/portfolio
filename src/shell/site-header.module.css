@@ -7,6 +7,10 @@
   z-index: 20;
 }
 
+.header[data-pinned="false"] {
+  position: relative;
+}
+
 .inner {
   align-items: center;
   column-gap: var(--space-6);
@@ -180,9 +184,9 @@
   }
 }
 
-/* The motion toggle adds a fourth control; tighten the gap so 200% text still fits 320px. */
+/* Below 360px the motion toggle leaves the header (the footer keeps one) so the brand name keeps room at 200% text. It stays mounted, so the stored choice still applies. */
 @media (width < 22.5rem) {
-  .controls {
-    gap: 4px;
+  .controls button[aria-pressed] {
+    display: none;
   }
 }

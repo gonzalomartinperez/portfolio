@@ -359,12 +359,9 @@ export default function DiagramCanvas({
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
+              // The end marker is the figure's next sibling, not a descendant.
               if (selected) closeInspection();
-              else
-                event.currentTarget
-                  .closest("figure")
-                  ?.querySelector<HTMLElement>("[data-diagram-end]")
-                  ?.focus({ preventScroll: true });
+              else document.getElementById(`${kind}-diagram-end`)?.focus({ preventScroll: true });
               return;
             }
             if (
