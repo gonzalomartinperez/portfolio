@@ -64,7 +64,7 @@ for (const [route, label] of [
     const chips = page.getByText(label, { exact: true });
     await expect(chips).toHaveCount(0);
     // On a phone the full list stays collapsed until the visitor opens it.
-    await page.getByLabel(/^(Show all|Ver las) \d+ /).check({ force: true });
+    await page.getByText(/^(Show all|Ver las) \d+ /).click();
     const toolkit = page.locator("#home-tech-fintech").locator("..");
     for (const theme of ["dark", "light"]) {
       await page.evaluate((value) => {

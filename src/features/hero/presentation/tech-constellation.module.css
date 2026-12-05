@@ -97,21 +97,15 @@
   display: grid;
   gap: 1.5rem;
 }
-.toggleInput,
-.toggle,
-.preview {
-  display: none;
+@media (width >= 768px) {
+  .toggleInput,
+  .toggle,
+  .preview {
+    display: none;
+  }
 }
 @media (width < 768px) {
-  .preview {
-    display: block;
-  }
-  /* The native checkbox stays focusable (sr-only); its label is the visible button. */
-  .toggleInput {
-    display: block;
-  }
   .toggle {
-    display: inline-flex;
     justify-self: center;
   }
   .toggleInput:focus-visible ~ .toggle {

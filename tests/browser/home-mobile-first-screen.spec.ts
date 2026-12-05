@@ -68,7 +68,9 @@ for (const { path, skipToProjects } of routes) {
       await page.goto(path);
       const section = page.locator('section[aria-labelledby="technology-heading"]');
       const toggle = section.locator("input[aria-controls]");
-      const panel = section.locator(`#${await toggle.getAttribute("id")}-panel`);
+      const id = await toggle.getAttribute("id");
+      const label = section.locator(`label[for="${id}"]`);
+      const panel = section.locator(`#${id}-panel`);
       const tabbable = () =>
         section.evaluate(
           (element) =>
@@ -79,10 +81,10 @@ for (const { path, skipToProjects } of routes) {
       // The explore link, the curated chips and the toggle: no chip from the full list.
       expect(await tabbable()).toBeLessThanOrEqual(18);
       await expect(panel).toBeHidden();
-      await toggle.check({ force: true });
+      await label.click();
       await expect(panel).toBeVisible();
       expect(await tabbable()).toBeGreaterThan(100);
-      await toggle.uncheck({ force: true });
+      await label.click();
       await expect(panel).toBeHidden();
     });
   });
