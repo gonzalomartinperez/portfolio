@@ -11,3 +11,4 @@ records into this directory is scheduled for milestone M4, so these ADRs keep th
 | [Test runner: Vitest](../adr/test-runner-vitest.md) | Unit test runner choice |
 | [Release automation](../adr/release-automation.md) | VERSION and CHANGELOG driven releases |
 | [Dependabot weekly group](../adr/dependabot-weekly-group.md) | Single weekly dependency PR |
+| [Strict script-src by hash](0011-strict-script-src-by-hash.md) | Per-page hashes generated after the build, Report-Only first |
