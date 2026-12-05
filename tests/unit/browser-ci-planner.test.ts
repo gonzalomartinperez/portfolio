@@ -6,7 +6,7 @@ import {
   planShards as planShardsJs,
   rejectSerialSource,
   verifySelection,
-} from "../../tools/browser-ci-planner.mjs";
+} from "../../tools/browser-ci-planner.ts";
 
 type Discovered = { identity: string; project: string; file: string; selector: string };
 type Scheduled = Discovered & { seconds: number; estimated: boolean };

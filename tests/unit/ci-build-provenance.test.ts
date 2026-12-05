@@ -18,7 +18,7 @@ import {
   readContext as readContextJs,
   validateContext,
   verifyProvenance as verifyProvenanceJs,
-} from "../../tools/ci-build-provenance.mjs";
+} from "../../tools/ci-build-provenance.ts";
 
 // Negative cases deliberately mutate unvalidated JSON into invalid shapes.
 // biome-ignore lint/suspicious/noExplicitAny: validator fixtures must permit malformed fields.
@@ -307,7 +307,7 @@ test("default context binds actual Git files and rejects dirty config or wrong c
 test("CLI failures are generic and never echo arguments or subprocess diagnostics", () => {
   const result = spawnSync(
     process.execPath,
-    ["tools/ci-build-provenance.mjs", "verify", "/synthetic-private-path"],
+    ["tools/ci-build-provenance.ts", "verify", "/synthetic-private-path"],
     { encoding: "utf8" },
   );
   assert.equal(result.status, 1);

@@ -164,7 +164,7 @@ flowchart TB
     class EXPORT,PUBLIC,SITE public;
 ```
 
-[tools/export-cv.mjs](../../tools/export-cv.mjs) requires explicit approved inputs, checks their revisions and promoted PDF provenance, and writes the public projection. [The document manifest](../../content/public-documents.json) records approved file sizes and hashes. CI and browser tests verify the served files against these public inputs.
+[tools/export-cv.ts](../../tools/export-cv.ts) requires explicit approved inputs, checks their revisions and promoted PDF provenance, and writes the public projection. [The document manifest](../../content/public-documents.json) records approved file sizes and hashes. CI and browser tests verify the served files against these public inputs.
 
 The exporter excludes private notes, evidence paths, phone numbers, vacancies, and hidden content. Generated CV JSON and promoted PDFs are not manually rewritten in this repository. Download URLs use the corresponding document hash as a cache key; live verification must inspect those actual links rather than an unversioned PDF URL. See the [public-content contract](../reference/public-content.md) for commands and release requirements.
 

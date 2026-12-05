@@ -4,8 +4,8 @@ const port = Number(process.env.SITE_TEST_PORT ?? "3160");
 if (!Number.isInteger(port) || port < 1024 || port > 65534)
   throw new Error("Invalid site test port");
 
-async function run(args, environment) {
-  await new Promise((resolve, reject) => {
+async function run(args: string[], environment: Record<string, string>) {
+  await new Promise<void>((resolve, reject) => {
     const child = spawn(process.execPath, args, {
       windowsHide: true,
       stdio: "inherit",

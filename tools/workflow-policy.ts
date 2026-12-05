@@ -3,6 +3,11 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseDocument } from "yaml";
 
+// Parsed workflow YAML is untrusted; every access is validated at runtime by isRecord and the
+// checks below, so it is deliberately loosely typed.
+// biome-ignore lint/suspicious/noExplicitAny: untrusted YAML validated at runtime
+type Json = any;
+
 const CORE = [
   "workflows",
   "secrets",
@@ -31,7 +36,7 @@ const NIGHTLY = [
 // Not in the required aggregate until the first green nightly run (PF-M2-8); its spec step alone
 // may set continue-on-error.
 const NIGHTLY_ADVISORY = ["fluidity"];
-const CORE_NAMES = {
+const CORE_NAMES: Record<string, string> = {
   policy: "Branch policy",
   quality: "Quality checks",
   "ci-gate": "ci-gate",
@@ -44,7 +49,7 @@ const CORE_NAMES = {
   browser: `Browser tests (\${{ matrix.shard }}/\${{ strategy.job-total }})`,
   performance: "Performance checks",
 };
-const NIGHTLY_NAMES = {
+const NIGHTLY_NAMES: Record<string, string> = {
   prepare: "Nightly prepare candidate",
   quality: "Nightly quality checks",
   browser: `Nightly browser tests (\${{ matrix.shard }}/8)`,
@@ -69,10 +74,11 @@ const CORE_SHARD_EXPRESSION =
 const CORE_LANE_EXPRESSION =
   // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions expression must remain literal.
   "${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && needs.classify.outputs.profile == 'docs' && 'pr' || 'full' }}";
-const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const sameSet = (actual, expected) =>
-  actual.length === expected.length && expected.every((value) => actual.includes(value));
-const expression = (value) =>
+const isRecord = (value: unknown): value is Json =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const sameSet = (actual: unknown[], expected: unknown[]) =>
+  actual.length === expected.length && expected.every((value: unknown) => actual.includes(value));
+const expression = (value: unknown): string =>
   typeof value === "string"
     ? value
         .trim()
@@ -81,12 +87,12 @@ const expression = (value) =>
     : "";
 
 function inspectPermissions(
-  value,
-  label,
-  errors,
+  value: unknown,
+  label: string,
+  errors: string[],
   requireContents = false,
   allowPullRequests = false,
-) {
+): void {
   if (
     !isRecord(value) ||
     (requireContents && value.contents !== "read") ||
@@ -103,7 +109,7 @@ function inspectPermissions(
   }
 }
 
-function inspectAction(value, label, errors) {
+function inspectAction(value: unknown, label: string, errors: string[]): void {
   if (
     typeof value !== "string" ||
     !/^(?:[^@\s]+@[a-f\d]{40}|docker:\/\/[^\s]+@sha256:[a-f\d]{64})$/i.test(value)
@@ -112,7 +118,7 @@ function inspectAction(value, label, errors) {
   }
 }
 
-function inspectRunnerHardening(job, label, errors) {
+function inspectRunnerHardening(job: Json, label: string, errors: string[]): void {
   const first = Array.isArray(job.steps) ? job.steps[0] : undefined;
   if (
     !isRecord(first) ||
@@ -128,7 +134,13 @@ function inspectRunnerHardening(job, label, errors) {
   }
 }
 
-function inspectGate(workflow, job, prerequisites, label, errors) {
+function inspectGate(
+  workflow: Json,
+  job: Json,
+  prerequisites: string[],
+  label: string,
+  errors: string[],
+): void {
   if (expression(job.if) !== "always()")
     errors.push(`${label}: aggregate must run with literal always()`);
   const needs = typeof job.needs === "string" ? [job.needs] : job.needs;
@@ -138,10 +150,13 @@ function inspectGate(workflow, job, prerequisites, label, errors) {
   if (!Array.isArray(job.steps) || job.steps.length !== 1)
     errors.push(`${label}: aggregate must contain exactly one result-gate run step`);
   const expected = new Map(
-    prerequisites.map((id) => [`${id.toUpperCase().replaceAll("-", "_")}_RESULT`, id]),
+    prerequisites.map((id): [string, string] => [
+      `${id.toUpperCase().replaceAll("-", "_")}_RESULT`,
+      id,
+    ]),
   );
   const candidates = (Array.isArray(job.steps) ? job.steps : []).filter(
-    (step) =>
+    (step: Json) =>
       isRecord(step) && isRecord(step.env) && [...expected.keys()].every((key) => key in step.env),
   );
   if (candidates.length !== 1) {
@@ -165,7 +180,7 @@ function inspectGate(workflow, job, prerequisites, label, errors) {
   }
   // This accepts one deliberately narrow gate form, not arbitrary shell programs.
   const clauses = typeof gate.run === "string" ? gate.run.trim().split(/\s*&&\s*/) : [];
-  const variables = [];
+  const variables: string[] = [];
   for (const clause of clauses) {
     const match = clause.match(/^test\s+"\$([A-Z_]+)"\s+=\s+success$/);
     if (match) variables.push(match[1]);
@@ -176,7 +191,7 @@ function inspectGate(workflow, job, prerequisites, label, errors) {
   }
 }
 
-function inspectCoreGate(jobs, errors) {
+function inspectCoreGate(jobs: Json, errors: string[]): void {
   const classifySha = (typeof jobs.classify?.uses === "string" ? jobs.classify.uses : "").match(
     /^gonzalomartinperez\/engineering-standards\/\.github\/workflows\/classify\.yml@([a-f\d]{40})$/i,
   )?.[1];
@@ -242,13 +257,16 @@ function inspectCoreGate(jobs, errors) {
 }
 
 /** Checks declarative workflow structure and a fixed aggregate grammar; it does not sandbox shell. */
-export function validateWorkflowPolicy(source, { profile } = {}) {
-  const errors = [];
-  if (!["core", "nightly"].includes(profile)) return ["Unknown workflow profile"];
+export function validateWorkflowPolicy(
+  source: string,
+  { profile }: { profile?: string; [option: string]: unknown } = {},
+): string[] {
+  const errors: string[] = [];
+  if (!["core", "nightly"].includes(profile as string)) return ["Unknown workflow profile"];
   if (String(source).includes("A11Y_RATCHET_WRITE")) {
     return ["A11Y_RATCHET_WRITE is local-only and must not appear in workflows"];
   }
-  let workflow;
+  let workflow: Json;
   try {
     const document = parseDocument(source, { uniqueKeys: true, version: "1.2" });
     if (document.errors.length || document.warnings.length) {
@@ -323,7 +341,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
     )
       errors.push("nightly: require one explicit scheduled entry");
   }
-  const names = new Set();
+  const names = new Set<string>();
   for (const [id, job] of Object.entries(workflow.jobs)) {
     if (!isRecord(job)) {
       errors.push(`${id}: job must be a mapping`);
@@ -388,9 +406,9 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
       if ("uses" in step) inspectAction(step.uses, id, errors);
     }
   }
-  const visited = new Set();
-  const active = new Set();
-  const visit = (id) => {
+  const visited = new Set<string>();
+  const active = new Set<string>();
+  const visit = (id: string): void => {
     if (active.has(id)) {
       errors.push(`${id}: dependency cycle is forbidden`);
       return;
@@ -410,7 +428,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
     active.delete(id);
   };
   for (const id of Object.keys(workflow.jobs)) visit(id);
-  const dependencies =
+  const dependencies: Record<string, string[]> =
     profile === "core"
       ? { build: ["quality"], hosting: ["quality"], browser: ["build"], performance: ["build"] }
       : {
@@ -461,7 +479,7 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
   }
   if (profile === "core") {
     const planner = workflow.jobs.build?.steps?.find(
-      (step) => step?.run === "node tools/browser-ci-planner.mjs",
+      (step: Json) => step?.run === "node tools/browser-ci-planner.ts",
     );
     if (planner?.env?.BROWSER_LANE !== CORE_LANE_EXPRESSION)
       errors.push("core: the browser planner step must use the exact BROWSER_LANE expression");
@@ -477,13 +495,13 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
   if (args.length) {
-    console.error("Usage: node tools/workflow-policy.mjs");
+    console.error("Usage: node tools/workflow-policy.ts");
     process.exitCode = 1;
   } else {
     for (const [profile, file] of [
       ["core", ".github/workflows/ci.yml"],
       ["nightly", ".github/workflows/nightly.yml"],
-    ]) {
+    ] as const) {
       try {
         const errors = validateWorkflowPolicy(readFileSync(file, "utf8"), {
           profile,

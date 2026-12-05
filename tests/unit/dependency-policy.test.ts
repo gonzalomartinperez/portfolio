@@ -9,7 +9,7 @@ import {
   identityReason,
   inspectReadiness,
   reviewDependency,
-} from "../../tools/dependency-policy.mjs";
+} from "../../tools/dependency-policy.ts";
 
 // Negative cases deliberately mutate unvalidated JSON into invalid shapes.
 // biome-ignore lint/suspicious/noExplicitAny: validator fixtures must permit malformed fields.
@@ -433,7 +433,7 @@ test("metadata transport rejects every arbitrary GraphQL body and off-repository
     ["/repos/gonzalomartinperez/portfolio/check-runs", { name: "synthetic-write" }],
     ["/repos/other/repo"],
   ])
-    await assert.rejects(reader(path, body), /Unsupported metadata read/);
+    await assert.rejects(reader(path as string, body), /Unsupported metadata read/);
 });
 
 test("the weekly group config follows the standard and the assessment stays local", () => {

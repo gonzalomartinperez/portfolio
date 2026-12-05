@@ -155,7 +155,7 @@ test("paired CI preserves enabled QA, disabled hosting and immutable browser run
   assert.ok(image);
   assert.equal(image[1], version);
   assert.match(browser, /options: --init --ipc=host/);
-  assert.match(browser, /node tools\/check-browser-runtime\.mjs/);
+  assert.match(browser, /node tools\/check-browser-runtime\.ts/);
   assert.doesNotMatch(browser, /playwright install|--privileged|SYS_ADMIN|npm run (check|build)/);
   assert.match(browser, /SHARD: \$\{\{ matrix\.shard \}\}/);
   assert.match(browser, /--test-list="\.artifacts\/ci\/shards\/\$\{SHARD\}\.txt"/);
@@ -186,8 +186,8 @@ test("consumers verify same-run archives before extraction and never rebuild", (
         body,
         /CI_ARTIFACT_SHA256: \$\{\{ needs\.(build|quality)\.outputs\.archive_sha256 \}\}/,
       );
-      assert.ok(body.indexOf("ci-build-provenance.mjs verify") < body.indexOf("tar -xzf"), id);
-      assert.ok(body.indexOf("tar -xzf") < body.indexOf("ci-build-artifact.mjs restore"), id);
+      assert.ok(body.indexOf("ci-build-provenance.ts verify") < body.indexOf("tar -xzf"), id);
+      assert.ok(body.indexOf("tar -xzf") < body.indexOf("ci-build-artifact.ts restore"), id);
       assert.doesNotMatch(body, /run-id:|repository:|github-token:|npm run (check|build)/);
     }
   }
@@ -202,7 +202,7 @@ test("architecture enforcement remains in the mandatory development check", () =
   );
   assert.equal(
     manifest.scripts["test:architecture"],
-    "vitest run tests/unit/architecture.test.ts && node tools/architecture.mjs",
+    "vitest run tests/unit/architecture.test.ts && node tools/architecture.ts",
   );
   assert.match(read(".github/workflows/ci.yml"), /run: npm run check/);
 });
@@ -254,19 +254,18 @@ test("source and build scans retain verified tooling and normalized transfers", 
   assert.match(secrets, /run: npm run test:secrets\n/);
   assert.match(build, /run: npm run test:secrets:artifacts\n/);
   assert.ok(
-    build.indexOf("ci-build-artifact.mjs prepare") <
-      build.indexOf("npm run test:secrets:artifacts"),
+    build.indexOf("ci-build-artifact.ts prepare") < build.indexOf("npm run test:secrets:artifacts"),
   );
   assert.ok(
     build.indexOf("npm run test:secrets:artifacts") <
-      build.indexOf("ci-build-provenance.mjs create"),
+      build.indexOf("ci-build-provenance.ts create"),
   );
   const commands = JSON.parse(read("package.json")).scripts;
   assert.equal(
     commands["test:secrets"],
-    "vitest run tests/unit/secret-scan.test.ts && node tools/secret-scan.mjs",
+    "vitest run tests/unit/secret-scan.test.ts && node tools/secret-scan.ts",
   );
-  assert.equal(commands["test:secrets:artifacts"], "node tools/secret-scan.mjs --artifacts");
+  assert.equal(commands["test:secrets:artifacts"], "node tools/secret-scan.ts --artifacts");
 });
 
 test("the Node 26 compatibility job stays separate, read-only and non-blocking", () => {

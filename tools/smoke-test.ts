@@ -12,7 +12,7 @@ const server = spawn(
 );
 let output = "";
 let ready = false;
-let startupError;
+let startupError: Error | undefined;
 server.on("error", (error) => {
   startupError = error;
 });
@@ -33,7 +33,7 @@ try {
   }
   const response = await fetch(origin, { signal: AbortSignal.timeout(10_000) });
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type"), /text\/html/);
+  assert.match(response.headers.get("content-type") ?? "", /text\/html/);
   const html = await response.text();
   assert.match(html, /<title>[^<]+<\/title>/);
   assert.match(html, /<main[\s>]/);

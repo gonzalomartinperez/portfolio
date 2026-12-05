@@ -34,7 +34,7 @@ live; semver cooldown keys are rejected outside package ecosystems.
 - `deps-weekly-guard`, `vuln-daily` and `drift` call the pinned engineering-standards reusable
   workflows. The guard keeps only the newest group PR and flags a red one; the daily job edits one
   tracking issue silently and only the Monday run comments.
-- `dependency-policy.yml` is removed. The `tools/dependency-policy.mjs` classifier and its fixtures
+- `dependency-policy.yml` is removed. The `tools/dependency-policy.ts` classifier and its fixtures
   stay as a local, read-only assessment aid and keep running inside `npm run check`.
 
 ## Consequences

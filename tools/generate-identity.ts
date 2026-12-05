@@ -7,7 +7,7 @@ const root = new URL("../", import.meta.url);
 const args = process.argv.slice(2);
 assert(
   args.length === 0 || (args.length === 1 && ["--check", "--write"].includes(args[0])),
-  "Usage: node tools/generate-identity.mjs [--check|--write]",
+  "Usage: node tools/generate-identity.ts [--check|--write]",
 );
 const write = args[0] === "--write";
 const sizes = [16, 32, 48, 96, 192];
