@@ -45,6 +45,7 @@ import {
   filomenaMobilePositions,
   filomenaSteps,
 } from "../domain/filomena-architecture-layout";
+import { rovingTarget } from "../domain/roving-focus";
 import styles from "./experience-architecture.module.css";
 
 type DiagramNode = Node<
@@ -375,28 +376,11 @@ export default function DiagramCanvas({
             const current = ids.indexOf(
               event.target.closest<HTMLElement>(".react-flow__node")?.dataset.id ?? "",
             );
-            const step: Record<string, number> = {
-              ArrowRight: 1,
-              ArrowDown: 1,
-              ArrowLeft: -1,
-              ArrowUp: -1,
-            };
-            const target =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? ids.length - 1
-                  : current + (step[event.key] ?? 0);
-            if (
-              current < 0 ||
-              target === current ||
-              !(event.key in step || /^(Home|End)$/.test(event.key))
-            )
-              return;
+            const next = rovingTarget(event.key, current, ids.length);
+            if (next === null) return;
             event.preventDefault();
-            const next = ids[Math.max(0, Math.min(ids.length - 1, target))];
             event.currentTarget
-              .querySelector<HTMLButtonElement>(`[data-id="${next}"] button`)
+              .querySelector<HTMLButtonElement>(`[data-id="${ids[next]}"] button`)
               ?.focus({ preventScroll: false });
           }}
           nodes={nodes}

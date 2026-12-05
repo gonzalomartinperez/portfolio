@@ -190,7 +190,7 @@ export function measureBuild(root: string): RouteReport[] {
     );
 }
 
-function main(argv: string[]) {
+export function main(argv: string[]) {
   const option = (name: string) => argv[argv.indexOf(name) + 1];
   const root = path.resolve(option("--root") ?? fileURLToPath(new URL("../", import.meta.url)));
   let reports = measureBuild(root);

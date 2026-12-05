@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Component tests import through the same `@/` and `@content` aliases as the app.
+  resolve: { tsconfigPaths: true },
   test: {
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],
