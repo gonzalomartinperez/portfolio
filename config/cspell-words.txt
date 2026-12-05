@@ -248,4 +248,5 @@ noopener
 noreferrer
 referrerpolicy
 Diataxis
+jetbrains
 iphone

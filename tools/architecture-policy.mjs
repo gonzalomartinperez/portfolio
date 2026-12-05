@@ -3,7 +3,7 @@ const featureLayers = new Map([
   ["architecture-diagrams", new Set(["domain", "presentation"])],
   ["assistant", new Set(["domain", "application", "adapters", "presentation"])],
   ["hero", new Set(["domain", "adapters", "presentation"])],
-  ["project-gallery", new Set(["presentation"])],
+  ["project-gallery", new Set(["domain", "presentation"])],
   ["solar-system", new Set(["domain", "adapters", "presentation"])],
   ["technology-catalogue", new Set(["domain", "presentation"])],
   ["tool-carousel", new Set(["domain", "presentation"])],
@@ -100,6 +100,10 @@ export const contractPaths = new Set([
   "contracts/assistant-api/types.d.ts",
 ]);
 export const mediaPaths = new Set([
+  "media/companies/cooperativa-obrera.png",
+  "media/companies/pequeverso.png",
+  "media/companies/rampy.png",
+  "media/companies/teamcubation.png",
   "media/identity/avatar.png",
   "media/identity/portrait-source.png",
   "media/identity/portrait.avif",

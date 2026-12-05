@@ -14,7 +14,7 @@
   justify-content: center;
   gap: 0.05em;
   color: var(--accent);
-  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-family: var(--font-sans), sans-serif;
   font-size: clamp(5rem, 11vw, 10rem);
   font-weight: 600;
   letter-spacing: -0.06em;
