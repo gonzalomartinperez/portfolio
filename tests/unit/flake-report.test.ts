@@ -85,9 +85,65 @@ test("buildReport separates flaky from consistently failing tests", () => {
   );
   assert.equal(built.requiredFlaky, 2);
   assert.equal(built.total, 5);
-  assert.match(markdownSummary(built), /2 flaky, 1 consistently failing/);
+  assert.match(markdownSummary(built), /2 flaky, 1 consistently failing, 0 unexpected pass/);
   assert.match(markdownSummary(built), /\| flaky \| desktop \| 1 \| 1 \|/);
   assert.equal(markdownSummary(buildReport([], "x")).includes("| Flaky test"), false);
+});
+
+const withExpected = (expectedStatus: string, ...statuses: string[]) => ({
+  ...testCase("p", ...statuses),
+  expectedStatus,
+});
+const single = (title: string, ...tests: object[]) => ({
+  suites: [{ title: "x.spec.ts", specs: [{ title, tests }] }],
+});
+
+test("an expected failure is not a failure and an unexpected pass is a defect", () => {
+  const expectedFailure = collectRuns(single("known", withExpected("failed", "failed")));
+  assert.deepEqual([expectedFailure[0]?.passed, expectedFailure[0]?.failed], [1, 0]);
+  const built = buildReport(expectedFailure, "x");
+  assert.deepEqual(
+    [built.requiredFlaky, built.failing.length, built.unexpectedPasses.length],
+    [0, 0, 0],
+  );
+
+  const unexpected = buildReport(
+    collectRuns(single("stale", withExpected("failed", "passed"))),
+    "x",
+  );
+  assert.equal(unexpected.unexpectedPasses.length, 1);
+  assert.equal(unexpected.failing.length, 0);
+  assert.equal(unexpected.requiredFlaky, 0);
+  assert.match(markdownSummary(unexpected), /1 unexpected pass/);
+});
+
+test("a retry-pass is a flake and a skipped test is neutral", () => {
+  const retried = buildReport(collectRuns(single("retry", testCase("p", "failed", "passed"))), "x");
+  assert.equal(retried.requiredFlaky, 1);
+  assert.equal(retried.flaky[0]?.retried, 1);
+  assert.equal(retried.failing.length, 0);
+  const skipped = collectRuns(single("skip", withExpected("skipped", "skipped")));
+  assert.deepEqual([skipped[0]?.passed, skipped[0]?.failed, skipped[0]?.unexpectedPass], [0, 0, 0]);
+  const timedOut = buildReport(
+    collectRuns(single("slow", withExpected("failed", "timedOut"))),
+    "x",
+  );
+  assert.equal(timedOut.failing.length, 0);
+});
+
+test("--strict fails on an unexpected pass", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "flake-"));
+  const input = path.join(dir, "pw.json");
+  writeFileSync(input, JSON.stringify(single("stale", withExpected("failed", "passed"))));
+  const out = path.join(dir, "report.json");
+  assert.equal(
+    main(["report", input, "--out", out], {}, () => {}),
+    0,
+  );
+  assert.equal(
+    main(["report", input, "--out", out, "--strict"], {}, () => {}),
+    1,
+  );
 });
 
 test("quarantineCap is min(2%, 5) and at least one for a non-empty suite", () => {
