@@ -72,7 +72,7 @@ export function summarize(pages: Map<string, InlineScript[]>): HashReport {
   };
 }
 
-function htmlFiles(directory: string): string[] {
+export function htmlFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
     const full = path.join(directory, name);
     if (statSync(full).isDirectory()) return htmlFiles(full);
