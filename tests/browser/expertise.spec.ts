@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { certificateFiles } from "../../config/site";
 import { filomenaGallery } from "../../content/filomena-gallery";
-import { hydrated } from "./hydration.ts";
 
 for (const route of ["/work/filomena", "/es/work/filomena"]) {
   test(`${route} reviewed gallery screens remain available across filters`, async ({
@@ -65,9 +64,7 @@ for (const [route, label] of [
     const chips = page.getByText(label, { exact: true });
     await expect(chips).toHaveCount(0);
     // On a phone the full list stays collapsed until the visitor opens it.
-    const expand = page.getByRole("button", { name: /^(Show all|Ver las) \d+ / });
-    await hydrated(expand);
-    await expand.click();
+    await page.getByLabel(/^(Show all|Ver las) \d+ /).check({ force: true });
     const toolkit = page.locator("#home-tech-fintech").locator("..");
     for (const theme of ["dark", "light"]) {
       await page.evaluate((value) => {

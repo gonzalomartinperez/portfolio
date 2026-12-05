@@ -110,6 +110,7 @@ export function TechConstellation({
         </Link>
       </div>
       <CollapsibleCatalogue
+        id="home-technology-list"
         preview={
           <ul
             aria-label={locale === "es" ? "Tecnologías destacadas" : "Featured technologies"}

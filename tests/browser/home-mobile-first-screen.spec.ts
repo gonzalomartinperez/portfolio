@@ -60,28 +60,30 @@ for (const { path, skipToProjects } of routes) {
       expect(top).toBeLessThan(phone.height / 2);
     });
 
-    test("collapsed technology chips are inert until the list is opened", async ({ page }) => {
-      // The list does not depend on motion; skipping the live scene keeps the click deterministic.
+    test("collapsed technology chips add no tab stops until the list is opened", async ({
+      page,
+    }) => {
+      // The list does not depend on motion; skipping the live scene keeps the run deterministic.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
       const section = page.locator('section[aria-labelledby="technology-heading"]');
-      const toggle = section.locator("button[aria-controls]");
-      await hydrated(toggle);
+      const toggle = section.locator("input[aria-controls]");
+      const panel = section.locator(`#${await toggle.getAttribute("id")}-panel`);
       const tabbable = () =>
         section.evaluate(
           (element) =>
-            [...element.querySelectorAll<HTMLElement>("a[href], button")].filter(
-              (item) => item.getClientRects().length > 0 && !item.closest("[inert]"),
+            [...element.querySelectorAll<HTMLElement>("a[href], button, input")].filter(
+              (item) => item.getClientRects().length > 0,
             ).length,
         );
       // The explore link, the curated chips and the toggle: no chip from the full list.
-      const collapsed = await tabbable();
-      expect(collapsed).toBeLessThanOrEqual(18);
-      await expect(section.locator("[inert]")).toHaveCount(1);
-      await toggle.click();
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      await expect(section.locator("[inert]")).toHaveCount(0);
+      expect(await tabbable()).toBeLessThanOrEqual(18);
+      await expect(panel).toBeHidden();
+      await toggle.check({ force: true });
+      await expect(panel).toBeVisible();
       expect(await tabbable()).toBeGreaterThan(100);
+      await toggle.uncheck({ force: true });
+      await expect(panel).toBeHidden();
     });
   });
 }
