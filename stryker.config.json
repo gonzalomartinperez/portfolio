@@ -22,12 +22,8 @@
     ".claude",
     ".agents",
     ".codex",
-    "docs",
-    "media",
-    "public",
     ".next",
     ".artifacts",
-    "tests/browser",
     "tools/api-contract",
     "reports"
   ],
