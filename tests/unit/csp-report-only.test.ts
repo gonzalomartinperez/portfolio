@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   collectPageHashes,
   coverageGaps,
@@ -11,6 +11,7 @@ import {
   reportOnlyHeader,
   routeOfHtml,
   routeRule,
+  run,
   scriptPolicy,
   withReportOnlyRules,
 } from "../../tools/csp-report-only.ts";
@@ -91,4 +92,27 @@ test("coverageGaps reports a missing rule and an uncovered inline script", () =>
 
 test("largestPolicyBytes is zero without Report-Only rules", () => {
   assert.equal(largestPolicyBytes(manifest()), 0);
+});
+
+test("run writes the rules into routes-manifest.json and --check verifies them", () => {
+  const build = mkdtempSync(path.join(tmpdir(), "csp-build-"));
+  const app = path.join(build, "server", "app");
+  mkdirSync(app, { recursive: true });
+  writeFileSync(path.join(app, "index.html"), page("one"));
+  const file = path.join(build, "routes-manifest.json");
+  writeFileSync(file, JSON.stringify(manifest()));
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    assert.equal(run([build]), 0);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).headers.length, 2);
+    assert.equal(run(["--check", build]), 0);
+    // A page that changed after the rules were written is no longer covered.
+    writeFileSync(path.join(app, "index.html"), page("one", "changed"));
+    assert.equal(run(["--check", build]), 1);
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/is not in the policy/));
+  } finally {
+    log.mockRestore();
+    error.mockRestore();
+  }
 });

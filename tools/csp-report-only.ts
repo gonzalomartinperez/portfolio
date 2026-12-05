@@ -106,7 +106,7 @@ export function largestPolicyBytes(manifest: RoutesManifest): number {
   return Math.max(0, ...sizes);
 }
 
-function run(argv: string[]): number {
+export function run(argv: string[]): number {
   const check = argv.includes("--check");
   const buildDirectory = argv.find((arg) => !arg.startsWith("--")) ?? ".next";
   const appDirectory = path.join(buildDirectory, "server", "app");
