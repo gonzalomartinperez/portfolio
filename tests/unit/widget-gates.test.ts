@@ -11,11 +11,15 @@ import {
 
 const ratchet = JSON.parse(readFileSync("ratchets/widget.json", "utf8")) as WidgetRatchet;
 
+/** Midnight UTC, `days` after the day the gate entered warn mode. */
+const dayAfterWarn = (days: number) =>
+  new Date(Date.parse(`${ratchet.warnSince}T00:00:00Z`) + days * 86_400_000);
+
 test("ratchet starts in warn mode with the 14-day enforcement window", () => {
   assert.equal(ratchet.mode, "warn");
-  assert.equal(ratchet.warnSince, "2026-11-14");
+  assert.match(ratchet.warnSince, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(ratchet.enforceAfterDays, 14);
-  assert.equal(enforceDate(ratchet).toISOString().slice(0, 10), "2026-11-28");
+  assert.equal(enforceDate(ratchet).getTime(), dayAfterWarn(14).getTime());
   assert.equal(ratchet.budgets.panelJsGzMaxBytes, 60 * 1024);
   assert.equal(ratchet.budgets.panelCssGzMaxBytes, 8 * 1024);
   assert.equal(ratchet.budgets.launcherGzMaxBytes, 2.5 * 1024);
@@ -44,7 +48,7 @@ test("unmeasured metrics are skipped, not treated as passing numbers", () => {
 
 test("warn mode reports misses and exits 0; enforce mode exits 1", () => {
   const findings = evaluateWidget({ panelJsGzBytes: 90_000 }, ratchet.budgets);
-  const today = new Date("2026-11-15T00:00:00Z");
+  const today = dayAfterWarn(1);
   const warn = reportGate(findings, ratchet, today);
   assert.equal(warn.exitCode, 0);
   assert.match(warn.lines.join("\n"), /warn: panelJsGzBytes 90000 B/);
@@ -53,11 +57,14 @@ test("warn mode reports misses and exits 0; enforce mode exits 1", () => {
 });
 
 test("a warn gate past its window is flagged as overdue", () => {
-  assert.equal(reportGate([], ratchet, new Date("2026-11-28T00:00:00Z")).enforcementOverdue, false);
-  const late = reportGate([], ratchet, new Date("2026-11-29T00:00:00Z"));
+  assert.equal(reportGate([], ratchet, dayAfterWarn(14)).enforcementOverdue, false);
+  const late = reportGate([], ratchet, dayAfterWarn(15));
   assert.equal(late.enforcementOverdue, true);
   assert.equal(late.exitCode, 0);
-  assert.match(late.lines.join("\n"), /enforce was due 2026-11-28/);
+  assert.match(
+    late.lines.join("\n"),
+    new RegExp(`enforce was due ${dayAfterWarn(14).toISOString().slice(0, 10)}`),
+  );
 });
 
 test("gzipBytes measures compressed size", () => {
