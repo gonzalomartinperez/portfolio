@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "language": "en-US,es",
+  "import": ["@cspell/dict-es-es/cspell-ext.json"],
+  "dictionaryDefinitions": [
+    {
+      "name": "project-words",
+      "path": "./config/cspell-words.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": ["project-words", "software-terms", "companies"],
+  "files": ["content/**/*.{ts,md}", "content/cv-public.json", "docs/**/*.md", "*.md"],
+  "ignorePaths": ["docs/content-archive/**", "docs/master-plan/**", "node_modules", ".next"],
+  "overrides": [
+    {
+      "filename": "content/en/**",
+      "language": "en-US"
+    }
+  ],
+  "useGitignore": true
+}

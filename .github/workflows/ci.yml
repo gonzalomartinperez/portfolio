@@ -416,19 +416,24 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:7852dc5a7d72f5fe458a597d690f6c42fbc8e9e26ddfa95f8e6ef552558d9bbf
+      options: --init --ipc=host
+    timeout-minutes: 20
     env:
       CI_ARTIFACT_SHA256: ${{ needs.build.outputs.archive_sha256 }}
+      PLAYWRIGHT_SKIP_BROWSER_GC: "1"
     steps:
-      - name: Harden the runner (egress audit)
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
-        with:
-          egress-policy: audit
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Align the isolated browser checkout
+        run: |
+          chown -- "$(id -u):$(id -g)" "$HOME"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rev-parse --show-toplevel
       - name: Set up Node.js LTS
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -454,6 +459,18 @@ jobs:
         run: |
           npm run test:budget
           npm run test:rendered
+      - name: Verify every preinstalled browser runtime
+        run: node tools/check-browser-runtime.mjs
+      - name: Run the Lighthouse gate on the home route (no3d lane, 3 runs, warn mode)
+        run: node tools/lighthouse-gate.ts --routes / --lanes no3d --runs 3 --out .artifacts/lighthouse
+      - name: Retain Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-pr
+          path: .artifacts/lighthouse
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify tracked sources remain unchanged
         run: git diff --exit-code
 

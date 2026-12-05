@@ -4,7 +4,16 @@ import { pathToFileURL } from "node:url";
 import { parseDocument } from "yaml";
 
 const CORE = ["workflows", "secrets", "quality", "build", "hosting", "browser", "performance"];
-const NIGHTLY = ["prepare", "quality", "browser", "visual", "links", "bundle"];
+const NIGHTLY = [
+  "prepare",
+  "quality",
+  "browser",
+  "visual",
+  "links",
+  "bundle",
+  "dast",
+  "lighthouse",
+];
 const CORE_NAMES = {
   policy: "Branch policy",
   quality: "Quality checks",
@@ -23,6 +32,8 @@ const NIGHTLY_NAMES = {
   visual: "Nightly visual checks",
   links: "Nightly link checks",
   bundle: "Nightly bundle checks",
+  dast: "Nightly ZAP baseline scan",
+  lighthouse: "Nightly Lighthouse gate",
   checks: "Nightly required checks",
 };
 // Core runs the four-shard journey lane for pull requests into develop and eight shards otherwise.
@@ -370,6 +381,8 @@ export function validateWorkflowPolicy(source, { profile } = {}) {
           visual: ["quality"],
           links: ["quality"],
           bundle: ["quality"],
+          dast: ["quality"],
+          lighthouse: ["quality"],
         };
   for (const id of profile === "core" ? ["policy", "security", ...CORE] : prerequisites) {
     const required = [...(profile === "core" ? ["classify"] : []), ...(dependencies[id] ?? [])];

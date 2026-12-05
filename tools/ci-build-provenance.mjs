@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const archiveName = "portfolio-production-build.tar.gz";
 const receiptName = "portfolio-build-provenance.json";
 const repository = "gonzalomartinperez/portfolio";
-const ingest = "https://127.0.0.1:3160/api/v1/analytics/events";
+export const ingest = "https://127.0.0.1:3160/api/v1/analytics/events";
 const assistant = "https://assistant.gonzalomartinperez.com";
 const configFiles = [
   ".nvmrc",

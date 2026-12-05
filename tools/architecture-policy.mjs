@@ -85,6 +85,7 @@ export const configPaths = new Set([
   "config/locales.ts",
   "config/routes.ts",
   "config/site.ts",
+  "config/cspell-words.txt",
   "config/solar-textures.ts",
 ]);
 export const contractPaths = new Set([
