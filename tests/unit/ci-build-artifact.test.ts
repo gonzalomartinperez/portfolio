@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { type TestContext, test } from "vitest";
-import { transferBuild as transferBuildJs } from "../../tools/ci-build-artifact.mjs";
+import { transferBuild as transferBuildJs } from "../../tools/ci-build-artifact.ts";
 
 const transferBuild = transferBuildJs as (options: {
   root: string;

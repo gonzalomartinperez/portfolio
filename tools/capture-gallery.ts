@@ -2,7 +2,7 @@
  * Captures the README gallery from a running production build.
  *
  * Usage: `npm run build && npm run start`, then in another shell
- * `node tools/capture-gallery.mjs`. GALLERY_ORIGIN selects the server (default
+ * `node tools/capture-gallery.ts`. GALLERY_ORIGIN selects the server (default
  * http://127.0.0.1:3000) and GALLERY_ONLY a comma-separated subset of shot names.
  *
  * Shots render at twice the CSS resolution and are encoded as WebP by Chromium itself, so no
@@ -21,11 +21,19 @@ const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
 const mobile = devices["Pixel 7"];
 const encodedWidth = { desktop: 1920, mobile: 780 };
 const quality = 0.86;
-const hero = (progress) => `?sceneProgress=${progress}&sceneTime=0`;
+const hero = (progress: number) => `?sceneProgress=${progress}&sceneTime=0`;
 
-/** @typedef {{ name: string, device: "desktop" | "mobile", theme: "dark" | "light", route: string, reveal?: string, waitFor?: string, click?: string, explore?: string | null }} Shot */
-/** @type {Shot[]} */
-const shots = [
+type Shot = {
+  name: string;
+  device: "desktop" | "mobile";
+  theme: "dark" | "light";
+  route: string;
+  reveal?: string;
+  waitFor?: string;
+  click?: string;
+  explore?: string | null;
+};
+const shots: Shot[] = [
   { name: "home-hero-dark", device: "desktop", theme: "dark", route: `/${hero(0)}` },
   { name: "home-hero-light", device: "desktop", theme: "light", route: `/${hero(0)}` },
   { name: "home-hero-es-light", device: "desktop", theme: "light", route: `/es${hero(0)}` },
@@ -113,7 +121,7 @@ const browser = await chromium.launch({
 const encoder = await browser.newPage();
 
 /** Downscales with high-quality smoothing and returns WebP bytes. */
-async function encodeWebp(png, width) {
+async function encodeWebp(png: Buffer, width: number) {
   const base64 = await encoder.evaluate(
     async ({ source, width, quality }) => {
       const response = await fetch(`data:image/png;base64,${source}`);
@@ -121,6 +129,7 @@ async function encodeWebp(png, width) {
       const height = Math.round((bitmap.height * width) / bitmap.width);
       const canvas = new OffscreenCanvas(width, height);
       const context = canvas.getContext("2d");
+      if (!context) throw new Error("2D canvas context unavailable");
       context.imageSmoothingQuality = "high";
       context.drawImage(bitmap, 0, 0, width, height);
       const blob = await canvas.convertToBlob({ type: "image/webp", quality });

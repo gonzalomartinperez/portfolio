@@ -15,7 +15,7 @@ first reconcile the approved bilingual editorial source with its verified facts,
 then run the manual export with explicit local input arguments:
 
 ```sh
-node tools/export-cv.mjs <approved-editorial-json> <verified-facts-json> <reviewed-release-manifest>
+node tools/export-cv.ts <approved-editorial-json> <verified-facts-json> <reviewed-release-manifest>
 ```
 
 After copying the reviewed PDFs, verify the public projection and PDF bytes

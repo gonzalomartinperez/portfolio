@@ -64,7 +64,7 @@ jobs:
       - name: Build the production site
         run: npm run build
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       - name: Measure Chromium (4x CPU) and WebKit iPhone
         run: npx playwright test --config playwright.gpu-proxy.config.ts
       - name: Compare with the previous release
