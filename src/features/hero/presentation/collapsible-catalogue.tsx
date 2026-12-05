@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { buttonVariants } from "@/shared/ui/button";
 import styles from "./tech-constellation.module.css";
 
 /**
@@ -24,9 +25,14 @@ export function CollapsibleCatalogue({
   const panelId = `${id}-panel`;
   return (
     <div className={styles.collapsible}>
-      <input aria-controls={panelId} className={styles.toggleInput} id={id} type="checkbox" />
+      <input
+        aria-controls={panelId}
+        className={`sr-only ${styles.toggleInput}`}
+        id={id}
+        type="checkbox"
+      />
       <div className={styles.preview}>{preview}</div>
-      <label className={styles.toggle} htmlFor={id}>
+      <label className={`${buttonVariants({ variant: "outline" })} ${styles.toggle}`} htmlFor={id}>
         <span className={styles.expand}>{expandLabel}</span>
         <span className={styles.collapse}>{collapseLabel}</span>
       </label>

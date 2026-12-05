@@ -106,23 +106,13 @@
   .preview {
     display: block;
   }
-  /* The native checkbox stays focusable but invisible; its label is the visible control. */
+  /* The native checkbox stays focusable (sr-only); its label is the visible button. */
   .toggleInput {
     display: block;
-    height: 1px;
-    opacity: 0;
-    position: absolute;
-    width: 1px;
   }
   .toggle {
-    align-items: center;
-    border: 1px solid var(--line-subtle);
-    border-radius: 0.6rem;
-    cursor: pointer;
     display: inline-flex;
     justify-self: center;
-    min-height: 44px;
-    padding: 0.5rem 1rem;
   }
   .toggleInput:focus-visible ~ .toggle {
     outline: 2px solid var(--accent);
