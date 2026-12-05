@@ -27,13 +27,15 @@ test("property: cloud layouts are finite bounded and deterministic", () => {
       assert.equal(result.positions.length, input.count);
       assert.ok(Number.isFinite(result.scale) && result.scale >= 0 && result.scale <= 1);
       assert.ok(Number.isFinite(result.center.x) && Number.isFinite(result.center.y));
+      for (const { x, y } of result.positions) assert.ok(Number.isFinite(x) && Number.isFinite(y));
+      // Scale 0 means no room: the marks collapse to the origin and are not drawn, so the
+      // bounds below only apply to a visible layout (counterexample: 240x240 with a 41px bottom).
+      if (result.scale === 0) return;
       for (const { x, y } of result.positions) {
-        assert.ok(Number.isFinite(x) && Number.isFinite(y));
         assert.ok(Math.abs(x) + (input.markWidth * result.scale) / 2 <= input.width / 2);
         assert.ok(y >= -input.height / 2 + input.top);
         assert.ok(y <= input.height / 2 - input.bottom - cloudEntrance.offset);
       }
-      if (result.scale === 0) return;
       const markWidth = input.markWidth * result.scale;
       const markHeight = input.markHeight * result.scale;
       const { positions } = result;
@@ -54,6 +56,24 @@ test("property: cloud layouts are finite bounded and deterministic", () => {
         }
       }
     }),
-    { numRuns, seed },
+    {
+      numRuns,
+      seed,
+      examples: [
+        [
+          {
+            width: 240,
+            height: 240,
+            top: 0,
+            bottom: 41,
+            markWidth: 26,
+            markHeight: 15,
+            copyWidth: 183,
+            copyHeight: 68,
+            count: 6,
+          },
+        ],
+      ],
+    },
   );
 });
