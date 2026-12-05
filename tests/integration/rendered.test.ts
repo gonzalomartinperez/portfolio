@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, test } from "vitest";
-import { localTestOrigin, startTestServer } from "../../tools/test-server.mjs";
+import { localTestOrigin, startTestServer } from "../../tools/test-server.ts";
 
 /**
  * Integration tests over the production server.

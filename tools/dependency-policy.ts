@@ -7,20 +7,43 @@ const repository = "gonzalomartinperez/portfolio";
 const botId = 49699333;
 const patchTools = new Set(["@types/react", "@types/react-dom"]);
 const shaPattern = /^[a-f0-9]{40}$/;
-const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const bot = (user) => user?.login === "dependabot[bot]" && user?.id === botId;
-const version = (value) =>
+// GitHub API and npm manifest payloads are untrusted JSON whose shape is validated at runtime
+// by the checks below, so they are deliberately loosely typed.
+// biome-ignore lint/suspicious/noExplicitAny: untrusted JSON validated at runtime
+type Json = any;
+type Api = (path: string, body?: Json) => Promise<Json>;
+type Readiness = {
+  status: string;
+  automation: string;
+  reason?: string;
+  nativeAutoMergeEnabled?: boolean;
+  requiredApprovals?: number;
+};
+const plain = (value: unknown): value is Json =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const bot = (user: Json) => user?.login === "dependabot[bot]" && user?.id === botId;
+const version = (value: unknown): number[] | null =>
   typeof value === "string" && /^[1-9]\d*\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value)
     ? value.split(".").map(Number)
     : null;
 
-function omitTools(value, names) {
+function omitTools(value: unknown, names: string[]): Json {
   if (!plain(value)) return null;
   return Object.fromEntries(Object.entries(value).filter(([name]) => !names.includes(name)));
 }
 
 /** A candidate still needs the separate protection, review and exact-head CI gates. */
-export function classifyUpdate({ before, after, beforeLock, afterLock }) {
+export function classifyUpdate({
+  before,
+  after,
+  beforeLock,
+  afterLock,
+}: {
+  before: Json;
+  after: Json;
+  beforeLock: Json;
+  afterLock: Json;
+}): string {
   if (![before, after, beforeLock, afterLock].every(plain)) return "manual-invalid-json";
   if (!plain(before.devDependencies) || !plain(after.devDependencies))
     return "manual-invalid-manifest";
@@ -98,7 +121,12 @@ export function classifyUpdate({ before, after, beforeLock, afterLock }) {
     : "manual-transitive-or-lock-change";
 }
 
-export function identityReason(pr, commits, files, currentBase) {
+export function identityReason(
+  pr: Json,
+  commits: Json,
+  files: Json,
+  currentBase: unknown,
+): string | null {
   if (
     pr?.state !== "open" ||
     pr.draft ||
@@ -131,7 +159,7 @@ export function identityReason(pr, commits, files, currentBase) {
     pr.changed_files !== files.length ||
     !["package.json", "package-lock.json"].every((path) =>
       files.some(
-        (file) =>
+        (file: Json) =>
           file.filename === path &&
           file.status === "modified" &&
           !file.previous_filename &&
@@ -144,7 +172,7 @@ export function identityReason(pr, commits, files, currentBase) {
 }
 
 /** Read only GitHub metadata and JSON blobs; never install or execute PR code. */
-export async function reviewDependency(api, number) {
+export async function reviewDependency(api: Api, number: number): Promise<string> {
   const root = `/repos/${repository}`;
   const pr = await api(`${root}/pulls/${number}`);
   const [commits, files, branch] = await Promise.all([
@@ -154,11 +182,11 @@ export async function reviewDependency(api, number) {
   ]);
   const reason = identityReason(pr, commits, files, branch?.object?.sha);
   if (reason) return reason;
-  const trees = new Map();
-  const read = async (ref, path) => {
+  const trees = new Map<string, Promise<Json>>();
+  const read = async (ref: string, path: string) => {
     if (!trees.has(ref)) trees.set(ref, api(`${root}/git/trees/${ref}`));
     const tree = await trees.get(ref);
-    const entries = tree?.tree?.filter((entry) => entry.path === path);
+    const entries = tree?.tree?.filter((entry: Json) => entry.path === path);
     if (
       tree?.truncated !== false ||
       entries?.length !== 1 ||
@@ -182,7 +210,7 @@ export async function reviewDependency(api, number) {
       .update(`blob ${bytes.length}\0`)
       .update(bytes)
       .digest("hex");
-    const headFile = files.find((file) => file.filename === path);
+    const headFile = files.find((file: Json) => file.filename === path);
     if (
       bytes.length !== value.size ||
       value.sha !== entries[0].sha ||
@@ -221,7 +249,7 @@ const protectionQuery = `query { repository(owner:"gonzalomartinperez",name:"por
 }}`;
 
 /** Visibility probe only; it neither changes protection nor enables automation. */
-export async function inspectReadiness(api) {
+export async function inspectReadiness(api: Api): Promise<Readiness> {
   try {
     const [settings, metadata] = await Promise.all([
       api(`/repos/${repository}`),
@@ -243,7 +271,7 @@ export async function inspectReadiness(api) {
       !Array.isArray(rule.requiredStatusChecks) ||
       !["ci-gate"].every((name) =>
         rule.requiredStatusChecks.some(
-          (check) => check.context === name && check.app?.databaseId === 15368,
+          (check: Json) => check.context === name && check.app?.databaseId === 15368,
         ),
       )
     )
@@ -264,7 +292,7 @@ export async function inspectReadiness(api) {
 }
 
 /** Only GET metadata or a fixed GraphQL query is allowed; mutation is not a capability. */
-export function createMetadataReader(token, request = fetch) {
+export function createMetadataReader(token: string, request: typeof fetch = fetch): Api {
   return async (path, body) => {
     if (
       body
@@ -293,7 +321,7 @@ export function createMetadataReader(token, request = fetch) {
 
 async function main() {
   if (process.env.GITHUB_REPOSITORY !== repository) throw new Error("Unexpected repository");
-  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH as string, "utf8"));
   if (!process.env.GITHUB_TOKEN) throw new Error("Missing workflow token");
   const api = createMetadataReader(process.env.GITHUB_TOKEN);
   if (event.inputs?.mode === "inspect" || process.env.DEPENDENCY_INSPECT === "true") {

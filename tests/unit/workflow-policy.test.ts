@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { stringify } from "yaml";
-import { validateWorkflowPolicy } from "../../tools/workflow-policy.mjs";
+import { validateWorkflowPolicy } from "../../tools/workflow-policy.ts";
 
 // Negative cases deliberately mutate unvalidated JSON into invalid shapes.
 // biome-ignore lint/suspicious/noExplicitAny: validator fixtures must permit malformed fields.
@@ -124,7 +124,7 @@ function fixture(profile = "core"): MutableFixture {
   if (profile === "core") {
     const lane = `\${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && needs.classify.outputs.profile == 'docs' && 'pr' || 'full' }}`;
     jobs.build.steps.push({
-      run: "node tools/browser-ci-planner.mjs",
+      run: "node tools/browser-ci-planner.ts",
       env: { BROWSER_LANE: lane },
     });
     jobs.browser.env = { BROWSER_LANE: lane };

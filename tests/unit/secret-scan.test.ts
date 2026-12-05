@@ -9,7 +9,7 @@ import {
   historicalProvenanceExceptions,
   isCanonicalSkillLink,
   scanSecrets,
-} from "../../tools/secret-scan.mjs";
+} from "../../tools/secret-scan.ts";
 
 const binary = process.env.GITLEAKS_BIN || "gitleaks";
 // Deliberately not a provider key. A test-only rule proves detection without credentials.
@@ -51,6 +51,14 @@ test("accepts a clean tracked tree and ignores untracked private files", (t) => 
   writeFileSync(path.join(root, ".gitignore"), ".env.local\n");
   writeFileSync(path.join(root, ".env.local"), marker);
   git(root, "add", ".gitignore");
+  assert.deepEqual(scan(root), { fileCount: 2 });
+});
+
+test("a locally deleted tracked file does not fail the scan", (t) => {
+  const root = fixture(t);
+  writeFileSync(path.join(root, "gone.txt"), "clean\n");
+  git(root, "add", "gone.txt");
+  rmSync(path.join(root, "gone.txt"));
   assert.deepEqual(scan(root), { fileCount: 2 });
 });
 
@@ -209,7 +217,7 @@ test("scanner errors and their raw output never reach CLI logs", (t) => {
   chmodSync(fake, 0o700);
   const result = spawnSync(
     process.execPath,
-    [fileURLToPath(new URL("../../tools/secret-scan.mjs", import.meta.url))],
+    [fileURLToPath(new URL("../../tools/secret-scan.ts", import.meta.url))],
     {
       cwd: root,
       env: { ...process.env, GITLEAKS_BIN: fake },

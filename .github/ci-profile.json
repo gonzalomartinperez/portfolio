@@ -60,17 +60,17 @@
         ".nvmrc",
         ".npmrc",
         "tools/build-info.ts",
-        "tools/ci-build-*.mjs",
-        "tools/smoke-test.mjs",
-        "tools/test-server.mjs",
-        "tools/test-site.mjs"
+        "tools/ci-build-*.ts",
+        "tools/smoke-test.ts",
+        "tools/test-server.ts",
+        "tools/test-site.ts"
       ],
       "adds": ["quality", "hosting"],
       "budgetP50Minutes": 6,
       "budgetP95Minutes": 10
     },
     "contract": {
-      "paths": ["contracts/**", "tools/api-contract/**", "tools/check-assistant-contract.mjs"],
+      "paths": ["contracts/**", "tools/api-contract/**", "tools/check-assistant-contract.ts"],
       "adds": ["quality", "coverage", "mutation", "build", "hosting", "browser", "performance"],
       "budgetP50Minutes": 7,
       "budgetP95Minutes": 12

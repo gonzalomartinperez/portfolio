@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "vitest";
-import { freezeCandidate, writeCandidateOutput } from "../../tools/nightly-candidate.mjs";
+import { freezeCandidate, writeCandidateOutput } from "../../tools/nightly-candidate.ts";
 
 const source = "a".repeat(40);
 const head = "b".repeat(40);
@@ -24,7 +24,7 @@ function fixture(overrides: Record<string, string | Error | undefined> = {}) {
     if (Object.hasOwn(overrides, command)) {
       const result = overrides[command];
       if (result instanceof Error) throw result;
-      return result;
+      return result as string;
     }
     if (command === "rev-parse --is-shallow-repository") return "false";
     if (command === `rev-parse --verify --end-of-options ${source}^{commit}`) return source;

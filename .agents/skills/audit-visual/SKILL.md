@@ -30,7 +30,7 @@ production build, never the live site. Pixel baselines come from the pinned CI c
 5. Screenshots for review: `page.screenshot` via a throwaway script, or `npx playwright screenshot` per
    width and theme; store under `.artifacts/`, not in git. Hero states use the QA clock
    `/?sceneProgress=<0..1>&sceneTime=0`.
-6. Gallery (only when requested): `node tools/capture-gallery.mjs` with `GALLERY_ORIGIN`; needs a real GPU
+6. Gallery (only when requested): `node tools/capture-gallery.ts` with `GALLERY_ORIGIN`; needs a real GPU
    for published quality. See `docs/gallery/README.md`.
 7. Score UI with the `designer-evaluator` agent (P1-P6 per theme) from the screenshots.
 

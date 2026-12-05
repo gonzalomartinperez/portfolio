@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { ingest } from "./ci-build-provenance.mjs";
+import { ingest } from "./ci-build-provenance.ts";
 
 /**
  * Strings that must never ship in client-reachable build output (guard G7). Gitleaks covers
@@ -39,11 +39,11 @@ export const forbiddenRules = Object.freeze([
 
 const textFile = /\.(?:js|mjs|css|html|json|txt|rsc|xml|svg|webmanifest)$/;
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const allowedToken = (value) =>
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const allowedToken = (value: string) =>
   new RegExp(`(?<![\\w./:%@-])${escapeRegExp(value)}(?=$|[\\s"'\`<>\\\\),;\\]}])`, "g");
 
-function* walk(directory) {
+function* walk(directory: string): Generator<string> {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) yield* walk(full);
@@ -52,15 +52,15 @@ function* walk(directory) {
 }
 
 /** Returns `{ file, rule }` findings for every forbidden string in the given text files. */
-export function findForbiddenStrings(directories, { root = process.cwd() } = {}) {
-  const findings = [];
+export function findForbiddenStrings(directories: string[], { root = process.cwd() } = {}) {
+  const findings: { file: string; rule: string }[] = [];
   let fileCount = 0;
   for (const directory of directories) {
-    let files;
+    let files: string[];
     try {
       files = [...walk(directory)];
     } catch (error) {
-      if (error.code === "ENOENT") continue;
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
       throw error;
     }
     for (const file of files) {
@@ -82,6 +82,6 @@ export function findForbiddenStrings(directories, { root = process.cwd() } = {})
 }
 
 /** Client-reachable output: shipped static assets and the prerendered HTML and flight payloads. */
-export function clientOutputDirectories(root) {
+export function clientOutputDirectories(root: string) {
   return [path.join(root, ".next", "static"), path.join(root, ".next", "server", "app")];
 }

@@ -8,10 +8,17 @@ import { fileURLToPath } from "node:url";
 export const PR_LANE_SHARDS = 4;
 export const FULL_LANE_SHARDS = 8;
 
-const separator = " › ";
-const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+/** Playwright's JSON discovery report is untrusted; parseDiscovery validates what it reads. */
+// biome-ignore lint/suspicious/noExplicitAny: validated by runtime guards in parseDiscovery
+type Json = any;
+type DiscoveredTest = { identity: string; project: string; file: string; selector: string };
+type WeightedTest = DiscoveredTest & { seconds: number; estimated: boolean };
+type Shard = { shard: number; seconds: number; tests: WeightedTest[] };
 
-function browserFile(file, rootDir) {
+const separator = " › ";
+const compare = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
+
+function browserFile(file: unknown, rootDir: unknown) {
   if (typeof file !== "string") throw new Error("Discovery has no test file");
   const normalized = file.replaceAll("\\", "/");
   const marker = normalized.indexOf("tests/browser/");
@@ -33,13 +40,13 @@ function browserFile(file, rootDir) {
   return relative;
 }
 
-export function parseDiscovery(report) {
+export function parseDiscovery(report: Json) {
   if (!report || !Array.isArray(report.suites) || report.errors?.length) {
     throw new Error("Invalid or unsuccessful Playwright discovery");
   }
-  const discovered = [];
+  const discovered: DiscoveredTest[] = [];
   const identities = new Set();
-  function visit(suite, titles) {
+  function visit(suite: Json, titles: string[] | null) {
     if (suite?.parallelMode === "serial" || suite?.mode === "serial") {
       throw new Error("Serial suites need whole-suite scheduling");
     }
@@ -56,7 +63,9 @@ export function parseDiscovery(report) {
       const file = browserFile(spec.file ?? suite.file, report.config?.rootDir);
       const titlePath = [...nestedTitles, spec.title];
       if (
-        titlePath.some((title) => typeof title !== "string" || !title || /[\r\n›]/u.test(title))
+        titlePath.some(
+          (title: unknown) => typeof title !== "string" || !title || /[\r\n›]/u.test(title),
+        )
       ) {
         throw new Error("Test titles must be unambiguous single-line selectors");
       }
@@ -86,13 +95,17 @@ export function parseDiscovery(report) {
   return discovered.sort((left, right) => compare(left.identity, right.identity));
 }
 
-function median(values) {
+function median(values: number[]) {
   const ordered = [...values].sort((left, right) => left - right);
   const middle = Math.floor(ordered.length / 2);
   return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
 }
 
-export function planShards(discovered, timings, shardCount = 8) {
+export function planShards(
+  discovered: DiscoveredTest[],
+  timings: Record<string, number>,
+  shardCount = 8,
+): Shard[] {
   if (!Number.isInteger(shardCount) || shardCount < 1) throw new Error("Invalid shard count");
   if (
     !discovered.length ||
@@ -106,15 +119,16 @@ export function planShards(discovered, timings, shardCount = 8) {
   const valid = Object.entries(timings).filter(
     ([, seconds]) => Number.isFinite(seconds) && seconds > 0,
   );
-  const fileSamples = new Map();
-  const projectSamples = new Map();
+  const fileSamples = new Map<string, number[]>();
+  const projectSamples = new Map<string, number[]>();
   for (const [identity, seconds] of valid) {
     const [project, file, ...title] = identity.split(separator);
     if (!project || !file?.startsWith("tests/browser/") || !title.length) continue;
-    for (const [samples, key] of [
+    const targets: [Map<string, number[]>, string][] = [
       [fileSamples, `${project}${separator}${file}`],
       [projectSamples, project],
-    ]) {
+    ];
+    for (const [samples, key] of targets) {
       const values = samples.get(key) ?? [];
       values.push(seconds);
       samples.set(key, values);
@@ -134,7 +148,7 @@ export function planShards(discovered, timings, shardCount = 8) {
       };
     })
     .sort((left, right) => right.seconds - left.seconds || compare(left.identity, right.identity));
-  const shards = Array.from({ length: shardCount }, (_, index) => ({
+  const shards: Shard[] = Array.from({ length: shardCount }, (_, index) => ({
     shard: index + 1,
     seconds: 0,
     tests: [],
@@ -154,7 +168,7 @@ export function planShards(discovered, timings, shardCount = 8) {
   return shards;
 }
 
-export function verifySelection(expected, actual) {
+export function verifySelection(expected: { identity: string }[], actual: { identity: string }[]) {
   const expectedIds = expected.map((test) => test.identity).sort(compare);
   const actualIds = actual.map((test) => test.identity).sort(compare);
   if (JSON.stringify(expectedIds) !== JSON.stringify(actualIds)) {
@@ -165,7 +179,7 @@ export function verifySelection(expected, actual) {
 const pixelBaselineFile = "tests/browser/visual.spec.ts";
 
 /** Pixel-baseline tests run only in the nightly visual job, never in PR browser shards. */
-export function excludePixelBaselines(discovered) {
+export function excludePixelBaselines(discovered: DiscoveredTest[]) {
   return discovered.filter((test) => test.file !== pixelBaselineFile);
 }
 
@@ -176,7 +190,7 @@ const visualFiles = new Set([
   "tests/browser/work-architecture.spec.ts",
 ]);
 
-export function partitionNightly(discovered) {
+export function partitionNightly(discovered: DiscoveredTest[]) {
   if (new Set(discovered.map((test) => test.identity)).size !== discovered.length)
     throw new Error("Nightly discovery must be unique");
   const visual = discovered.filter((test) => visualFiles.has(test.file));
@@ -187,7 +201,7 @@ export function partitionNightly(discovered) {
   return { visual, browser };
 }
 
-export function rejectSerialSource(source) {
+export function rejectSerialSource(source: string) {
   if (/\bdescribe\s*\.\s*serial\b/u.test(source) || /\bmode\s*:\s*["']serial["']/u.test(source)) {
     throw new Error("Explicit serial suites need whole-suite scheduling");
   }
@@ -196,7 +210,7 @@ export function rejectSerialSource(source) {
 function main() {
   const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const cli = path.join(repository, "node_modules/@playwright/test/cli.js");
-  const discover = (extra = []) =>
+  const discover = (extra: string[] = []) =>
     JSON.parse(
       execFileSync(process.execPath, [cli, "test", "--list", "--reporter=json", ...extra], {
         cwd: repository,
@@ -226,7 +240,7 @@ function main() {
     nightly ? ".artifacts/ci/nightly" : ".artifacts/ci/shards",
   );
   mkdirSync(destination, { recursive: true });
-  const verified = [];
+  const verified: DiscoveredTest[] = [];
   for (const shard of shards) {
     if (!shard.tests.length) throw new Error("Every CI shard must select at least one test");
     const list = path.join(destination, `${nightly ? "browser-" : ""}${shard.shard}.txt`);

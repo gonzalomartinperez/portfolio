@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "vitest";
-import { auditArchitecture, readArchitectureSources } from "../../tools/architecture.mjs";
+import { auditArchitecture, readArchitectureSources } from "../../tools/architecture.ts";
 
 const audit = (sources: Record<string, string | null>) =>
   auditArchitecture(new Map(Object.entries(sources)));
@@ -453,6 +453,7 @@ test("inner deterministic dates and injected clocks retain lexical binding seman
     "export function read(clock: { now(): number }) { for (const performance of [clock]) performance.now(); return 1; }",
     "export const labels = { Date: 'label', performance: 'label', now: 'label' };",
     "const { parse } = Date; export const read = (text: string) => parse(text);",
+    "const [first] = [1]; export const read = () => first;",
   ];
   for (const source of sources)
     assert.deepEqual(

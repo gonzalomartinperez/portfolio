@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 
-export async function startTestServer(port) {
+export async function startTestServer(port: number | string) {
   assert(/^\d{4,5}$/.test(String(port)), "Invalid test port");
   const processHandle = spawn(
     process.execPath,
@@ -11,7 +11,7 @@ export async function startTestServer(port) {
     { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
   );
   let output = "";
-  let error;
+  let error: Error | undefined;
   processHandle.on("error", (cause) => {
     error = cause;
   });
@@ -52,7 +52,7 @@ export async function startTestServer(port) {
   return { origin: `http://127.0.0.1:${port}`, stop };
 }
 
-export function localTestOrigin(value) {
+export function localTestOrigin(value: string) {
   const url = new URL(value);
   assert(
     url.protocol === "http:" && url.hostname === "127.0.0.1" && url.port,
