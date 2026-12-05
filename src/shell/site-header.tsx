@@ -18,7 +18,7 @@ function localeFromPath(pathname: string): Locale {
 }
 
 /**
- * `skipToProjects` carries the Home-only skip link text per language. The server layout supplies
+ * `skipToProjects` carries the Home-only skip link text per language; it replaces "Skip to content" there (PF-D10). The server layout supplies
  * it as props, so the strings travel in the page payload instead of the shared client bundle.
  */
 export function SiteHeader({ skipToProjects }: { skipToProjects?: Record<Locale, string> }) {
@@ -64,14 +64,16 @@ export function SiteHeader({ skipToProjects }: { skipToProjects?: Record<Locale,
 
   return (
     <>
-      {onHome && skipToProjects && (
+      {onHome && skipToProjects ? (
+        // On Home the hero is the first block, so the one skip link goes straight to the projects.
         <a className="skip-link" href="#projects" lang={htmlLang[locale]}>
           {skipToProjects[locale]}
         </a>
+      ) : (
+        <a className="skip-link" href="#main" lang={htmlLang[locale]}>
+          {copy.skipToContent}
+        </a>
       )}
-      <a className="skip-link" href="#main" lang={htmlLang[locale]}>
-        {copy.skipToContent}
-      </a>
       <header className={styles.header} ref={headerRef}>
         <div
           className={`frame ${styles.inner}`}

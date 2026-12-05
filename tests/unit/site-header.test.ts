@@ -86,14 +86,14 @@ describe("SiteHeader pinning", () => {
 });
 
 describe("SiteHeader skip links", () => {
-  test("Home offers a skip to projects link before the skip to content link", () => {
+  test("Home has one skip link, and it goes to the projects", () => {
     const view = mount(
       createElement(SiteHeader, {
         skipToProjects: { en: "Skip to projects", es: "Ir a los proyectos" },
       }),
     );
     const links = [...view.container.querySelectorAll("a.skip-link")];
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#projects", "#main"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#projects"]);
     expect(links[0].textContent).toBe("Skip to projects");
     view.unmount();
   });

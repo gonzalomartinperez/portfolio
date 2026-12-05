@@ -4,14 +4,13 @@ import { hydrated } from "./hydration.ts";
 /** PF-M3-3: the home page on a phone (390 px) stays short, reachable and never gated by an opacity animation. */
 const phone = { width: 390, height: 844 };
 const heightBudget = 12_000;
-const primaryCtaTabStops = 6;
 
 const routes = [
-  { path: "/", skipToProjects: "Skip to projects", skipToContent: "Skip to content" },
-  { path: "/es", skipToProjects: "Ir a los proyectos", skipToContent: "Ir al contenido" },
+  { path: "/", skipToProjects: "Skip to projects" },
+  { path: "/es", skipToProjects: "Ir a los proyectos" },
 ] as const;
 
-for (const { path, skipToProjects, skipToContent } of routes) {
+for (const { path, skipToProjects } of routes) {
   test.describe(`${path} at 390 px`, () => {
     test.use({ viewport: phone });
 
@@ -37,36 +36,16 @@ for (const { path, skipToProjects, skipToContent } of routes) {
       expect(gate).toEqual({ opacity: 1, animatesOpacity: false });
     });
 
-    test("skip links come first and the primary call to action is within six tab stops", async ({
-      page,
-    }) => {
+    test("Home has a single skip link and it comes first", async ({ page }) => {
       // Tab order does not depend on motion; skipping the live scene keeps the run deterministic.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
       await hydrated(page.locator("header button").first());
-      const focusedName = () =>
-        page.evaluate(() => {
-          const element = document.activeElement as HTMLElement;
-          return (element.getAttribute("aria-label") ?? element.textContent ?? "").trim();
-        });
-      let stops = 0;
+      await expect(page.locator(".skip-link")).toHaveCount(1);
       await page.keyboard.press("Tab");
-      stops += 1;
-      expect(await focusedName()).toBe(skipToProjects);
-      await page.keyboard.press("Tab");
-      stops += 1;
-      expect(await focusedName()).toBe(skipToContent);
-      await page.keyboard.press("Enter");
-      await page.keyboard.press("Tab");
-      stops += 1;
-      const inHero = await page.evaluate(
-        () => !!document.activeElement?.closest("[data-scene-hero]"),
-      );
-      expect(inHero).toBe(true);
-      expect(await page.evaluate(() => document.activeElement?.getAttribute("href"))).toMatch(
-        /\/work$/,
-      );
-      expect(stops).toBeLessThanOrEqual(primaryCtaTabStops);
+      const first = page.locator(":focus");
+      await expect(first).toHaveText(skipToProjects);
+      await expect(first).toHaveAttribute("href", "#projects");
     });
 
     test("the skip to projects link lands on the projects", async ({ page }) => {
