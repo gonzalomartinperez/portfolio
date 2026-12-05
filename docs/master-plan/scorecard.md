@@ -4,6 +4,8 @@ Part of the [master plan](README.md). Rubrics: [rubrics.md](rubrics.md) (ecosyst
 
 Scores marked **prov.** are planner estimates from the measured evidence; they are replaced by the first independent evaluator run (PF-M2-15) and rubric v2 is frozen once that run is recorded. Measured values are exact and dated 2026-11-09 at `develop` `0a1ff56`.
 
+> **Status note (2026-12-05).** Sections 1 to 3 hold the 2026-11-09 planner baselines. They are not the current scores. The independent audit of 2026-12-05 puts the current ranges at D1 84, D2 70, D3 68, D4 78, D5 80, D6 39-50, D7 68, D8 80, P1-P6 72-86 and R1-R7 82-88. D6 (performance) is the weakest axis. The first independent evaluator run (PF-M2-15) has not replaced the provisional values yet.
+
 ## 1. Lens 1: senior developer (D1-D8)
 
 | Axis | Baseline | Measured evidence | Target | Automatic measurement | Ratchet file |
