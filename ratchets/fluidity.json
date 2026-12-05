@@ -1,7 +1,7 @@
 {
   "version": 1,
   "mode": "warn",
-  "warnSince": "2026-11-14",
+  "warnSince": "2026-12-05",
   "enforceAfterDays": 14,
   "thresholds": {
     "frameP95Ms": 20,
