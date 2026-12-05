@@ -108,43 +108,33 @@
   }
   /* The native checkbox stays focusable but invisible; its label is the visible control. */
   .toggleInput {
-    appearance: none;
-    block-size: 1px;
     display: block;
-    inline-size: 1px;
-    margin: 0;
+    height: 1px;
     opacity: 0;
     position: absolute;
+    width: 1px;
   }
   .toggle {
     align-items: center;
-    background: transparent;
     border: 1px solid var(--line-subtle);
     border-radius: 0.6rem;
-    color: var(--text-primary);
     cursor: pointer;
     display: inline-flex;
-    font-size: 0.875rem;
-    justify-content: center;
     justify-self: center;
     min-height: 44px;
     padding: 0.5rem 1rem;
-  }
-  .toggle:hover {
-    border-color: var(--accent);
   }
   .toggleInput:focus-visible ~ .toggle {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
   .collapse,
+  .panel,
   .toggleInput:checked ~ .toggle .expand,
-  .toggleInput:checked ~ .preview,
-  .panel {
+  .toggleInput:checked ~ .preview {
     display: none;
   }
-  .toggleInput:checked ~ .toggle .collapse,
-  .toggleInput:checked ~ .panel {
+  .toggleInput:checked ~ .toggle .collapse {
     display: inline;
   }
   .toggleInput:checked ~ .panel {
