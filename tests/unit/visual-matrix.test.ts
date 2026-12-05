@@ -50,7 +50,11 @@ test("the visual project is isolated from the default projects and PR lanes", as
   assert.equal(visual?.testMatch, "visual.spec.ts");
   assert.match(String(visual?.snapshotPathTemplate), /__screenshots__\/\{projectName\}\//);
   for (const name of ["desktop", "mobile"]) {
-    assert.equal(projects.find((project) => project.name === name)?.testIgnore, "visual.spec.ts");
+    assert.ok(
+      [projects.find((project) => project.name === name)?.testIgnore]
+        .flat()
+        .includes("visual.spec.ts"),
+    );
   }
   const file = "tests/browser/visual.spec.ts";
   const kept = excludePixelBaselines([{ file }, { file: "tests/browser/routes.spec.ts" }]);
