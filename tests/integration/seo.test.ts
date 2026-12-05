@@ -3,7 +3,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { htmlLang, type Locale, localePath, locales } from "../../config/locales.ts";
 import { siteRoutes } from "../../config/routes.ts";
 import { siteUrl } from "../../config/site.ts";
-import { localTestOrigin, startTestServer } from "../../tools/test-server.mjs";
+import { localTestOrigin, startTestServer } from "../../tools/test-server.ts";
 
 /**
  * Search and structured-data contract over the production server (PF-M2-13).

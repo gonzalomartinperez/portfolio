@@ -109,11 +109,11 @@ export const mediaPaths = new Set([
   "media/identity/portrait-source.png",
   "media/identity/portrait.avif",
 ]);
-export const isSharedPresentation = (file) =>
+export const isSharedPresentation = (file: string) =>
   /^src\/shared\/(?:ui|identity|technology|navigation|contact|editorial)\//.test(file);
-export const isNeutralShared = (file) => /^src\/shared\/(?:ui|styles|motion)\//.test(file);
+export const isNeutralShared = (file: string) => /^src\/shared\/(?:ui|styles|motion)\//.test(file);
 
-export function placementViolation(file) {
+export function placementViolation(file: string): string | null {
   if (file.split("/").some((part) => !part || part === "." || part === ".."))
     return "unregistered module placement: source paths must be canonical";
   if (contentPaths.has(file) || configPaths.has(file) || contractPaths.has(file)) return null;
@@ -132,8 +132,26 @@ export function placementViolation(file) {
     if (featureFacades.has(relative)) return null;
     const [feature, layer, ...rest] = relative.split("/");
     if (!featureLayers.has(feature)) return "unregistered module placement: unknown feature";
-    if (rest.length && featureLayers.get(feature).has(layer)) return null;
+    if (rest.length && featureLayers.get(feature)?.has(layer)) return null;
     return "unregistered module placement: unknown feature layer or undeclared facade";
   }
   return "unregistered module placement: unknown source root or unregistered resource";
+}
+
+/** G10: the only JavaScript files that stay; see docs/master-plan/target-state.md section 7. */
+export const javascriptExceptions = new Set(["next.config.mjs", "postcss.config.mjs"]);
+
+/** G10: reason a tracked file is forbidden JavaScript, or null. */
+export function javascriptViolation(file: string): string | null {
+  return /\.(?:[cm]?js|jsx)$/.test(file) && !javascriptExceptions.has(file)
+    ? "JavaScript is forbidden outside the documented exceptions (G10)"
+    : null;
+}
+
+/** G10 over a list of tracked file paths. */
+export function javascriptViolations(files: string[]): string[] {
+  return files.flatMap((file) => {
+    const reason = javascriptViolation(file);
+    return reason ? [`${file}: ${reason}`] : [];
+  });
 }

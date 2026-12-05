@@ -56,7 +56,7 @@ jobs:
       - name: Build the production site
         run: npm run build
       - name: Verify every preinstalled browser runtime
-        run: node tools/check-browser-runtime.mjs
+        run: node tools/check-browser-runtime.ts
       - name: Regenerate every pixel baseline
         run: npx playwright test --project=visual --update-snapshots=all
       - name: Prove the new baselines are stable

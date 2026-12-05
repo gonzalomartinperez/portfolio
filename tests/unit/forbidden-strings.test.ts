@@ -3,12 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { onTestFinished, test } from "vitest";
-import { ingest } from "../../tools/ci-build-provenance.mjs";
+import { ingest } from "../../tools/ci-build-provenance.ts";
 import {
   clientOutputDirectories,
   findForbiddenStrings,
   forbiddenRules,
-} from "../../tools/forbidden-strings.mjs";
+} from "../../tools/forbidden-strings.ts";
 
 // Each probe is assembled at run time so this file never contains a key-shaped literal.
 const probes = {

@@ -9,7 +9,7 @@ type BiomeReport = {
 
 const ratchet = JSON.parse(
   readFileSync(new URL("../../ratchets/static.json", import.meta.url), "utf8"),
-) as { biomeWarnings: number; biomeInfos: number };
+) as { biomeWarnings: number; biomeInfos: number; mjsFiles: number };
 
 test("Biome warnings and infos stay within the static ratchet", () => {
   const report = execFileSync("npx", ["biome", "check", ".", "--reporter=json"], {
@@ -27,5 +27,18 @@ test("Biome warnings and infos stay within the static ratchet", () => {
   assert.ok(
     summary.infos <= ratchet.biomeInfos,
     `Biome infos ${summary.infos} exceed ${ratchet.biomeInfos}`,
+  );
+});
+
+test("tracked .mjs files stay within the static ratchet", () => {
+  const files = execFileSync("git", ["ls-files", "*.mjs"], {
+    cwd: new URL("../..", import.meta.url),
+    encoding: "utf8",
+  })
+    .split("\n")
+    .filter(Boolean);
+  assert.ok(
+    files.length <= ratchet.mjsFiles,
+    `.mjs files ${files.length} exceed ${ratchet.mjsFiles}: ${files.join(", ")}`,
   );
 });

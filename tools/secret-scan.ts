@@ -8,12 +8,13 @@ import {
   readlinkSync,
   realpathSync,
   rmSync,
+  type Stats,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clientOutputDirectories, findForbiddenStrings } from "./forbidden-strings.mjs";
+import { clientOutputDirectories, findForbiddenStrings } from "./forbidden-strings.ts";
 
 export const gitleaksVersion = "8.30.1";
 const findingsExitCode = 23;
@@ -47,7 +48,7 @@ export const historicalProvenanceExceptions = Object.freeze([
   "9d8219e725408495a381f195180e948edd53b3be:src/contracts/source.json:generic-api-key:3",
 ]);
 
-function git(root, args) {
+function git(root: string, args: string[]) {
   const result = spawnSync("git", ["-C", root, ...args], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -64,7 +65,7 @@ function git(root, args) {
  * Claude skill entries are relative links to tracked canonical skills, whose files are scanned
  * as regular tracked files; any other link still fails closed.
  */
-export function isCanonicalSkillLink(relative, target) {
+export function isCanonicalSkillLink(relative: string, target: string) {
   const name = relative
     .split(path.sep)
     .join("/")
@@ -72,7 +73,7 @@ export function isCanonicalSkillLink(relative, target) {
   return Boolean(name) && target === `../../.agents/skills/${name}`;
 }
 
-function snapshotTrackedFiles(root, snapshot) {
+function snapshotTrackedFiles(root: string, snapshot: string) {
   const files = git(root, ["ls-files", "--cached", "-z"]).split("\0").filter(Boolean);
   for (const file of new Set(files)) {
     const source = path.resolve(root, file);
@@ -80,12 +81,12 @@ function snapshotTrackedFiles(root, snapshot) {
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
       throw new Error("Secret scan rejected an unsafe tracked path.");
     }
-    let info;
+    let info: Stats;
     try {
       info = lstatSync(source);
     } catch (error) {
       // A locally deleted tracked file is still covered by the history scan.
-      if (error.code === "ENOENT") continue;
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
       throw new Error("Secret scan could not inspect a tracked file.");
     }
     if (info.isSymbolicLink() && isCanonicalSkillLink(relative, readlinkSync(source))) continue;
@@ -128,7 +129,7 @@ export function scanSecrets({
   try {
     const snapshot = path.join(temporary, "tracked");
     mkdirSync(snapshot);
-    let fileCount;
+    let fileCount: number;
     if (artifacts) {
       const staticRoot = path.join(root, ".next", "static");
       // Inspect parents too: a symlinked .next must not expose unrelated files.
@@ -138,7 +139,7 @@ export function scanSecrets({
       ) {
         throw new Error("Secret scan requires built .next/static artifacts.");
       }
-      function copyArtifacts(source, destination) {
+      function copyArtifacts(source: string, destination: string): number {
         let count = 0;
         mkdirSync(destination, { recursive: true });
         for (const entry of readdirSync(source, { withFileTypes: true })) {
@@ -156,12 +157,12 @@ export function scanSecrets({
       if (!readdirSync(staticRoot).length)
         throw new Error("Secret scan requires nonempty built static artifacts.");
       fileCount = copyArtifacts(path.join(root, ".next"), path.join(snapshot, "build"));
-      function optionalDirectory(directory) {
-        let info;
+      function optionalDirectory(directory: string) {
+        let info: Stats;
         try {
           info = lstatSync(directory);
         } catch (error) {
-          if (error.code === "ENOENT") return false;
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
           throw error;
         }
         if (!info.isDirectory())
