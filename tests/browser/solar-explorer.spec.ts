@@ -11,7 +11,7 @@ for (const locale of ["en", "es"]) {
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
-        await page.goto(`${locale === "es" ? "/es" : ""}/contact?solarDebug=1`);
+        await page.goto(`${locale === "es" ? "/es" : ""}/stack?solarDebug=1`);
         const canvas = page.locator("[data-solar-canvas]");
         await expect(page.locator("[data-solar-system]")).toHaveAttribute(
           "data-renderer",
@@ -95,7 +95,7 @@ test("the explorer dock steps through bodies and announces the selection", {
   tag: "@journey",
 }, async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto("/contact");
+  await page.goto("/stack");
   await expect(page.locator("[data-solar-system]")).toHaveAttribute("data-renderer", "webgl", {
     timeout: 25_000,
   });
