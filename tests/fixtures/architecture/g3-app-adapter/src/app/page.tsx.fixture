@@ -1,0 +1,1 @@
+import { mountScene } from "@/features/hero/adapters/scene-runtime"; export default mountScene;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "vitest";
@@ -72,7 +72,7 @@ test("legitimate composition, independent domain, adapters and resource imports 
       "src/app/page.tsx": 'import { View } from "@/views/home"; export default View;',
       "src/views/home.tsx": 'export { Hero } from "@/features/hero/presentation/hero-stage";',
       "src/features/hero/presentation/hero-stage.tsx":
-        '"use client"; import { orbit } from "../domain/orbit"; export const Hero = () => <div>{orbit}</div>;',
+        '"use client"; import { orbit } from "../domain/orbit"; // usePageMotionPaused\nexport const Hero = () => <div>{orbit}</div>;',
       "src/features/hero/domain/orbit.ts": "export const orbit = 1;",
       "src/features/solar-system/adapters/texture-versions.ts":
         'import "server-only"; import manifest from "../../../../public/manifest.json" with { type: "json" }; export default manifest;',
@@ -799,5 +799,114 @@ test("parity bare content alias retains server boundaries and missing-target err
       "content/index.ts": 'import "server-only"; export const value = 1;',
     }),
     [],
+  );
+});
+
+const fixtureRoot = path.resolve(import.meta.dirname, "../fixtures/architecture");
+/** Fixture directories mirror repository paths; every file carries a `.fixture` suffix. */
+function fixtureSources(name: string): Map<string, string | null> {
+  const sources = new Map<string, string | null>();
+  const visit = (directory: string) => {
+    for (const entry of readdirSync(path.join(fixtureRoot, name, directory), {
+      withFileTypes: true,
+    })) {
+      const relative = path.posix.join(directory, entry.name);
+      if (entry.isDirectory()) visit(relative);
+      else
+        sources.set(
+          relative.replace(/\.fixture$/, ""),
+          readFileSync(path.join(fixtureRoot, name, relative), "utf8"),
+        );
+    }
+  };
+  visit(".");
+  return sources;
+}
+
+const negativeFixtures: Record<string, RegExp> = {
+  "g1-presentation-adapter": /presentation cannot statically import adapters \(G1\)/,
+  "g3-app-adapter": /explicit entry file/,
+  "g3-app-media": /src\/app may import only .* \(G3\)/,
+  "g5-client-technologies": /cannot reach content\/technologies\.ts \(G5\)/,
+  "g6-process-env": /^src\/app\/page\.tsx: 1: process\.env is read only in config\/env\.ts \(G6\)/m,
+  "g9-webgl-view": /src\/views\/home\.tsx: 1: GPU contexts .* \(G9\)/,
+  "g11-transition-all": /card\.module\.css: 1: transition: all is forbidden \(G11\)/,
+  "g11-layout-transition": /transitions of layout properties are forbidden \(G11\)/,
+  "g11-layout-keyframes": /keyframes animating layout properties are forbidden \(G11\)/,
+  "g11-gsap": /home\.tsx: 1: gsap is forbidden \(G11\)/,
+  "g12-scene-without-hook": /scene components must read usePageMotionPaused \(G12\)/,
+  "g12-motion-storage-without-preference": /honour prefers-reduced-motion \(G12\)/,
+};
+
+for (const [name, reason] of Object.entries(negativeFixtures))
+  test(`negative fixture ${name} fails the guard`, () => {
+    assert.match(auditArchitecture(fixtureSources(name)).join("\n"), reason);
+  });
+
+test("the clean fixture passes every source rule", () => {
+  assert.deepEqual(auditArchitecture(fixtureSources("clean")), []);
+});
+
+test("G3 and G5 accept registered entries and enforce the client size budget", () => {
+  assert.deepEqual(
+    audit({
+      "src/app/page.tsx":
+        'import { Stage } from "@/features/hero/presentation/static-constellation"; export default Stage;',
+      "src/features/hero/presentation/static-constellation.tsx": "export const Stage = () => null;",
+    }),
+    [],
+  );
+  const large = `export const big = "${"x".repeat(21 * 1024)}";`;
+  rejects(
+    {
+      "src/shared/ui/client.tsx":
+        '"use client"; import { big } from "./big"; export const C = big;',
+      "src/shared/ui/big.ts": large,
+    },
+    /cannot reach src\/shared\/ui\/big\.ts, over 20 KB \(G5\)/,
+  );
+  assert.deepEqual(
+    audit({
+      "src/shared/ui/client.tsx":
+        '"use client"; import { big } from "./big"; export const C = big;',
+      "src/shared/ui/big.ts": `export const big = "${"x".repeat(20 * 1024 - 40)}";`,
+    }),
+    [],
+  );
+});
+
+test("G1 allows lazy and type-only presentation links, G9 allows registered scene code", () => {
+  assert.deepEqual(
+    audit({
+      "src/features/hero/presentation/static-constellation.tsx":
+        'import type { A } from "../adapters/gpu/a"; export const load = () => import("../adapters/gpu/a"); export type T = A;',
+      "src/features/hero/adapters/gpu/a.ts":
+        "export type A = number; export const r = new WebGLRenderer();",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    audit({
+      "src/shared/scene/scene-host.ts":
+        'export const c = (x: HTMLCanvasElement) => x.getContext("webgl2");',
+    }),
+    [],
+  );
+  rejects(
+    { "src/shared/ui/c.ts": 'export const c = (x: HTMLCanvasElement) => x.getContext("webgl2");' },
+    /\(G9\)/,
+  );
+  rejects({ "src/shared/ui/o.ts": "export const o = new OffscreenCanvas(1, 1);" }, /\(G9\)/);
+  rejects({ "src/shared/ui/g.ts": 'export const g = import("gsap/ScrollTrigger");' }, /\(G11\)/);
+});
+
+test("G11 accepts stylesheets that animate only compositor properties", () => {
+  assert.deepEqual(
+    audit({ "src/views/a.module.css": ".a { transition-property: opacity, transform; }" }),
+    [],
+  );
+  rejects(
+    { "src/views/a.module.css": ".a {\n  transition-property: margin-top;\n}" },
+    /a\.module\.css: 2: transitions of layout/,
   );
 });

@@ -5,7 +5,7 @@ import type { ArchitectureKind } from "./architecture-types";
  * site and enabled on demand; the Filomena case study (the owner's own public project) shows its
  * diagram. Layouts, copy and tests stay in the repository; flip a kind to `true` to show it.
  */
-export const architectureDiagramVisibility: Record<ArchitectureKind, boolean> = {
+const architectureDiagramVisibility: Record<ArchitectureKind, boolean> = {
   rampy: false,
   teamcubation: false,
   "cooperativa-obrera": false,

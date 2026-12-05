@@ -1,3 +1,4 @@
+import { env } from "@config/env";
 import { defaultLocale } from "@config/locales";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
@@ -32,11 +33,9 @@ export const viewport: Viewport = sharedViewport;
 const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}${motionScript}`;
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const assistantEnabled = isAssistantEnabled(process.env.ASSISTANT_ENABLED);
-  const analyticsEnabled = isAnalyticsEnabled(process.env.ANALYTICS_ENABLED);
-  const analyticsUrl = analyticsEnabled
-    ? analyticsEndpoint(process.env.ANALYTICS_INGEST_URL)
-    : null;
+  const assistantEnabled = isAssistantEnabled(env.assistantEnabled);
+  const analyticsEnabled = isAnalyticsEnabled(env.analyticsEnabled);
+  const analyticsUrl = analyticsEnabled ? analyticsEndpoint(env.analyticsIngestUrl) : null;
   return (
     <html className={fontClassName} lang={defaultLocale} suppressHydrationWarning>
       <head>

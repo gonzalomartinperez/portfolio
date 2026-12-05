@@ -1,0 +1,1 @@
+"use client"; import { technologies } from "../../../../content/technologies"; export const Carousel = () => technologies;

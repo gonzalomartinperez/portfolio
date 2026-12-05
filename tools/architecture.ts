@@ -5,11 +5,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import {
+  appImportViolation,
+  clientReachViolation,
   isNeutralShared,
   isSharedPresentation,
   javascriptViolations,
   placementViolation,
+  presentationAdapterViolation,
   publicEntries,
+  sourceRuleViolations,
 } from "./architecture-policy.ts";
 
 // Babel AST nodes are walked structurally and every access is guarded by a `type` check at
@@ -33,6 +37,7 @@ interface Binding extends DefaultInit {
 interface ImportRecord {
   specifier: string;
   runtime: boolean;
+  dynamic: boolean;
   line: number;
   target?: string | undefined;
 }
@@ -47,6 +52,7 @@ interface ModuleInfo {
 }
 
 const codePattern = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+const textPattern = /\.(?:[cm]?[jt]s|[jt]sx|css)$/;
 const nodeModules = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));
 
 export function readArchitectureSources(root: string): Sources {
@@ -58,7 +64,7 @@ export function readArchitectureSources(root: string): Sources {
       else
         sources.set(
           name,
-          codePattern.test(name) ? readFileSync(path.join(root, name), "utf8") : null,
+          textPattern.test(name) ? readFileSync(path.join(root, name), "utf8") : null,
         );
     }
   }
@@ -257,11 +263,11 @@ function dependencies(source: string, file: string): ModuleInfo {
     "setTimeout",
     "setInterval",
   ]);
-  function add(node: AstNode, specifier: AstNode, runtime: boolean): void {
+  function add(node: AstNode, specifier: AstNode, runtime: boolean, dynamic = false): void {
     if (specifier?.type !== "StringLiteral") {
       throw new Error(`${file}:${node.loc.start.line}: computed module imports cannot be audited`);
     }
-    imports.push({ specifier: specifier.value, runtime, line: node.loc.start.line });
+    imports.push({ specifier: specifier.value, runtime, dynamic, line: node.loc.start.line });
   }
   function visit(node: AstNode): void {
     if (!node || typeof node !== "object") return;
@@ -327,7 +333,7 @@ function dependencies(source: string, file: string): ModuleInfo {
             node.specifiers.some((item: AstNode) => item.exportKind !== "type")),
       );
     } else if (node.type === "ImportExpression") {
-      add(node, node.source, true);
+      add(node, node.source, true, true);
     } else if (node.type === "TSImportType") {
       add(node, node.argument ?? node.source, false);
     } else if (
@@ -398,6 +404,8 @@ function resolveInternal(from: string, specifier: string, sources: Sources): str
   return candidates.find((candidate) => sources.has(candidate));
 }
 
+const byteLength = (source: string | null | undefined) =>
+  typeof source === "string" ? Buffer.byteLength(source) : 0;
 const within = (file: string, directory: string) => file.startsWith(`${directory}/`);
 const feature = (file: string) => file.match(/^src\/features\/([^/]+)\//)?.[1];
 
@@ -511,6 +519,8 @@ export function auditArchitecture(sources: Sources): string[] {
     if (reason) violations.push(`${file}: ${reason}`);
     if (file.startsWith("media/") && (codePattern.test(file) || typeof source === "string"))
       violations.push(`${file}: media contains resources only`);
+    if (typeof source === "string")
+      violations.push(...sourceRuleViolations(file, source).map((reason) => `${file}: ${reason}`));
     if (!codePattern.test(file) || typeof source !== "string") continue;
     try {
       modules.set(file, dependencies(source, file));
@@ -544,7 +554,10 @@ export function auditArchitecture(sources: Sources): string[] {
         violations.push(
           `${file}:${dependency.line}: application modules cannot import tools or tests`,
         );
-      const reason = boundaryViolation(file, target, dependency.specifier, dependency.runtime);
+      const reason =
+        boundaryViolation(file, target, dependency.specifier, dependency.runtime) ??
+        appImportViolation(file, target) ??
+        presentationAdapterViolation(file, target, dependency);
       if (reason) violations.push(`${file}:${dependency.line}: ${reason}: ${dependency.specifier}`);
     }
   }
@@ -582,6 +595,11 @@ export function auditArchitecture(sources: Sources): string[] {
           nodeModules.has(dependency.specifier.replace(/^node:/, ""))
         )
           violations.push(`Client runtime reaches a server-only dependency: ${next.join(" -> ")}`);
+        const reach = clientReachViolation(
+          dependency.target,
+          byteLength(sources.get(dependency.target as string)),
+        );
+        if (reach) violations.push(`${reach}: ${next.join(" -> ")}`);
         if (modules.has(dependency.target as string)) check(dependency.target as string, next);
       }
     }

@@ -1,0 +1,1 @@
+"use client"; import { usePageMotionPaused } from "../../../shared/motion/motion-state"; export const HeroStage = () => usePageMotionPaused();

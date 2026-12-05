@@ -1,7 +1,7 @@
 import type { Point } from "./architecture-types";
 
 type Box = Point & { width: number; height: number };
-export type Port = "top" | "right" | "bottom" | "left";
+type Port = "top" | "right" | "bottom" | "left";
 const clearance = 10;
 const inside = (point: Point, box: Box) =>
   point.x > box.x - clearance &&

@@ -57,8 +57,8 @@ export function buildConstellation(count: number, seed = 20260912): Constellatio
   return { positions, seeds, count };
 }
 
-export const CAMERA_DISTANCE = 3.2;
-export const FOCAL_LENGTH = 2.0;
+const CAMERA_DISTANCE = 3.2;
+const FOCAL_LENGTH = 2.0;
 
 export type ProjectedPoint = {
   x: number;
@@ -102,9 +102,6 @@ export function projectConstellation(
   return points.sort((a, b) => a.depth - b.depth);
 }
 
-/** Point counts tuned to keep the draw cheap on small devices. */
-export const POINT_COUNT_DESKTOP = 11000;
-export const POINT_COUNT_COMPACT = 7000;
 /** The still is inlined into the HTML, so its count is a payload decision, not a visual one. */
 export const POINT_COUNT_STATIC = 1000;
 

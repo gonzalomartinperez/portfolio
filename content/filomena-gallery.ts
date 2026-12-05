@@ -50,5 +50,3 @@ export const filomenaGallery = [
   "090",
   "091",
 ] as const;
-
-export type FilomenaShot = (typeof filomenaGallery)[number];

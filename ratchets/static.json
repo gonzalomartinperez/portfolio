@@ -2,5 +2,8 @@
   "biomeWarnings": 0,
   "biomeInfos": 0,
   "mjsFiles": 2,
-  "updated": "2026-12-05"
+  "updated": "2026-12-05",
+  "guardViolations": 0,
+  "importCycles": 0,
+  "knipFindings": 0
 }

@@ -10,7 +10,7 @@ export function text(value: unknown, max = 20_000): value is string {
 function line(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
 }
-export function parseCitation(value: unknown): Citation | null {
+function parseCitation(value: unknown): Citation | null {
   if (
     !record(value) ||
     !text(value.id, 128) ||

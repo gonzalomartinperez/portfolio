@@ -69,7 +69,6 @@ content/pequeverso-image-dimensions.json,content,content-data,66,content/pequeve
 content/privacy.ts,content,content,38,content/privacy.ts,content,keep,Typed public copy; EN/ES parity test added; facts single-sourced
 content/public-documents.json,content,content-data,62,content/public-documents.json,content,keep,"Generated or synced snapshot; checked by tests (cv sync with career-ops, image dimensions)"
 content/site-copy.ts,content,content,199,content/site-copy.ts,content,keep,Typed public copy; EN/ES parity test added; facts single-sourced
-content/tech-marks.ts,content,content,5,content/tech-marks.ts,content,keep,Typed public copy; EN/ES parity test added; facts single-sourced
 content/technologies.ts,content,content,2766,content/technologies/*.ts,content,split,"2,766 lines in one module: split by category with stable ids and a schema test; client bundle receives only used fields"
 content/tool-carousel-copy.ts,content,content,31,content/tool-carousel-copy.ts,content,keep,Typed public copy; EN/ES parity test added; facts single-sourced
 content/types.ts,content,content,96,content/types.ts,content,keep,Typed public copy; EN/ES parity test added; facts single-sourced
