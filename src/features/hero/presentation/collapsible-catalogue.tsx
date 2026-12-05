@@ -24,7 +24,7 @@ export function CollapsibleCatalogue({
 }) {
   const panelId = `${id}-panel`;
   return (
-    <div className={styles.collapsible}>
+    <div className="grid gap-6">
       <input
         aria-controls={panelId}
         className={`sr-only ${styles.toggleInput}`}

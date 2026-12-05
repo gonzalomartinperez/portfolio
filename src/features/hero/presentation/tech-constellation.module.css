@@ -93,10 +93,6 @@
 .marks > li {
   max-width: 100%;
 }
-.collapsible {
-  display: grid;
-  gap: 1.5rem;
-}
 @media (width >= 768px) {
   .toggleInput,
   .toggle,
