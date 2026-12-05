@@ -17,13 +17,14 @@
 
 Recruiters and engineering leads need proof, not adjectives. This site presents production
 experience, reviewed CVs and interactive architecture diagrams in English and Spanish, with dark
-and light themes. It is built to be fast, accessible and readable, and every claim on it is
-backed by a reviewed source in this repository.
+and light themes. It aims to be fast, accessible and readable. Content claims are reviewed
+before they ship; the measured gaps against that aim are recorded in the
+[master plan progress log](docs/master-plan/progress.md) and the [scorecard](docs/master-plan/scorecard.md).
 
 ## Highlights
 
 - Eight routes in two languages, with the same path segments in both ([site contents](docs/reference/site-contents.md)).
-- Interactive, keyboard-accessible architecture diagrams for each role.
+- Interactive, keyboard-accessible architecture diagrams for three roles (Rampy, Teamcubation, Cooperativa Obrera); the other roles have none.
 - A lazy Three.js hero and a single-pass solar scene with complete static fallbacks ([architecture status](docs/explanation/architecture-status.md)).
 - An AST guard enforces module ownership, cycles and client/server separation ([module contract](docs/architecture/overview.md#source-module-contract)).
 - Required CI checks, ratchet files and the scorecard record quality instead of hand-written numbers ([CI workflow](.github/workflows/ci.yml), [ratchets](ratchets/), [scorecard](docs/master-plan/scorecard.md)).
