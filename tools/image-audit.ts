@@ -66,12 +66,21 @@ export function publicImageFiles(
     .sort((a, b) => a.path.localeCompare(b.path));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const problems = auditImages(publicImageFiles());
+/** Runs the audit and reports through the given sinks; returns the process exit code. */
+export function runImageAudit(
+  files: ImageFile[],
+  log: (message: string) => void = console.log,
+  error: (message: string) => void = console.error,
+): number {
+  const problems = auditImages(files);
   if (problems.length) {
-    console.error(`Image audit failed (${problems.length} problems):\n${problems.join("\n")}`);
-    process.exitCode = 1;
-  } else {
-    console.log("Image audit passed.");
+    error(`Image audit failed (${problems.length} problems):\n${problems.join("\n")}`);
+    return 1;
   }
+  log("Image audit passed.");
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  process.exitCode = runImageAudit(publicImageFiles());
 }
