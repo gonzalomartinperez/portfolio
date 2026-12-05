@@ -19,6 +19,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const DEFAULT_WARN_DAYS = 14;
+/** The OpenSSF workflow runs weekly (`scorecard.yml`); a result older than two runs is stale. */
+export const OSSF_MAX_AGE_DAYS = 14;
 
 export type Json = Record<string, unknown>;
 export type Finding = { level: "fail" | "warn"; source: string; message: string };
@@ -597,6 +599,39 @@ export const REQUIRED_INPUTS: Record<string, string[]> = {
   bundle: ["nightly-bundle/"],
 };
 
+/**
+ * An OpenSSF result counts for D5 only when its date is valid and at most OSSF_MAX_AGE_DAYS old.
+ * Returns the ratchets with a stale or undated score removed, plus a finding that says why.
+ */
+export function freshOssf(
+  ratchets: Record<string, Json>,
+  today: string,
+): { ratchets: Record<string, Json>; findings: Finding[] } {
+  const entry = ratchets["ossf-scorecard"];
+  if (!entry || num(entry.score) === undefined) return { ratchets, findings: [] };
+  let fresh = false;
+  try {
+    fresh =
+      typeof entry.date === "string" &&
+      addDays(entry.date, OSSF_MAX_AGE_DAYS) >= today &&
+      entry.date <= today;
+  } catch {
+    fresh = false;
+  }
+  if (fresh) return { ratchets, findings: [] };
+  const { score: _stale, ...rest } = entry;
+  return {
+    ratchets: { ...ratchets, "ossf-scorecard": rest },
+    findings: [
+      {
+        level: "warn",
+        source: "ossf-scorecard",
+        message: `result dated ${String(entry.date ?? "unknown")} is older than ${OSSF_MAX_AGE_DAYS} days (or undated); not counted for D5`,
+      },
+    ],
+  };
+}
+
 const flag = (args: string[], name: string) => {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : undefined;
@@ -638,8 +673,13 @@ export function main(
       if (!REQUIRED_INPUTS[key])
         findings.push({ level: "fail", source: "artifacts", message: `unknown --require ${key}` });
     findings.push(...regressionFindings(ratchets, measured.measurements));
+    const ossf = freshOssf(ratchets, today);
+    findings.push(...ossf.findings);
     const skeleton = ratchets.scorecard ?? {};
-    const axes = buildAxes(skeleton, ratchets, measured.measurements, existsSync);
+    const axes = buildAxes(skeleton, ossf.ratchets, measured.measurements, existsSync);
+    const eventSha = env.GITHUB_SHA || null;
+    const candidateSha = env.CANDIDATE_SHA || env.CI_SOURCE_SHA || eventSha;
+    const incomplete = measured.missing.length > 0 || ossf.findings.length > 0;
     table = summaryTable(axes, findings, measured.missing);
     const out = flag(args, "--out") ?? ".artifacts/scorecard/scorecard.json";
     mkdirSync(path.dirname(out), { recursive: true });
@@ -650,7 +690,10 @@ export function main(
           version: 1,
           rubrics: skeleton.rubrics ?? null,
           date: today,
-          sha: env.GITHUB_SHA ?? null,
+          sha: candidateSha,
+          eventSha,
+          shaDiffers: Boolean(candidateSha && eventSha && candidateSha !== eventSha),
+          candidateRefSha: env.CANDIDATE_REF_SHA || null,
           ratchets: Object.fromEntries(
             Object.entries(ratchets).map(([name, r]) => [
               name,
@@ -660,7 +703,11 @@ export function main(
           axes,
           measurements: measured.measurements,
           findings,
-          verdict: findings.some((f) => f.level === "fail") ? "fail" : "pass",
+          verdict: findings.some((f) => f.level === "fail")
+            ? "fail"
+            : incomplete
+              ? "incomplete"
+              : "pass",
         },
         null,
         2,
