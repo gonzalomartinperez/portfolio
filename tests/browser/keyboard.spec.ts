@@ -49,10 +49,6 @@ const focusState = async (page: Page) => {
 };
 
 test("skip link is visible when focused", async ({ page }) => {
-  // Known defect tracked by PF-M3-6: while focused the skip link keeps
-  // transform: matrix(1, 0, 0, 1, 0, -52.8) (its resting translateY(-110%)), so it stays above
-  // the viewport. Remove test.fail() when the focus rule takes effect.
-  test.fail();
   await page.goto("/", { waitUntil: "load" });
   await page.keyboard.press("Tab");
   const link = page.locator(".skip-link");
@@ -80,7 +76,7 @@ for (const locale of locales) {
           expect(state.indicator, `focus indicator missing on ${state.tag} ${state.label}`).toBe(
             true,
           );
-          // The skip link's visibility is covered by its own test.fail() case above.
+          // The skip link's visibility is covered by its own test above.
           if (!state.skipLink)
             expect(state.obscured, `focus obscured on ${state.tag} ${state.label}`).toBe(false);
         }

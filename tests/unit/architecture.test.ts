@@ -253,11 +253,11 @@ test("computed imports, unresolved imports and malformed modules fail closed", (
   assert.ok(audit({ "src/shared/editorial/client.ts": "export const = ;" }).length > 0);
 });
 
-test("assistant host alone may compose the lazy feature entry", () => {
+test("assistant surface alone may compose the lazy feature entry", () => {
   const entry = "export default function Assistant() { return null; }";
   assert.deepEqual(
     audit({
-      "src/features/assistant/presentation/assistant-host.tsx":
+      "src/features/assistant/presentation/assistant-surface.tsx":
         '"use client"; const load = () => import("../entry");',
       "src/features/assistant/entry.tsx": entry,
     }),

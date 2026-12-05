@@ -45,6 +45,7 @@ import {
   filomenaMobilePositions,
   filomenaSteps,
 } from "../domain/filomena-architecture-layout";
+import { rovingTarget } from "../domain/roving-focus";
 import styles from "./experience-architecture.module.css";
 
 type DiagramNode = Node<
@@ -62,9 +63,15 @@ type DiagramNode = Node<
 >;
 
 const SelectedNode = createContext<string | null>(null);
+/** Roving entry point: only this node is in the tab sequence; the others are reached with arrows. */
+const ActiveNode = createContext<{ id: string | null; activate: (id: string) => void }>({
+  id: null,
+  activate: () => {},
+});
 
 function ArchitectureNode({ id, data }: NodeProps<DiagramNode>) {
   const selected = useContext(SelectedNode) === id;
+  const active = useContext(ActiveNode);
   return (
     <div
       className={`${styles.node} ${styles[data.tier]} ${data.enterprise ? styles.enterpriseNode : ""}`}
@@ -80,6 +87,8 @@ function ArchitectureNode({ id, data }: NodeProps<DiagramNode>) {
         type="button"
         className={`${styles.nodeAction} nodrag nopan`}
         aria-label={`${data.locale === "es" ? "Ver detalles" : "View details"}: ${data.title}`}
+        tabIndex={active.id === id ? 0 : -1}
+        onFocus={() => active.activate(id)}
         aria-expanded={selected}
         aria-controls={selected ? data.panelId : undefined}
         onClick={(event) => data.onInspect(data.title, data.detail, event.currentTarget)}
@@ -167,6 +176,7 @@ export default function DiagramCanvas({
   const [vertical, setVertical] = useState(false);
   const [fontScale, setFontScale] = useState(1);
   const [selected, setSelected] = useState<Pick<ArchitectureStep, "title" | "detail"> | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const panelId = useId();
   const inspectionPanel = useRef<HTMLElement | null>(null);
   const inspectionTrigger = useRef<{ id: string; canvas: HTMLElement } | null>(null);
@@ -324,6 +334,13 @@ export default function DiagramCanvas({
     });
   }, [kind, layout, fontScale]);
 
+  const architectureIds = nodes
+    .filter((node) => node.type === "architecture")
+    .map((node) => node.id);
+  const entryId =
+    activeId && architectureIds.includes(activeId) ? activeId : (architectureIds[0] ?? null);
+  const activeNode = useMemo(() => ({ id: entryId, activate: setActiveId }), [entryId]);
+
   const fitViewOptions: FitViewOptions = {
     padding: {
       top: vertical ? "16px" : "32px",
@@ -336,68 +353,91 @@ export default function DiagramCanvas({
 
   return (
     <SelectedNode.Provider value={selected ? (inspectionTrigger.current?.id ?? null) : null}>
-      <ReactFlow
-        key={`${kind}-${vertical ? "vertical" : "horizontal"}-${fontScale}`}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && selected) {
+      <ActiveNode.Provider value={activeNode}>
+        <ReactFlow
+          key={`${kind}-${vertical ? "vertical" : "horizontal"}-${fontScale}`}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              if (selected) closeInspection();
+              else
+                event.currentTarget
+                  .closest("figure")
+                  ?.querySelector<HTMLElement>("[data-diagram-end]")
+                  ?.focus({ preventScroll: true });
+              return;
+            }
+            if (
+              !(event.target instanceof HTMLElement) ||
+              !event.target.matches(`.${styles.nodeAction}`)
+            )
+              return;
+            const ids = nodes.filter((node) => node.type === "architecture").map((node) => node.id);
+            const current = ids.indexOf(
+              event.target.closest<HTMLElement>(".react-flow__node")?.dataset.id ?? "",
+            );
+            const next = rovingTarget(event.key, current, ids.length);
+            if (next === null) return;
             event.preventDefault();
-            closeInspection();
-          }
-        }}
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        fitView
-        minZoom={layout ? 0.1 : 0.5}
-        fitViewOptions={fitViewOptions}
-        nodesDraggable={false}
-        nodesFocusable={false}
-        edgesFocusable={false}
-        zoomOnPinch={false}
-        panActivationKeyCode={null}
-        zoomActivationKeyCode={null}
-        ariaLabelConfig={
-          locale === "es"
-            ? {
-                "controls.zoomIn.ariaLabel": "Acercar diagrama",
-                "controls.zoomOut.ariaLabel": "Alejar diagrama",
-                "controls.fitView.ariaLabel": "Ajustar diagrama",
-              }
-            : undefined
-        }
-        nodesConnectable={false}
-        elementsSelectable={false}
-        panOnDrag={false}
-        zoomOnScroll={false}
-        zoomOnDoubleClick={false}
-        preventScrolling={false}
-      >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={0.8} />
-        <Controls
-          showInteractive={false}
+            event.currentTarget
+              .querySelector<HTMLButtonElement>(`[data-id="${ids[next]}"] button`)
+              ?.focus({ preventScroll: false });
+          }}
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          fitView
+          minZoom={layout ? 0.1 : 0.5}
           fitViewOptions={fitViewOptions}
-          orientation="horizontal"
-          position="bottom-left"
-          aria-label={locale === "es" ? "Controles del diagrama" : "Diagram controls"}
-        />
-        {selected && (
-          <section
-            id={panelId}
-            ref={inspectionPanel}
-            className={styles.inspection}
-            aria-label={locale === "es" ? "Detalles del componente" : "Component details"}
-          >
-            <div role="status">
-              <h5>{selected.title}</h5>
-              <p className={styles.inspectionCopy}>{selected.detail}</p>
-            </div>
-            <button type="button" className={styles.inspectionClose} onClick={closeInspection}>
-              {locale === "es" ? "Cerrar detalles" : "Close details"}
-            </button>
-          </section>
-        )}
-      </ReactFlow>
+          nodesDraggable={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          zoomOnPinch={false}
+          panActivationKeyCode={null}
+          zoomActivationKeyCode={null}
+          ariaLabelConfig={
+            locale === "es"
+              ? {
+                  "controls.zoomIn.ariaLabel": "Acercar diagrama",
+                  "controls.zoomOut.ariaLabel": "Alejar diagrama",
+                  "controls.fitView.ariaLabel": "Ajustar diagrama",
+                }
+              : undefined
+          }
+          nodesConnectable={false}
+          elementsSelectable={false}
+          panOnDrag={false}
+          zoomOnScroll={false}
+          zoomOnDoubleClick={false}
+          preventScrolling={false}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={22} size={0.8} />
+          <Controls
+            showInteractive={false}
+            fitViewOptions={fitViewOptions}
+            orientation="horizontal"
+            position="bottom-left"
+            aria-label={locale === "es" ? "Controles del diagrama" : "Diagram controls"}
+          />
+          {selected && (
+            <section
+              id={panelId}
+              ref={inspectionPanel}
+              className={styles.inspection}
+              aria-label={locale === "es" ? "Detalles del componente" : "Component details"}
+            >
+              <div role="status">
+                <p className={styles.inspectionTitle}>{selected.title}</p>
+                <p className={styles.inspectionCopy}>{selected.detail}</p>
+              </div>
+              <button type="button" className={styles.inspectionClose} onClick={closeInspection}>
+                {locale === "es" ? "Cerrar detalles" : "Close details"}
+              </button>
+            </section>
+          )}
+        </ReactFlow>
+      </ActiveNode.Provider>
     </SelectedNode.Provider>
   );
 }

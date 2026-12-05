@@ -4,6 +4,7 @@ import { resumeFilenames, resumeFiles } from "./config/site.ts";
 import { solarTextureCacheRules } from "./config/solar-textures.ts";
 import { AssistantBudgetPlugin } from "./tools/assistant-budget-plugin.ts";
 import { resolveBuildInfo } from "./tools/build-info.ts";
+import { BundleAttributionPlugin } from "./tools/bundle-attribution-plugin.ts";
 import { SceneBudgetPlugin } from "./tools/scene-budget-plugin.mjs";
 
 /**
@@ -61,6 +62,8 @@ const nextConfig = {
   webpack(config, { dev, isServer }) {
     if (!dev && !isServer)
       config.plugins.push(new SceneBudgetPlugin(), new AssistantBudgetPlugin());
+    if (!dev && !isServer && process.env.BUNDLE_ATTRIBUTION === "1")
+      config.plugins.push(new BundleAttributionPlugin());
     return config;
   },
   async redirects() {

@@ -1,0 +1,27 @@
+.toggle {
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* The icon shows the action: pause while motion runs, play while it is paused. */
+.play {
+  display: none;
+}
+
+.toggle[aria-pressed="true"] .pause {
+  display: none;
+}
+
+.toggle[aria-pressed="true"] .play {
+  display: inline;
+}

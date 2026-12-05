@@ -19,6 +19,11 @@ describe("lightbox navigation within the active filter (PF-M3-5)", () => {
     expect(stepWithinVisible(filtered, 3, 1)).toBe(2);
   });
 
+  it("lands on the first filtered slide whatever the direction when the current one is hidden", () => {
+    expect(stepWithinVisible(filtered, 3, -1)).toBe(2);
+    expect(stepWithinVisible(filtered, 3, 2)).toBe(2);
+  });
+
   it("stays closed when nothing is open or nothing is visible", () => {
     expect(stepWithinVisible(filtered, null, 1)).toBeNull();
     expect(stepWithinVisible([], 4, 1)).toBeNull();

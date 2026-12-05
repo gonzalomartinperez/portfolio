@@ -437,7 +437,7 @@ function boundaryViolation(from, to, specifier, runtime) {
     (within(to, "src/features/assistant/adapters") ||
       within(to, "contracts") ||
       (to === "src/features/assistant/entry.tsx" &&
-        from !== "src/features/assistant/presentation/assistant-host.tsx"))
+        from !== "src/features/assistant/presentation/assistant-surface.tsx"))
   )
     return "assistant presentation cannot depend on concrete transport composition";
   return null;

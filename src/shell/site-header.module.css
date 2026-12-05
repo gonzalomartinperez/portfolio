@@ -178,7 +178,11 @@
   .controls {
     gap: 8px;
   }
-  .header {
-    position: relative;
+}
+
+/* The motion toggle adds a fourth control; tighten the gap so 200% text still fits 320px. */
+@media (width < 22.5rem) {
+  .controls {
+    gap: 4px;
   }
 }
