@@ -6,12 +6,12 @@ Milestone log for the master refactor of `portfolio`. The milestone table and cu
 
 | Field | Value |
 |---|---|
-| Milestone | **M0** Plans merged (`checkpoint/M0` on `a8d70a5`); **M1** Foundation: every task merged or parked, awaiting `checkpoint/M1`; **M2** Quality net: every task implemented, reviewed and integrated locally as the `m2-stack/01..17` chain, **not pushed or merged** (the repository's `.claude/settings.json` asks before `git push` and `gh pr merge`, and the headless M2 session could not answer; see the M2 lead report) |
-| Date | 2026-11-14 |
+| Milestone | **M0** Plans merged (`checkpoint/M0`); **M1** Foundation: every task merged or parked, awaiting `checkpoint/M1`; **M2** Quality net: merged to `develop` (PRs #249 to #255), awaiting `checkpoint/M2`; **M3** Performance and interaction: merged except PF-M3-3 and PF-M3-10 (lanes running), PF-M3-7 parked, PF-M3-15 re-score pending; **M4** starting |
+| Date | 2026-12-05 |
 | `develop` SHA at M0 | `a8d70a5b2c18e71867710809572cb7835b7cd8fc` (plan merge, PR #224; baseline was `0a1ff56`) |
 | `main` SHA | `19954ee3ead969b69421dd912a20210d2f363094` (untouched until M7; same content as `develop` at baseline) |
-| Next item | Push the `m2-stack/*` chain and open one PR per step in order (01 is PR #246, green); merge each with green `ci-gate`; then dispatch `visual-baselines.yml` and commit the PNGs, and re-record the Lighthouse, fluidity, mutation and coverage baselines from the first nightly; then M3 from PF-M3-1 |
-| Known issues | M2 work is local only (merge block above); CI has not run any M2 job. Re-baselines from CI are due before 2026-11-28: `ratchets/lighthouse.json` and `ratchets/widget.json` (warn mode since 2026-11-14) fail `test:ratchets` from 2026-11-29 if left in warn mode. Branch coverage over src+content+tools is 45.15% against the plan floor of 75 (recorded as a deviation; UI code is covered by Playwright). Visual baselines are not committed (pinned container, one CI dispatch). Forced hero tiers for the GPU proxy lane wait for hero v2. The skip link stays off-screen when focused (expected-failure test; fix in PF-M3-6). Steps 06-12 of the chain fail `test:spelling` on their own (the word `iphone` lands in step 13). M1 items unchanged: Node 26 binary does not start on glibc 2.28 (PF-D19); scheduled workflows go live from `main` at M7 |
+| Next item | Land PF-M3-3 and PF-M3-10, run the PF-M3-15 re-score, then M4 from PF-M4-1 (`.mjs` to TypeScript); PF-M3-7 (Spanish 404) retried in M4 with a `proxy` locale header |
+| Known issues | Initial JS is about 182 to 196 KiB gzip on every route against the 90 (reading) and 110 (home) targets; `/assistant` should come under 150 KiB by lazy-loading the chat and markdown renderer on first interaction (M4 item). Branch coverage is below the plan floor of 75 (recorded deviation; UI code is covered by Playwright). Visual baseline PNGs and the Lighthouse, fluidity, mutation and coverage baselines come from the first CI dispatch and nightly (`local-provisional` values until then); the 14-day warn clock for ratchets restarted on 2026-12-05. `routes.spec.ts` on iPhone WebKit is a known retry-pass flake (hydration wait to add). Branch policy and Dependency policy workflows exist only on `main` and end in `startup_failure`; removal needs owner authorization or rides in the M7 release PR |
 | Pending owner decisions | Owner inputs only (identical in README and RESUME): 1. PF-D26 and PF-D29, the approved list of publishable measured results and case-study details (before M5) and approval of the final copy at PF-M6-5; 2. MV, VPS purchase and activation authorization (after M6). All other decisions resolved by delegation (README) |
 
 ## In-flight tasks
@@ -28,31 +28,36 @@ Updated by each task PR on merge (task ID, branch, PR, merge SHA, state). Roadma
 | PF-M1-7 | `build/m1-devcontainer` | #238 | `5a6135e` | done; fresh-container build not run locally (disk floor), `npm run setup` and the AGENTS/README command test verified |
 | PF-M1-1 | `chore/m1-standards-lock` | #239 | `eebdce6` | done (engineering-standards v1.0.0, `standards.lock`, private vulnerability reporting enabled) |
 | PF-M1-3 | `ci/m1-dependabot-weekly` | #240 | `9fabaac` | done (standard weekly group, guard, vuln-daily, drift; ADR `docs/adr/dependabot-weekly-group.md`; Monday observation 2026-11-16) |
-| PF-M1-2 | `ci/m1-classify-ci-gate`, `ci/m1-drop-required-alias` | #241, #242 | `fcb7ba7`, `d3e287f` | in-progress: classify, profiles, `ci-gate` and rulesets (`ci-gate` the only required check) done; duration budgets pending |
+| PF-M1-2 | `ci/m1-classify-ci-gate`, `ci/m1-drop-required-alias` | #241, #242 | `fcb7ba7`, `d3e287f` | done except duration budgets: classify, profiles, `ci-gate` and rulesets (`ci-gate` the only required check) done; duration budgets pending |
 | PF-M1-5 | `chore/m1-agent-harness` | #243 | `0518de5` | done (`check-skills` green, hook denial tests); `agent-review.yml` parked (needs paid model API keys, owner) |
 | PF-M1-4 | `ci/m1-hardening` | #244 | `8a673ee` | done (security set, harden-runner audit, CodeQL default setup, Scorecard baseline 6.4 in `ratchets/ossf-scorecard.json`) |
-| PF-M1-6 | - | - | - | parked: release-please needs an owner-provided GitHub App token (or the Actions PR-creation setting) and the E5 sandbox validation (standards ADR 0003) |
-| PF-M1-6 | `ci/m1-release-automation` | #246 | - | green `ci-gate`, awaiting merge (OD-78 pattern) |
-| PF-M1-2 (lane) | `ci/m1-pr-browser-lane` | - | - | local `m2-stack/02`; PR lane of 16 journeys x desktop + iPhone WebKit; duration sample needs CI |
-| PF-M2-1 | `chore/m2-runner-spike` | - | - | local `m2-stack/03`; ADR 0010: Vitest 5 + Stryker vitest-runner, no TS checker until TS 7.1 |
-| PF-M2-2 | `test/m2-vitest-conversion` | - | - | local `m2-stack/04`; 45 files on Vitest, 0 `.mjs`, git-free inventory |
-| PF-M2-9 | `test/m2-property-tests` | - | - | local `m2-stack/05`; 17 named properties |
-| PF-M2-13 | `test/m2-content-seo` | - | - | local `m2-stack/06`; parity, SEO build tests, cspell, facts-sync skeleton |
-| PF-M2-10 | `test/m2-security-tests` | - | - | local `m2-stack/07`; headers snapshot, forbidden strings, ZAP nightly |
-| PF-M2-14 | `ci/m2-build-info-smoke` | - | - | local `m2-stack/08`; build-info, post-deploy, synthetic smoke |
-| PF-M2-7 | `test/m2-lighthouse-gate` | - | - | local `m2-stack/09`; warn mode, provisional local baseline |
-| PF-M2-5 | `test/m2-visual-baselines` | - | - | local `m2-stack/10`; 51 snapshots, PNGs need one CI dispatch |
-| PF-M2-3 | `test/m2-coverage-gates` | - | - | local `m2-stack/11`; floors at measured 36/45/32/36, diff coverage 85 |
-| PF-M2-4 | `test/m2-mutation-gates` | - | - | local `m2-stack/12`; PR changed-file run (8 min), nightly full; subset baseline 91.0 |
-| PF-M2-6 | `test/m2-a11y-matrix` | - | - | local `m2-stack/13`; 0 serious/critical, 1 moderate, tab stops 12 (target 6) |
-| PF-M2-8 | `test/m2-fluidity` | - | - | local `m2-stack/14`; advisory nightly until first green run |
-| PF-M2-W, PF-M2-X | `test/m2-widget-scaffolding` | - | - | local `m2-stack/15`; fixtures, warn gates, expected-failure tests |
-| PF-M2-11, -12, -16 | `test/m2-scorecard` | - | - | local `m2-stack/16`; scorecard, flake detector and quarantine, GPU proxy lane |
-| PF-M2-15 | `docs/m2-progress` | - | - | local `m2-stack/17`; 19 of 21 axes calibrated, D8 and P5 not converged |
+| PF-M1-6 | `ci/m1-release-automation` | #246 | `eae9558` | done (OD-78 pattern) |
+| PF-M1-2 (lane) | `ci/m1-pr-browser-lane` | #248 | - | done (merged to `develop`) |
+| PF-M2-1 | `chore/m2-runner-spike` | #249 | - | done (merged to `develop`) |
+| PF-M2-2 | `test/m2-vitest-conversion` | #249 | - | done (merged to `develop`) |
+| PF-M2-9 | `test/m2-property-tests` | #251 | - | done (merged to `develop`) |
+| PF-M2-13 | `test/m2-content-seo` | #253 | - | done (merged to `develop`) |
+| PF-M2-10 | `test/m2-security-tests` | #253 | - | done (merged to `develop`) |
+| PF-M2-14 | `ci/m2-build-info-smoke` | #253 | - | done (merged to `develop`) |
+| PF-M2-7 | `test/m2-lighthouse-gate` | #253 | - | done (merged to `develop`) |
+| PF-M2-5 | `test/m2-visual-baselines` | #254 | - | done (merged to `develop`) |
+| PF-M2-3 | `test/m2-coverage-gates` | #254 | - | done (merged to `develop`) |
+| PF-M2-4 | `test/m2-mutation-gates` | #254 | - | done (merged to `develop`) |
+| PF-M2-6 | `test/m2-a11y-matrix` | #254 | - | done (merged to `develop`) |
+| PF-M2-8 | `test/m2-fluidity` | #255 | - | done (merged to `develop`) |
+| PF-M2-W, PF-M2-X | `test/m2-widget-scaffolding` | #255 | - | done (merged to `develop`) |
+| PF-M2-11, -12, -16 | `test/m2-scorecard` | #255 | - | done (merged to `develop`) |
+| PF-M2-15 | `docs/m2-progress` | #255 | - | done (merged to `develop`) |
+| PF-M3-11, -12, -14 | `docs/m3-docs-skills-static` | #256 | `9530d27` | done |
+| PF-M3-5, -8, -13 | `perf/m3-lightbox-images-fonts` | #257 | `bb4a85d` | done |
+| PF-M3-1, -4, -6, -9 | `perf/m3-js-motion-shell` | #258 | `6d7c3fe` | done; PF-M3-7 parked (see roadmap) |
+| process | `fix/m3-browser-full-lane` | #259 | `7f705bc` | done: PRs that change code, styles or browser tests run the full 8-shard lane |
+| PF-M3-2 | `perf/m3-scene-poster-host` | #260 | `249bc9a` | done |
+| PF-M3-3, PF-M3-10 | `perf/m3-mobile-first-screen`, `fix/m3-light-mode-contrast` | - | - | in progress (parallel lanes) |
 
 Baselines in `ratchets/*.json` marked `local-provisional`, `local-subset` or `local-partial` are replaced from the first nightly artifacts (runbooks in [testing.md](testing.md)); PF-M2-16 (GPU proxy per release) feeds the hero frame baselines afterwards.
 
-Next task by the RESUME rule: push and merge the local `m2-stack/*` chain in order (step 01 is PR #246); every M2 row is `in-progress` until its PR merges. The M2 lead report is `reports/master-plans-2026-11/runs/M2-portfolio.md` in the workspace.
+Next task by the RESUME rule: finish PF-M3-3, PF-M3-10 and PF-M3-15, then PF-M4-1. The M3 lead report is `reports/master-plans-2026-11/runs/M3-portfolio.md` in the workspace.
 
 ## Scorecard snapshot (first evaluator run, PF-M2-15, 2026-11-14; rubrics v2 with [calibration notes](rubric-calibration-2026-11.md))
 
@@ -89,6 +94,6 @@ The ecosystem tracker (`engineering-standards/progress/ecosystem.md`, or `vps-op
 
 ## Milestone log
 
-| Milestone | Date | `develop` SHA | Scorecard snapshot | What changed | Next item | Known issues | Pending decisions |
+| Milestone | **M0** Plans merged (`checkpoint/M0`); **M1** Foundation: every task merged or parked, awaiting `checkpoint/M1`; **M2** Quality net: merged to `develop` (PRs #249 to #255), awaiting `checkpoint/M2`; **M3** Performance and interaction: merged except PF-M3-3 and PF-M3-10 (lanes running), PF-M3-7 parked, PF-M3-15 re-score pending; **M4** starting |
 |---|---|---|---|---|---|---|---|
 | M0 | 2026-11-09 (baseline recorded; closes on merge of the plan PR) | `0a1ff56` | baseline above | Audit measured; plan v2 written; v1 replaced in place | PF-M1-1 | see Current state | see Current state |
