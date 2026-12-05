@@ -71,7 +71,9 @@ for (const { path, skipToProjects, skipToContent } of routes) {
 
     test("the skip to projects link lands on the projects", async ({ page }) => {
       await page.goto(path);
+      await hydrated(page.locator("header button").first());
       await page.keyboard.press("Tab");
+      await expect(page.locator(".skip-link").first()).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/#projects$/);
       const top = await page.locator("#projects").evaluate((el) => el.getBoundingClientRect().top);

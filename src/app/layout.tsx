@@ -1,4 +1,5 @@
 import { defaultLocale } from "@config/locales";
+import { getContent } from "@content";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { isAnalyticsEnabled } from "@/features/analytics/application/availability";
@@ -47,7 +48,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       </head>
       <body>
         <AmbientField textureVersions={solarTextureVersions} />
-        <SiteHeader />
+        <SiteHeader
+          skipToProjects={{
+            en: getContent("en").siteCopy.chrome.skipToProjects,
+            es: getContent("es").siteCopy.chrome.skipToProjects,
+          }}
+        />
         <main id="main" tabIndex={-1}>
           <PageMotion>{children}</PageMotion>
         </main>

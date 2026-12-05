@@ -17,7 +17,11 @@ function localeFromPath(pathname: string): Locale {
   return pathname === "/es" || pathname.startsWith("/es/") ? "es" : defaultLocale;
 }
 
-export function SiteHeader() {
+/**
+ * `skipToProjects` carries the Home-only skip link text per language. The server layout supplies
+ * it as props, so the strings travel in the page payload instead of the shared client bundle.
+ */
+export function SiteHeader({ skipToProjects }: { skipToProjects?: Record<Locale, string> }) {
   const pathname = navigationPath(usePathname());
   const locale = localeFromPath(pathname);
   const copy = chrome[locale];
@@ -60,9 +64,9 @@ export function SiteHeader() {
 
   return (
     <>
-      {onHome && (
+      {onHome && skipToProjects && (
         <a className="skip-link" href="#projects" lang={htmlLang[locale]}>
-          {copy.skipToProjects}
+          {skipToProjects[locale]}
         </a>
       )}
       <a className="skip-link" href="#main" lang={htmlLang[locale]}>

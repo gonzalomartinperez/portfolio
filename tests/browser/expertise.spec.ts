@@ -114,7 +114,10 @@ test("the scene shows Spring once while the catalogue keeps every tool", async (
       page.locator('section[aria-labelledby="technology-heading"]'),
       page.locator("[data-tool-carousel]"),
     ]) {
-      await expect(section.getByRole("link", { name, exact: true })).toHaveCount(1);
+      // The phone collapses the full list, so count hidden links too.
+      await expect(
+        section.getByRole("link", { name, exact: true, includeHidden: true }),
+      ).toHaveCount(1);
     }
   }
 });
