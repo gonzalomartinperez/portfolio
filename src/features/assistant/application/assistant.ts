@@ -24,6 +24,11 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     stopping: boolean;
   } | null = null;
   let loading: AbortController | null = null;
+  // The server session is created lazily: opening the widget makes no request.
+  let sessionReady = false;
+  let establishing: Promise<boolean> | null = null;
+  // Set when the visitor chose New chat before the session existed: honour it on the first send.
+  let freshChat = false;
   function publish(patch: Partial<AssistantState>) {
     if (lifetime.signal.aborted) return;
     state = { ...state, ...patch };
@@ -59,19 +64,37 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
       if (version === selection && !signal.aborted) publish({ historyLoading: false });
     }
   }
+  async function establish(signal: AbortSignal) {
+    const session = await api.session(signal);
+    const items = await api.conversations(signal);
+    if (signal.aborted) return false;
+    sessionReady = true;
+    publish({ items, retentionDays: session.retention_days });
+    return true;
+  }
+  // First send: resolve the session, then the latest conversation (as initialize does) so a
+  // returning visitor's message joins their existing history.
+  async function resume(signal: AbortSignal) {
+    if (!(await establish(signal))) return false;
+    const latest = state.items[0];
+    if (freshChat || state.active || !latest) return true;
+    await selectConversation(latest.id);
+    return !signal.aborted && state.lifecycle.kind !== "failure";
+  }
+  function ensureSession(signal: AbortSignal) {
+    establishing ??= resume(signal).finally(() => {
+      establishing = null;
+    });
+    return establishing;
+  }
   async function initialize() {
     if (isRunning(state.lifecycle)) return;
     publish({ lifecycle: { kind: "initializing" }, notice: null });
     const signal = lifetime.signal;
     try {
-      const session = await api.session(signal);
-      const items = await api.conversations(signal);
-      if (signal.aborted) return;
-      publish({
-        items,
-        retentionDays: session.retention_days,
-        lifecycle: { kind: "ready" },
-      });
+      if (!(await establish(signal))) return;
+      publish({ lifecycle: { kind: "ready" } });
+      const { items } = state;
       await selectConversation(
         items.some((item) => item.id === state.active) ? state.active : (items[0]?.id ?? null),
       );
@@ -114,6 +137,10 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     }
   }
   async function newChat() {
+    if (!sessionReady) {
+      freshChat = true;
+      return selectConversation(null);
+    }
     await mutate(async (signal) => {
       const item = await api.createConversation(signal);
       if (signal.aborted) return;
@@ -188,6 +215,11 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     let terminalFailure: Failure = "interrupted";
     let terminal: "completed" | "cancelled" | "failed" | null = null;
     try {
+      if (!sessionReady) {
+        if (!(await ensureSession(signal))) return true;
+        current.conversationId = state.active;
+        current.previousMessageIds = state.history.map((message) => message.id);
+      }
       if (!current.conversationId) {
         const item = await api.createConversation(signal);
         if (signal.aborted) return true;
@@ -195,7 +227,7 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
         ++selection;
         loading?.abort();
         publish({
-          items: [item, ...state.items],
+          items: [item, ...state.items.filter((existing) => existing.id !== item.id)],
           active: item.id,
           history: [],
           historyLoading: false,
@@ -340,7 +372,7 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
   }
   function start() {
     if (lifetime.signal.aborted) lifetime = new AbortController();
-    void initialize();
+    if (state.lifecycle.kind === "initializing") publish({ lifecycle: { kind: "ready" } });
   }
   return {
     getSnapshot: () => state,
