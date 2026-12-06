@@ -209,7 +209,7 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
         ++selection;
         loading?.abort();
         publish({
-          items: [item, ...state.items],
+          items: [item, ...state.items.filter((existing) => existing.id !== item.id)],
           active: item.id,
           history: [],
           historyLoading: false,
