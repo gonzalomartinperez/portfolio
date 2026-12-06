@@ -157,10 +157,15 @@ for (const mode of ["interrupted", "provider", "expired"] as const) {
 test("unavailable backend permits an explicit reconnect without generation", async ({ page }) => {
   const backend = await fixture(page, "unavailable");
   await page.goto("/assistant");
+  // The session is created on the first send, so the outage surfaces there, not on open.
+  await expect(page.locator("#portfolio-assistant").getByRole("alert")).toHaveCount(0);
+  await page.locator("#question").fill("Describe Gonzalo");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator("#portfolio-assistant").getByRole("alert")).toContainText(
     "unavailable",
   );
-  await expect(page.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  await page.locator("#question").fill("Describe Gonzalo");
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
   expect(backend.requests()).toBe(0);
 });
 
@@ -231,6 +236,10 @@ test("history rehydrates and conversation rename/delete restores keyboard focus"
   await expect(page.getByText(answer, { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Ask AI", exact: true }).click();
+  // Nothing is loaded before the visitor sends; the first send restores the saved history.
+  await expect(page.getByText(answer, { exact: true })).toHaveCount(0);
+  await page.locator("#question").fill("Describe Gonzalo again");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText(answer, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Conversations", exact: true }).click();
   await page.getByRole("button", { name: "Rename New conversation" }).click();
@@ -246,6 +255,24 @@ test("history rehydrates and conversation rename/delete restores keyboard focus"
   await expect(page.getByRole("button", { name: "New chat", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "What would you like to know?" })).toBeVisible();
+});
+
+test("a returning visitor's first send joins the existing conversation and shows its history", async ({
+  page,
+}) => {
+  const backend = await fixture(page, "complete", 0, undefined, true);
+  await open(page);
+  await expect(page.getByText(answer, { exact: true })).toHaveCount(0);
+  expect(backend.requests()).toBe(0);
+  await page.locator("#question").fill("A follow-up question");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("A follow-up question", { exact: true })).toBeVisible();
+  await expect(page.getByText(answer, { exact: true }).first()).toBeVisible();
+  expect(backend.creates()).toBe(0);
+  expect(backend.streamTargets()).toHaveLength(1);
+  expect(backend.streamTargets()[0]).toMatch(/\/conversations\/[^/]+\/messages\/stream$/);
+  await page.getByRole("button", { name: "Conversations", exact: true }).click();
+  await expect(page.getByRole("button", { name: "New conversation", exact: true })).toHaveCount(1);
 });
 
 test("IME and rapid send/stop prevent accidental or duplicate generation", async ({ page }) => {
