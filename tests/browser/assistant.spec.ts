@@ -240,7 +240,9 @@ test("history rehydrates and conversation rename/delete restores keyboard focus"
   await expect(page.getByText(answer, { exact: true })).toHaveCount(0);
   await page.locator("#question").fill("Describe Gonzalo again");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText(answer, { exact: true })).toBeVisible();
+  // The restored answer and the new one carry the same fixture text, so both are on screen.
+  await expect(page.getByText(answer, { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Describe Gonzalo again", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Conversations", exact: true }).click();
   await page.getByRole("button", { name: "Rename New conversation" }).click();
   await page.getByRole("textbox", { name: "Rename" }).fill("Public work");
