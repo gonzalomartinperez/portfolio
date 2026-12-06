@@ -1,6 +1,5 @@
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cloudEntrance, layoutCloud } from "../domain/cloud-layout";
+import { scrollProgress } from "../domain/scroll-progress";
 import { createFieldEngine, type FieldEngine } from "./field-engine";
 
 export type SceneRuntime = {
@@ -92,7 +91,6 @@ function bindScene(
   engine: FieldEngine,
   previous: Handoff | undefined,
 ): SceneRuntime {
-  gsap.registerPlugin(ScrollTrigger);
   let paused = false;
   let onScreen = true;
   let frame = 0;
@@ -242,18 +240,25 @@ function bindScene(
       );
     }
   };
-  const trigger = ScrollTrigger.create({
-    trigger: journey ?? stage,
-    start: "top top",
-    end: () =>
-      `+=${Math.max(1, (journey?.offsetHeight ?? innerHeight * 3) - (viewport?.offsetHeight ?? innerHeight) - readingHold)}`,
-    onUpdate: (self) => {
-      targetProgress = self.progress;
-    },
-    onRefresh: (self) => {
-      targetProgress = self.progress;
-    },
-  });
+  // Scroll progress of the journey: 0 when its top meets the viewport top, 1 after the pinned span.
+  let journeyStart = 0;
+  let journeyLength = 1;
+  const measureJourney = () => {
+    const box = (journey ?? stage).getBoundingClientRect();
+    journeyStart = box.top + scrollY;
+    journeyLength = Math.max(
+      1,
+      (journey?.offsetHeight ?? innerHeight * 3) -
+        (viewport?.offsetHeight ?? innerHeight) -
+        readingHold,
+    );
+    targetProgress = scrollProgress(scrollY, journeyStart, journeyLength);
+  };
+  const onScroll = () => {
+    targetProgress = scrollProgress(scrollY, journeyStart, journeyLength);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  measureJourney();
   const measureQuality = (delta: number) => {
     sampleTime += delta;
     sampleFrames += 1;
@@ -521,7 +526,7 @@ function bindScene(
     appliedProgress = -1;
     update(progress);
     // This unpinned scene can refresh its bounds without resetting the page scroll.
-    trigger.refresh();
+    measureJourney();
   };
   const resizeObserver = new ResizeObserver(resize);
   if (viewport) resizeObserver.observe(viewport);
@@ -578,7 +583,7 @@ function bindScene(
     observer.disconnect();
     resizeObserver.disconnect();
     themeObserver.disconnect();
-    trigger.kill();
+    removeEventListener("scroll", onScroll);
     stage.removeEventListener("pointermove", pointerMove);
     stage.removeEventListener("pointerleave", pointerLeave);
     stage.removeEventListener("pointerdown", pointerDown);

@@ -2,12 +2,12 @@
 
 import { type Locale, localePath } from "@config/locales";
 import { toolCarouselCopy } from "@content/tool-carousel-copy";
-import type { gsap } from "gsap";
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePageMotionPaused } from "../../../shared/motion/motion-state";
 import { TechnologyMark } from "../../../shared/technology/technology-mark";
+import { loopFraction, tileOffset } from "../domain/rail-motion";
 import type { CarouselTechnology } from "../domain/rows";
 import styles from "./tool-carousel.module.css";
 
@@ -32,7 +32,7 @@ function TechnologyRow({
 }) {
   const viewport = useRef<CarouselViewport>(null);
   const rail = useRef<HTMLUListElement>(null);
-  const tween = useRef<gsap.core.Tween | null>(null);
+  const motion = useRef<{ setRunning: (value: boolean) => void } | null>(null);
   const canRun = useRef(false);
   const [visible, setVisible] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -42,8 +42,7 @@ function TechnologyRow({
 
   useEffect(() => {
     canRun.current = running;
-    if (running) tween.current?.resume();
-    else tween.current?.pause();
+    motion.current?.setRunning(running);
   }, [running]);
 
   useEffect(() => {
@@ -65,61 +64,67 @@ function TechnologyRow({
     const list = rail.current;
     if (!animated || !element || !list || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
-    let disposed = false;
-    let observer: ResizeObserver | undefined;
-    let reset: (() => void) | undefined;
-    void import("gsap").then(({ gsap }) => {
-      if (disposed) return;
-      const items = Array.from(list.children).filter(
-        (item): item is HTMLElement => item instanceof HTMLElement,
-      );
-      const measure = () => {
-        const progress = tween.current?.progress() ?? 0;
-        tween.current?.kill();
-        gsap.set(items, { x: 0 });
-        const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
-        const width = list.scrollWidth + gap;
-        const positions = new Map(
-          items.map((item) => [item, { left: item.offsetLeft, width: item.offsetWidth }]),
-        );
-        const speed = matchMedia("(max-width: 640px)").matches ? 30 : 42;
-        tween.current = gsap.to(items, {
-          x: direction * width,
-          duration: width / speed,
-          ease: "none",
-          repeat: -1,
-          paused: true,
-          modifiers: {
-            x: (value: string, target: HTMLElement) => {
-              const position = positions.get(target);
-              if (!position) return value;
-              const start = -position.left - position.width - gap;
-              return `${gsap.utils.wrap(start, start + width, Number.parseFloat(value))}px`;
-            },
-          },
-        });
-        tween.current.progress(progress);
-        if (canRun.current) tween.current.resume();
+    const items = Array.from(list.children).filter(
+      (item): item is HTMLElement => item instanceof HTMLElement,
+    );
+    let running = false;
+    let frame = 0;
+    let last = 0;
+    let elapsed = 0;
+    let duration = 1;
+    let span = 0;
+    let gap = 0;
+    let positions: { left: number; width: number }[] = [];
+    const paint = () => {
+      const fraction = loopFraction(elapsed, duration);
+      items.forEach((item, index) => {
+        const x = tileOffset(positions[index], gap, span, direction, fraction);
+        item.style.transform = `translate3d(${Math.round(x * 100) / 100}px,0,0)`;
+      });
+    };
+    const tick = (now: number) => {
+      const delta = last ? Math.min((now - last) / 1000, 0.1) : 0;
+      last = now;
+      elapsed += delta;
+      paint();
+      frame = requestAnimationFrame(tick);
+    };
+    const measure = () => {
+      const fraction = loopFraction(elapsed, duration);
+      for (const item of items) item.style.transform = "";
+      gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
+      span = list.scrollWidth + gap;
+      positions = items.map((item) => ({ left: item.offsetLeft, width: item.offsetWidth }));
+      const speed = matchMedia("(max-width: 640px)").matches ? 30 : 42;
+      duration = span / speed;
+      elapsed = fraction * duration;
+      paint();
+    };
+    const setRunning = (value: boolean) => {
+      running = value;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+      if (value) frame = requestAnimationFrame(tick);
+    };
+    motion.current = { setRunning };
+    measure();
+    if (new URLSearchParams(window.location.search).get("carouselDebug") === "1") {
+      element.setCarouselDebugProgress = (cycles) => {
+        if (!Number.isFinite(cycles) || running) return;
+        elapsed = duration * Math.max(0, Math.min(3, cycles));
+        paint();
       };
-      measure();
-      if (new URLSearchParams(window.location.search).get("carouselDebug") === "1") {
-        element.setCarouselDebugProgress = (cycles) => {
-          const animation = tween.current;
-          if (!Number.isFinite(cycles) || !animation?.paused()) return;
-          animation.totalTime(animation.duration() * Math.max(0, Math.min(3, cycles)), true);
-        };
-      }
-      observer = new ResizeObserver(measure);
-      observer.observe(element);
-      reset = () => gsap.set(items, { clearProps: "transform" });
-    });
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    setRunning(canRun.current);
     return () => {
-      disposed = true;
-      observer?.disconnect();
+      cancelAnimationFrame(frame);
+      observer.disconnect();
       delete element.setCarouselDebugProgress;
-      tween.current?.kill();
-      tween.current = null;
-      reset?.();
+      motion.current = null;
+      for (const item of items) item.style.removeProperty("transform");
     };
   }, [animated, direction]);
 
