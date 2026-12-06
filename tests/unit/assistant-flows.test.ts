@@ -485,7 +485,7 @@ test("start opens ready without any request, restarts after dispose and keeps la
   app.dispose();
   app.start();
   await app.submit("Q", "en");
-  assert.ok(calls.includes("create"));
+  assert.equal(calls.includes("create"), false);
   app.start();
   assert.equal(app.getSnapshot().lifecycle.kind, "completed");
 });
@@ -499,4 +499,96 @@ test("a disposed application cannot publish through a late session response", as
   gate.resolve({ retention_days: 7 });
   assert.equal(await pending, true);
   assert.equal(app.getSnapshot().retentionDays, null);
+});
+
+test("a returning visitor's first send joins the latest conversation without creating one", async () => {
+  const sent: string[] = [];
+  const { app, calls } = build({
+    send: async (id, _text, _locale, _signal, progress) => {
+      sent.push(id);
+      progress({ kind: "started", runId: "run" });
+      progress({ kind: "completed" });
+    },
+  });
+  app.start();
+  assert.equal(calls.length, 0);
+  await app.submit("Q", "en");
+  assert.deepEqual(sent, ["c1"]);
+  assert.equal(calls.includes("create"), false);
+  const state = app.getSnapshot();
+  assert.equal(state.active, "c1");
+  assert.deepEqual(
+    state.items.map((item) => item.id),
+    ["c1", "c2"],
+  );
+  assert.deepEqual(
+    state.history.map((message) => message.role),
+    ["assistant", "user"],
+  );
+});
+
+test("New chat before the first send creates a new conversation instead", async () => {
+  const sent: string[] = [];
+  const { app, calls } = build({
+    send: async (id, _text, _locale, _signal, progress) => {
+      sent.push(id);
+      progress({ kind: "started", runId: "run" });
+      progress({ kind: "completed" });
+    },
+  });
+  app.start();
+  await app.newChat();
+  await app.submit("Q", "en");
+  assert.ok(calls.includes("create"));
+  assert.deepEqual(sent, ["c2"]);
+  assert.equal(calls.includes("messages:c1"), false);
+});
+
+test("a failed history load on the first send stops before sending and a retry sends", async () => {
+  let sends = 0;
+  let broken = true;
+  const { app } = build({
+    messages: async () => {
+      if (broken) throw new AssistantError("unavailable");
+      return [answer];
+    },
+    send: async (_id, _text, _locale, _signal, progress) => {
+      sends++;
+      progress({ kind: "started", runId: "run" });
+      progress({ kind: "completed" });
+    },
+  });
+  app.start();
+  await app.submit("Q", "en");
+  assert.equal(sends, 0);
+  assert.equal(app.getSnapshot().notice, "unavailable");
+  broken = false;
+  await app.submit("Q", "en");
+  assert.equal(sends, 1);
+  assert.equal(app.getSnapshot().active, "c1");
+});
+
+test("concurrent first sends from a returning visitor resolve one session and one selection", async () => {
+  const gate = Promise.withResolvers<void>();
+  let sessions = 0;
+  let reads = 0;
+  const { app } = build({
+    session: async () => {
+      sessions++;
+      await gate.promise;
+      return { retention_days: 7 };
+    },
+    messages: async () => {
+      reads++;
+      return [];
+    },
+  });
+  app.start();
+  const one = app.submit("One", "en");
+  const two = app.submit("Two", "en");
+  gate.resolve();
+  assert.equal(await two, false);
+  await one;
+  assert.equal(sessions, 1);
+  assert.equal(reads, 2);
 });

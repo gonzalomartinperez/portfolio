@@ -27,6 +27,8 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
   // The server session is created lazily: opening the widget makes no request.
   let sessionReady = false;
   let establishing: Promise<boolean> | null = null;
+  // Set when the visitor chose New chat before the session existed: honour it on the first send.
+  let freshChat = false;
   function publish(patch: Partial<AssistantState>) {
     if (lifetime.signal.aborted) return;
     state = { ...state, ...patch };
@@ -70,8 +72,17 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     publish({ items, retentionDays: session.retention_days });
     return true;
   }
+  // First send: resolve the session, then the latest conversation (as initialize does) so a
+  // returning visitor's message joins their existing history.
+  async function resume(signal: AbortSignal) {
+    if (!(await establish(signal))) return false;
+    const latest = state.items[0];
+    if (freshChat || state.active || !latest) return true;
+    await selectConversation(latest.id);
+    return !signal.aborted && state.lifecycle.kind !== "failure";
+  }
   function ensureSession(signal: AbortSignal) {
-    establishing ??= establish(signal).finally(() => {
+    establishing ??= resume(signal).finally(() => {
       establishing = null;
     });
     return establishing;
@@ -126,7 +137,10 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     }
   }
   async function newChat() {
-    if (!sessionReady) return selectConversation(null);
+    if (!sessionReady) {
+      freshChat = true;
+      return selectConversation(null);
+    }
     await mutate(async (signal) => {
       const item = await api.createConversation(signal);
       if (signal.aborted) return;
@@ -201,7 +215,11 @@ export function createAssistant(api: AssistantTransport, runtime: Runtime) {
     let terminalFailure: Failure = "interrupted";
     let terminal: "completed" | "cancelled" | "failed" | null = null;
     try {
-      if (!sessionReady && !(await ensureSession(signal))) return true;
+      if (!sessionReady) {
+        if (!(await ensureSession(signal))) return true;
+        current.conversationId = state.active;
+        current.previousMessageIds = state.history.map((message) => message.id);
+      }
       if (!current.conversationId) {
         const item = await api.createConversation(signal);
         if (signal.aborted) return true;

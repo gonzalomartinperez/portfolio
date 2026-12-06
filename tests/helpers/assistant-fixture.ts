@@ -37,16 +37,20 @@ export async function fixture(
   delayMs = 0,
   /** A planned stream (see `planScenario`): pacing, stall, cut, 429, offline and block bodies. */
   plan?: StreamPlan,
+  /** A returning visitor: the conversation and its saved answer already exist server-side. */
+  existing = false,
 ) {
   let session = false;
   let requests = 0;
   const submissions: unknown[] = [];
-  let saved = false;
+  let saved = existing;
+  let creates = 0;
+  const streamTargets: string[] = [];
   let releaseStream: () => void = () => {};
   const streamGate = new Promise<void>((resolve) => {
     releaseStream = resolve;
   });
-  let created = false;
+  let created = existing;
   let title = "New conversation";
   const content =
     mode === "unsafe"
@@ -109,6 +113,7 @@ export async function fixture(
     if (method !== "GET") expect(request.headers()["x-csrf-token"]).toBe("fixture-token");
     if (url.pathname.endsWith("/messages/stream")) {
       requests += 1;
+      streamTargets.push(url.pathname);
       submissions.push(request.postDataJSON());
       if (plan) {
         if (plan.abort) return route.abort(plan.abort);
@@ -163,6 +168,7 @@ export async function fixture(
     const conversation = { id: conversationId, title, created_at: date, updated_at: date };
     if (url.pathname.endsWith("/conversations") && method === "POST") {
       created = true;
+      creates += 1;
       return json(conversation, 201);
     }
     if (url.pathname.endsWith("/conversations"))
@@ -171,6 +177,8 @@ export async function fixture(
   });
   return {
     requests: () => requests,
+    creates: () => creates,
+    streamTargets: () => streamTargets,
     submissions: () => submissions,
     release: () => releaseStream(),
   };
