@@ -241,22 +241,18 @@ function bindScene(
     }
   };
   // Scroll progress of the journey: 0 when its top meets the viewport top, 1 after the pinned span.
-  let journeyStart = 0;
-  let journeyLength = 1;
+  // Geometry is read on every scroll (reads only, no writes) so layout shifts never leave a stale span.
   const measureJourney = () => {
     const box = (journey ?? stage).getBoundingClientRect();
-    journeyStart = box.top + scrollY;
-    journeyLength = Math.max(
+    const length = Math.max(
       1,
       (journey?.offsetHeight ?? innerHeight * 3) -
         (viewport?.offsetHeight ?? innerHeight) -
         readingHold,
     );
-    targetProgress = scrollProgress(scrollY, journeyStart, journeyLength);
+    targetProgress = scrollProgress(scrollY, box.top + scrollY, length);
   };
-  const onScroll = () => {
-    targetProgress = scrollProgress(scrollY, journeyStart, journeyLength);
-  };
+  const onScroll = measureJourney;
   addEventListener("scroll", onScroll, { passive: true });
   measureJourney();
   const measureQuality = (delta: number) => {
