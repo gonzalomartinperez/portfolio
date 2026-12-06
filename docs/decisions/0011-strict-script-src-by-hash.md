@@ -39,18 +39,25 @@ Measured on 2026-12-05 against a production build of `develop` (`node tools/csp-
 | Page-unique hashes | 28 (flight payload chunks, 1.44 MB of script text in total) |
 | Hashes one page would list | 3 shared plus 1 or 2 of its own |
 
-A per-route header with about five `sha256-` sources is small. The cost is that hashes change with every build, so they must be produced after `next build`: a post-build step reads each prerendered page, writes one `Content-Security-Policy-Report-Only` rule per route into the build's header manifest, and a test fails when a page has an inline script whose hash is missing from its rule. That step is the follow-up task (PF-M4-6b); this ADR records the feasibility measurement and the choice, and changes no header today.
+A per-route header with about five `sha256-` sources is small. The cost is that hashes change with every build, so they must be produced after `next build`.
+
+Implemented in PF-M4-6b. `next.config.mjs` `headers()` runs before prerendering, so it cannot know the hashes. The host runs `npm run build` then `next start` (no `output: "standalone"`, no custom server; `docs/how-to/deploy-hostinger.md`), and `next start` loads its header rules from `.next/routes-manifest.json`, rebuilding each rule's regex from its `source` with path-to-regexp (so generated sources are escaped and carry no `regex`). `npm run build` therefore chains `node tools/csp-report-only.ts --soft` after `next build`: it hashes every prerendered page and appends one `Content-Security-Policy-Report-Only: script-src 'self' 'sha256-...'` rule per route to that manifest, writing it atomically. `--soft` makes the step best-effort: on any error it warns and leaves the manifest untouched, so a Report-Only helper cannot break a deploy. Verified with `next start`: `/`, `/es` and `/work/pequeverso` answer with their own policy next to the unchanged enforcing policy. Measured on a production build: 20 routes, largest header 395 bytes. There is no `report-uri`/`report-to` (the site has no collector), so violations show in the browser console only.
+
+What the coverage check proves: the written rules agree with the prerendered files on disk (the tool and the check read the same HTML, so this catches a rule that was dropped, mis-routed or went stale, not a flaw in the hashing itself; that is pinned by `tests/unit/csp-inline-scripts.test.ts`). Invariant: hashes describe the prerendered files, so adding ISR, `revalidate` or dynamic rendering to a route makes its inline scripts change after the build and its rule stale; such a route must be excluded or the approach revisited. The hard check runs as `node tools/csp-report-only.ts --check` and in `tests/integration/budget.test.ts`.
 
 ### Consequences
 
 - Good: a real script policy for a static site, with violations visible before enforcement.
 - Good: no per-request rendering; the host keeps serving prerendered files.
 - Bad: a post-build step that depends on how Next.js writes its header manifest, so it must be re-verified on each Next.js upgrade.
+- Bad: `_not-found` and `_global-error` answer arbitrary URLs, so no route rule can name them; they get no Report-Only policy. A standalone or static-export deployment would not read the patched manifest.
+- Bad: `tools/csp-report-only.ts` depends on routes-manifest `version` 3; a Next.js upgrade that changes it makes the step warn and skip (build still succeeds), and the budget test fails.
+- Bad: the rules exist only for builds run through `npm run build`; a bare `next build` ships the enforcing policy alone.
 - Bad: inline styles are not covered by this decision (`style-src` stays out of scope).
 
 ### Confirmation
 
-`tools/csp-inline-scripts.ts` reproduces the table above from any production build, and `tests/unit/csp-inline-scripts.test.ts` pins how hashes and script kinds are computed. PF-M4-6b adds the check that every inline script of every prerendered page is covered by its route's policy.
+`tools/csp-inline-scripts.ts` reproduces the table above from any production build, and `tests/unit/csp-inline-scripts.test.ts` pins how hashes and script kinds are computed. `tools/csp-report-only.ts` (tested in `tests/unit/csp-report-only.test.ts`) reports an uncovered inline script (`--check` exits non-zero), and `tests/integration/budget.test.ts` re-checks the real build output in the budget step. Enforcing is a separate decision after a soak period with no violations.
 
 ## Pros and cons of the options
 

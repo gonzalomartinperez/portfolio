@@ -242,3 +242,75 @@ test("remote cancellation retains partial text when post-stream history is stale
   assert.equal(app.getSnapshot().partial?.content, "Current partial");
   assert.equal(app.getSnapshot().history.at(-1)?.content, "Next question");
 });
+test("opening the widget makes no network call and the first send creates one session", async () => {
+  const order: string[] = [];
+  const { app } = fixture({
+    session: async () => {
+      order.push("session");
+      return { retention_days: 7 };
+    },
+    conversations: async () => {
+      order.push("conversations");
+      return [];
+    },
+    createConversation: async () => {
+      order.push("create");
+      return item;
+    },
+    send: async (_a, _b, _c, _d, progress) => {
+      order.push("send");
+      progress({ kind: "completed" });
+    },
+    messages: async () => {
+      order.push("messages");
+      return [];
+    },
+  });
+  app.start();
+  await app.newChat();
+  assert.deepEqual(order, []);
+  assert.equal(app.getSnapshot().lifecycle.kind, "ready");
+  assert.equal(canSubmit(app.getSnapshot()), true);
+  await app.submit("Question", "en");
+  assert.deepEqual(order, ["session", "conversations", "create", "send", "messages"]);
+  assert.equal(app.getSnapshot().retentionDays, 7);
+  await app.submit("Second", "en");
+  assert.equal(order.filter((step) => step === "session").length, 1);
+});
+test("concurrent first sends create one session", async () => {
+  const gate = deferred();
+  let sessions = 0;
+  const { app } = fixture({
+    session: async () => {
+      sessions++;
+      await gate.promise;
+      return { retention_days: 7 };
+    },
+  });
+  app.start();
+  const first = app.submit("One", "en");
+  const second = app.submit("Two", "en");
+  gate.resolve();
+  assert.equal(await second, false);
+  await first;
+  assert.equal(sessions, 1);
+});
+test("a session failure on first send surfaces the error and a retry works", async () => {
+  let attempts = 0;
+  const { app, calls } = fixture({
+    session: async () => {
+      if (++attempts === 1) throw new AssistantError("unavailable");
+      return { retention_days: 7 };
+    },
+  });
+  app.start();
+  await app.submit("Question", "en");
+  assert.equal(app.getSnapshot().notice, "unavailable");
+  assert.equal(app.getSnapshot().lifecycle.kind, "failure");
+  assert.equal(calls(), 0);
+  assert.equal(canSubmit(app.getSnapshot()), true);
+  await app.submit("Question", "en");
+  assert.equal(attempts, 2);
+  assert.equal(calls(), 1);
+  assert.equal(app.getSnapshot().notice, null);
+});
