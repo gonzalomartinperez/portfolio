@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import { test } from "vitest";
 import { solarTextureFiles, solarTextureVersion } from "../../config/solar-textures.ts";
 import { checkRatchet, measureBuild } from "../../tools/bundle-attribution.ts";
+import { coverageGaps, type RoutesManifest } from "../../tools/csp-report-only.ts";
 
 /**
  * Performance budgets, measured against the real build output.
@@ -46,6 +47,14 @@ test("the deferred hero and solar scenes share a 250 KiB gzip dependency budget"
   assert.ok(report.solarEntryFiles.length > 0, "the solar renderer entry is missing");
   const size = totalGzippedKb(report.files.map((file: string) => path.join(root, ".next", file)));
   assert.ok(size <= 250, `scene dependency closure is ${size.toFixed(1)} KiB gzip (budget 250)`);
+});
+
+test("every inline script of every prerendered page is in its Report-Only script-src (ADR 0011)", () => {
+  const manifest = JSON.parse(
+    readFileSync(path.join(root, ".next", "routes-manifest.json"), "utf8"),
+  ) as RoutesManifest;
+  const gaps = coverageGaps(manifest, path.join(root, ".next", "server", "app"));
+  assert.deepEqual(gaps, [], "run `npm run build`: it writes the rules after `next build`");
 });
 
 const solarDirectory = path.join(root, "public", "images", "solar-system");
