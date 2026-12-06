@@ -7,6 +7,7 @@ import {
   addDays,
   buildAxes,
   coverageMeasurement,
+  freshOssf,
   loadMeasurements,
   type Measurements,
   main,
@@ -258,7 +259,7 @@ test("main writes scorecard.json, appends the step summary and fails on an aged 
   );
   assert.equal(code, 0);
   const card = JSON.parse(readFileSync(out, "utf8"));
-  assert.equal(card.verdict, "pass");
+  assert.equal(card.verdict, "incomplete");
   assert.equal(card.axes.D3.evaluatorOnly, false);
   assert.ok(card.findings.some((f: { message: string }) => f.message.includes("--artifacts")));
   assert.match(readFileSync(summary, "utf8"), /### Scorecard/);
@@ -340,4 +341,73 @@ test("flake failing tests are regressions and --require turns missing inputs int
     main([...args, "--artifacts", artifacts, "--require", "nope"], {}, () => {}),
     1,
   );
+});
+
+test("a dispatch with a different event SHA records the measured candidate and both SHAs", () => {
+  const { root, ratchetDir } = workspace();
+  const out = path.join(root, "sha.json");
+  const run = (env: Record<string, string>) => {
+    main(["--ratchets", ratchetDir, "--out", out, "--today", "2026-11-20"], env, () => {});
+    return JSON.parse(readFileSync(out, "utf8"));
+  };
+  const event = "a".repeat(40);
+  const candidate = "b".repeat(40);
+  const ref = "c".repeat(40);
+  const card = run({ GITHUB_SHA: event, CANDIDATE_SHA: candidate, CANDIDATE_REF_SHA: ref });
+  assert.equal(card.sha, candidate);
+  assert.equal(card.eventSha, event);
+  assert.equal(card.candidateRefSha, ref);
+  assert.equal(card.shaDiffers, true);
+  assert.equal(run({ GITHUB_SHA: event, CI_SOURCE_SHA: candidate }).sha, candidate);
+  const same = run({ GITHUB_SHA: event });
+  assert.equal(same.sha, event);
+  assert.equal(same.shaDiffers, false);
+  assert.equal(run({}).sha, null);
+});
+
+test("missing inputs make the verdict incomplete, never pass", () => {
+  const { root, ratchetDir } = workspace();
+  const out = path.join(root, "inc.json");
+  const artifacts = path.join(root, "empty");
+  mkdirSync(artifacts);
+  const args = ["--ratchets", ratchetDir, "--out", out, "--today", "2026-11-20"];
+  assert.equal(
+    main([...args, "--artifacts", artifacts], {}, () => {}),
+    0,
+  );
+  assert.equal(JSON.parse(readFileSync(out, "utf8")).verdict, "incomplete");
+  main([...args, "--artifacts", artifacts, "--require", "coverage"], {}, () => {});
+  assert.equal(JSON.parse(readFileSync(out, "utf8")).verdict, "fail");
+});
+
+test("a stale or undated OpenSSF result is not fresh for D5", () => {
+  const ossf = (extra: Record<string, unknown>) => ({
+    "ossf-scorecard": { score: 6.4, ...extra },
+  });
+  const fresh = freshOssf(ossf({ date: "2026-11-21" }), "2026-12-05");
+  assert.equal(fresh.findings.length, 0);
+  assert.equal(fresh.ratchets["ossf-scorecard"]?.score, 6.4);
+  for (const date of ["2026-11-20", undefined, "garbage", "2026-12-06"]) {
+    const stale = freshOssf(ossf({ date }), "2026-12-05");
+    assert.equal(stale.ratchets["ossf-scorecard"]?.score, undefined);
+    assert.match(stale.findings[0]?.message ?? "", /not counted for D5/);
+  }
+  assert.deepEqual(freshOssf({}, "2026-12-05").findings, []);
+
+  const { root, ratchetDir } = workspace();
+  writeFileSync(
+    path.join(ratchetDir, "scorecard.json"),
+    JSON.stringify({ axes: { D5: { name: "Supply chain", baseline: 60, target: 95 } } }),
+  );
+  writeFileSync(path.join(ratchetDir, "gate.json"), JSON.stringify({ mode: "enforce" }));
+  writeFileSync(
+    path.join(ratchetDir, "ossf-scorecard.json"),
+    JSON.stringify({ score: 6.4, date: "2026-11-14" }),
+  );
+  const out = path.join(root, "d5.json");
+  main(["--ratchets", ratchetDir, "--out", out, "--today", "2026-12-05"], {}, () => {});
+  const card = JSON.parse(readFileSync(out, "utf8"));
+  assert.equal(card.axes.D5.measured, null);
+  assert.equal(card.axes.D5.inputs.ossfScorecard.value, null);
+  assert.equal(card.verdict, "incomplete");
 });
