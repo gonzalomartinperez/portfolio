@@ -371,12 +371,6 @@
     }
   }
 
-  .card-grid {
-    display: grid;
-    gap: var(--space-4);
-    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  }
-
   /* Metrics: the figure is never shown without its qualifier. */
 
   .metric-grid {
