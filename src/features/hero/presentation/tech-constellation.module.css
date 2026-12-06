@@ -93,3 +93,31 @@
 .marks > li {
   max-width: 100%;
 }
+@media (width >= 768px) {
+  .toggleInput,
+  .toggle,
+  .preview {
+    display: none;
+  }
+}
+@media (width < 768px) {
+  .toggle {
+    justify-self: center;
+  }
+  .toggleInput:focus-visible ~ .toggle {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .collapse,
+  .panel,
+  .toggleInput:checked ~ .toggle .expand,
+  .toggleInput:checked ~ .preview {
+    display: none;
+  }
+  .toggleInput:checked ~ .toggle .collapse {
+    display: inline;
+  }
+  .toggleInput:checked ~ .panel {
+    display: block;
+  }
+}

@@ -5,6 +5,7 @@ import { aboutCopy } from "./about";
 export const siteCopy: SiteCopy = {
   chrome: {
     skipToContent: "Saltar al contenido",
+    skipToProjects: "Ir a los proyectos",
     roleSubtitle: professionalHeadline,
     mainNavLabel: "Principal",
     footerNavLabel: "Pie de página",

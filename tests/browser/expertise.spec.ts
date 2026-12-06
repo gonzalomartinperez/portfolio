@@ -63,6 +63,8 @@ for (const [route, label] of [
     await page.goto(route);
     const chips = page.getByText(label, { exact: true });
     await expect(chips).toHaveCount(0);
+    // On a phone the full list stays collapsed until the visitor opens it.
+    await page.getByText(/^(Show all|Ver las) \d+ /).click();
     const toolkit = page.locator("#home-tech-fintech").locator("..");
     for (const theme of ["dark", "light"]) {
       await page.evaluate((value) => {
@@ -109,7 +111,10 @@ test("the scene shows Spring once while the catalogue keeps every tool", async (
       page.locator('section[aria-labelledby="technology-heading"]'),
       page.locator("[data-tool-carousel]"),
     ]) {
-      await expect(section.getByRole("link", { name, exact: true })).toHaveCount(1);
+      // The phone collapses the full list, so count hidden links too.
+      await expect(
+        section.getByRole("link", { name, exact: true, includeHidden: true }),
+      ).toHaveCount(1);
     }
   }
 });
