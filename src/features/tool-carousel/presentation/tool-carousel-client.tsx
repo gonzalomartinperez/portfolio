@@ -7,7 +7,13 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePageMotionPaused } from "../../../shared/motion/motion-state";
 import { TechnologyMark } from "../../../shared/technology/technology-mark";
-import { loopFraction, tileOffset } from "../domain/rail-motion";
+import {
+  frameDelta,
+  loopFraction,
+  rebaseElapsed,
+  seekElapsed,
+  tileOffset,
+} from "../domain/rail-motion";
 import type { CarouselTechnology } from "../domain/rows";
 import styles from "./tool-carousel.module.css";
 
@@ -83,21 +89,21 @@ function TechnologyRow({
       });
     };
     const tick = (now: number) => {
-      const delta = last ? Math.min((now - last) / 1000, 0.1) : 0;
+      const delta = frameDelta(now, last);
       last = now;
       elapsed += delta;
       paint();
       frame = requestAnimationFrame(tick);
     };
     const measure = () => {
-      const fraction = loopFraction(elapsed, duration);
+      const previous = duration;
       for (const item of items) item.style.transform = "";
       gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
       span = list.scrollWidth + gap;
       positions = items.map((item) => ({ left: item.offsetLeft, width: item.offsetWidth }));
       const speed = matchMedia("(max-width: 640px)").matches ? 30 : 42;
       duration = span / speed;
-      elapsed = fraction * duration;
+      elapsed = rebaseElapsed(elapsed, previous, duration);
       paint();
     };
     const setRunning = (value: boolean) => {
@@ -112,7 +118,7 @@ function TechnologyRow({
     if (new URLSearchParams(window.location.search).get("carouselDebug") === "1") {
       element.setCarouselDebugProgress = (cycles) => {
         if (!Number.isFinite(cycles) || running) return;
-        elapsed = duration * Math.max(0, Math.min(3, cycles));
+        elapsed = seekElapsed(cycles, duration);
         paint();
       };
     }

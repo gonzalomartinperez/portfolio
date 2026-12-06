@@ -1,5 +1,5 @@
 import { cloudEntrance, layoutCloud } from "../domain/cloud-layout";
-import { scrollProgress } from "../domain/scroll-progress";
+import { easeProgress, journeyProgress } from "../domain/scroll-progress";
 import { createFieldEngine, type FieldEngine } from "./field-engine";
 
 export type SceneRuntime = {
@@ -244,13 +244,13 @@ function bindScene(
   // Geometry is read on every scroll (reads only, no writes) so layout shifts never leave a stale span.
   const measureJourney = () => {
     const box = (journey ?? stage).getBoundingClientRect();
-    const length = Math.max(
-      1,
-      (journey?.offsetHeight ?? innerHeight * 3) -
-        (viewport?.offsetHeight ?? innerHeight) -
-        readingHold,
+    targetProgress = journeyProgress(
+      scrollY,
+      box.top + scrollY,
+      journey?.offsetHeight ?? innerHeight * 3,
+      viewport?.offsetHeight ?? innerHeight,
+      readingHold,
     );
-    targetProgress = scrollProgress(scrollY, box.top + scrollY, length);
   };
   const onScroll = measureJourney;
   addEventListener("scroll", onScroll, { passive: true });
@@ -294,7 +294,7 @@ function bindScene(
     const delta = Math.min(rawDelta, 0.05);
     lastTime = now;
     elapsed += delta;
-    visualProgress += (targetProgress - visualProgress) * (1 - Math.exp(-delta * 12));
+    visualProgress = easeProgress(visualProgress, targetProgress, rawDelta);
     update(Math.round(Math.min(1, Math.max(0, visualProgress)) * 100000) / 100000);
     if (now > impulseUntil) {
       if (compact.matches) {

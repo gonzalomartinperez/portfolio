@@ -52,3 +52,74 @@ describe("scroll progress", () => {
     expect(scrollProgress(100, 100, 0)).toBe(1);
   });
 });
+
+import { easeProgress, journeyProgress } from "../../src/features/hero/domain/scroll-progress.ts";
+import {
+  frameDelta,
+  rebaseElapsed,
+  seekElapsed,
+} from "../../src/features/tool-carousel/domain/rail-motion.ts";
+
+describe("frame clock", () => {
+  test("the first frame after a resume advances nothing and slow frames are capped", () => {
+    expect(frameDelta(1000, 0)).toBe(0);
+    expect(frameDelta(1016, 1000)).toBeCloseTo(0.016, 5);
+    expect(frameDelta(5000, 1000)).toBe(0.1);
+    expect(frameDelta(900, 1000)).toBe(0);
+  });
+
+  test("a resize keeps the loop position and a seek is clamped to three loops", () => {
+    expect(rebaseElapsed(25, 100, 40)).toBe(10);
+    expect(rebaseElapsed(125, 100, 40)).toBe(10);
+    expect(rebaseElapsed(10, 0, 40)).toBe(0);
+    expect(seekElapsed(0.5, 20)).toBe(10);
+    expect(seekElapsed(9, 20)).toBe(60);
+    expect(seekElapsed(-1, 20)).toBe(0);
+  });
+});
+
+describe("journey progress and easing", () => {
+  test("progress ends at 1 at the end of the pinned span minus the reading hold", () => {
+    expect(journeyProgress(0, 0, 2580, 770, 270)).toBe(0);
+    expect(journeyProgress(770, 0, 2580, 770, 270)).toBe(0.5);
+    expect(journeyProgress(1810, 0, 2580, 770, 270)).toBe(1);
+    expect(journeyProgress(1881, 71, 2580, 770, 270)).toBe(1);
+  });
+
+  test("a journey no taller than the viewport is a step at its top", () => {
+    expect(journeyProgress(50, 100, 700, 770, 0)).toBe(0);
+    expect(journeyProgress(100, 100, 700, 770, 0)).toBe(0);
+    expect(journeyProgress(101, 100, 700, 770, 0)).toBe(1);
+    expect(journeyProgress(-20, 100, 0, 0, 0)).toBe(0);
+  });
+
+  test("easing converges to the target and settles exactly, frame by frame", () => {
+    let value = 0;
+    let frames = 0;
+    while (value !== 1 && frames < 100) {
+      value = easeProgress(value, 1, 1 / 60);
+      frames += 1;
+      expect(value).toBeGreaterThan(0);
+    }
+    expect(value).toBe(1);
+    expect(frames).toBeLessThan(60);
+  });
+
+  test("slow frames still settle within a handful of frames (starved machine)", () => {
+    let value = 0;
+    let frames = 0;
+    while (value !== 1 && frames < 20) {
+      value = easeProgress(value, 1, 1);
+      frames += 1;
+    }
+    expect(value).toBe(1);
+    expect(frames).toBeLessThanOrEqual(4);
+  });
+
+  test("easing runs backwards, ignores negative time and holds when already at target", () => {
+    expect(easeProgress(1, 0, 0.1)).toBeLessThan(1);
+    expect(easeProgress(0.4, 1, -5)).toBe(0.4);
+    expect(easeProgress(0.4, 0.4, 0.1)).toBe(0.4);
+    expect(easeProgress(0.99995, 1, 0)).toBe(1);
+  });
+});

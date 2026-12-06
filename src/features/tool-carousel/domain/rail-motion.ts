@@ -30,3 +30,18 @@ export function tileOffset(
   const start = -item.left - item.width - gap;
   return wrap(start, span, direction * span * fraction);
 }
+
+/** Seconds since the previous frame, 0 on the first frame after a start or resume, capped at 100 ms. */
+export function frameDelta(now: number, last: number): number {
+  return last > 0 ? Math.min(Math.max((now - last) / 1000, 0), 0.1) : 0;
+}
+
+/** Elapsed seconds that keep the same loop fraction after the loop duration changes. */
+export function rebaseElapsed(elapsed: number, oldDuration: number, newDuration: number): number {
+  return loopFraction(elapsed, oldDuration) * newDuration;
+}
+
+/** Elapsed seconds for a debug seek of `cycles` loops, clamped to 0..3 loops. */
+export function seekElapsed(cycles: number, duration: number): number {
+  return duration * Math.max(0, Math.min(3, cycles));
+}
