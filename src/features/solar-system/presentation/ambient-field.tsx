@@ -1,5 +1,6 @@
 "use client";
 
+import { workPaths } from "@config/routes";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { usePageMotionPaused } from "../../../shared/motion/motion-state";
@@ -14,7 +15,7 @@ import { SolarSystem } from "./solar-system";
  */
 export function AmbientField({ textureVersions }: { textureVersions: SolarTextureVersions }) {
   const pathname = usePathname();
-  return sceneModeFor(pathname) === "live" ? (
+  return sceneModeFor(pathname, workPaths) === "live" ? (
     <LiveField textureVersions={textureVersions} stillOnCompact={heroOwnsMotion(pathname)} />
   ) : (
     <PosterField />

@@ -7,12 +7,7 @@
  */
 export type SceneMode = "live" | "poster";
 
-const liveRoutes: readonly RegExp[] = [
-  /^\/$/,
-  /^\/stack$/,
-  /^\/work(?:\/[^/]+)?$/,
-  /^\/assistant$/,
-];
+const liveRoutes: readonly RegExp[] = [/^\/$/, /^\/stack$/, /^\/assistant$/];
 /** Spanish is the only prefixed locale; English is served without a prefix (config/locales.ts). */
 const localePrefix = /^\/es(?=\/|$)/;
 
@@ -22,9 +17,13 @@ export function scenePath(pathname: string | null): string {
   return path === "" ? "/" : path;
 }
 
-export function sceneModeFor(pathname: string | null): SceneMode {
+/**
+ * `workPaths` is the registered `/work` pages from config/routes.ts (the caller owns that
+ * dependency), so an unknown slug is a 404 poster route instead of a live scene.
+ */
+export function sceneModeFor(pathname: string | null, workPaths: ReadonlySet<string>): SceneMode {
   const path = scenePath(pathname);
-  return liveRoutes.some((route) => route.test(path)) ? "live" : "poster";
+  return workPaths.has(path) || liveRoutes.some((route) => route.test(path)) ? "live" : "poster";
 }
 
 /** The hero sphere is the one animating context on Home; a phone keeps the solar field still. */
