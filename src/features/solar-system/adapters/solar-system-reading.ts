@@ -20,7 +20,10 @@ import {
 const blockSelector =
   "h1, h2, h3, h4, h5, h6, p, li, dt, dd, figcaption, blockquote, label, th, td, summary";
 /** The footer sets short labels in spans and links rather than paragraphs. */
-const textSelector = `main :is(${blockSelector}), footer :is(${blockSelector}, span, a)`;
+const footerSelector = `${blockSelector}, span, a`;
+/** Link and button labels (filter pills, cards, calls to action) sit over the scene like prose. */
+const mainSelector = `${blockSelector}, a, button`;
+const textSelector = `main :is(${mainSelector}), footer :is(${footerSelector})`;
 const capacity = 192;
 /** The mask is smooth by construction, so a quarter-resolution target is enough. */
 const maskScale = 0.25;
@@ -158,7 +161,7 @@ export function createReadingShade() {
       if (count >= capacity) break;
       if (element.closest("[aria-hidden='true'], [data-scene], [role='dialog']")) continue;
       // A nested block (a paragraph inside a list item) is already covered by its ancestor.
-      if (element.parentElement?.closest(blockSelector)) continue;
+      if (element.parentElement?.closest(mainSelector)) continue;
       if (isDetached(element)) continue;
       range.selectNodeContents(element);
       const bounds = range.getBoundingClientRect();

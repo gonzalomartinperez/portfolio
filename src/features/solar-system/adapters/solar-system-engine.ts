@@ -11,6 +11,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createIdleClock, loopStopped, sampleStride, skipFrame } from "../domain/frame-schedule";
+import { inkReadingBoost, readingVeil } from "../domain/ink-theme";
 import {
   type SolarCamera,
   type SolarLayout,
@@ -210,10 +211,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
     const travel = 1 - Math.exp(-viewports / 2.4);
     const targetAzimuth = (travel * (layout === "portrait" ? 18 : 24) * Math.PI) / 180;
     const targetElevation = travel * (layout === "portrait" ? -8 : 7);
-    const reading = Math.min(1, Math.max(0, (viewports - 0.08) / 0.75));
-    const top = light ? 0.9 : 0.82;
-    const floor = light ? 0.5 : 0.48;
-    const targetVeil = top - reading * reading * (3 - 2 * reading) * (top - floor);
+    const targetVeil = readingVeil(light, viewports);
     if (!rig.initialized || (stopped() && delta === 0)) {
       Object.assign(rig, {
         azimuth: targetAzimuth,
@@ -393,8 +391,7 @@ export function createSolarSystemEngine(canvas: SolarCanvas, options: SolarOptio
   const applyTheme = () => {
     const ink = light && !immersive;
     shared.lightMode.value = ink ? 1 : 0;
-    // Gray body text on a light page has the least headroom; the scene recedes further there.
-    readingShade.uniforms.readingBoost.value = ink ? 0.75 : 0;
+    readingShade.uniforms.readingBoost.value = ink ? inkReadingBoost : 0;
     bodies?.applyTheme(ink, immersive, highlighted);
     sky?.applyTheme(ink, immersive);
     redraw();
