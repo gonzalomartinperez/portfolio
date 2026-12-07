@@ -18,6 +18,7 @@ export type ChromeCopy = {
   themeToLight: string;
   themeToDark: string;
   languageLabel: string;
+  controlsLabel: string;
   footerSite: string;
   footerElsewhere: string;
   colophon: string;
@@ -48,6 +49,7 @@ export const chrome: Record<Locale, ChromeCopy> = {
     themeToLight: "Switch to light theme",
     themeToDark: "Switch to dark theme",
     languageLabel: "Language",
+    controlsLabel: "Language and display",
     footerSite: "Site",
     footerElsewhere: "Profiles",
     colophon: "Built with Next.js, React and TypeScript.",
@@ -77,6 +79,7 @@ export const chrome: Record<Locale, ChromeCopy> = {
     themeToLight: "Cambiar al tema claro",
     themeToDark: "Cambiar al tema oscuro",
     languageLabel: "Idioma",
+    controlsLabel: "Idioma y visualización",
     footerSite: "Sitio",
     footerElsewhere: "Perfiles",
     colophon: "Desarrollado con Next.js, React y TypeScript.",

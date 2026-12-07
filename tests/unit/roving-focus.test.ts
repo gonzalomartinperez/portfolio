@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { rovingTarget } from "../../src/features/architecture-diagrams/domain/roving-focus.ts";
+import { rovingTarget } from "../../src/shared/navigation/roving-focus.ts";
 
 describe("rovingTarget", () => {
   test.each([
