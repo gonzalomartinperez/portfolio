@@ -12,6 +12,11 @@ export const siteRoutes = [
   { path: "/cv", priority: 0.8 },
 ] as const;
 
+/** `/work` and every registered case-study page; anything else under /work is a 404. */
+export const workPaths: ReadonlySet<string> = new Set(
+  siteRoutes.map(({ path }) => path as string).filter((path) => /^\/work(?:\/|$)/.test(path)),
+);
+
 const pagePaths = new Set([
   ...siteRoutes.flatMap(({ path }) => locales.map((locale) => localePath(locale, path))),
   "/assistant",

@@ -17,6 +17,7 @@ import {
   SphereGeometry,
   Vector3,
 } from "three";
+import { cloudNightAlphaFor, darkAmbient, inkAmbient, nightAlphaFor } from "../domain/ink-theme";
 import {
   type SolarLayout,
   type SolarPlanet,
@@ -99,9 +100,6 @@ const ringExtents = {
 const coronaSpan = 6;
 const markerInner = 0.86;
 const cloudDriftPerSecond = 0.012;
-/** A faint bluish earthshine keeps night sides reading as spheres, not holes, on black. */
-const darkAmbient = [0.022, 0.026, 0.038] as const;
-const inkAmbient = [0.05, 0.06, 0.08] as const;
 
 /**
  * Angular noise for the corona, tileable in both directions: columns run around the Sun and rows
@@ -513,12 +511,12 @@ export function createSolarBodies({
       markerMaterial.uniforms.strength.value = current + (0.55 - current) * ease;
     },
     applyTheme(ink: boolean, immersive: boolean, highlighted: string | null) {
-      const nightAlpha = ink ? 0.16 : 1;
+      const nightAlpha = nightAlphaFor(ink);
       for (const value of surfacesMaterials) {
         value.uniforms.nightAlpha.value = nightAlpha;
         value.uniforms.ambientColor.value.setRGB(...(ink ? inkAmbient : darkAmbient));
       }
-      if (cloudMaterial) cloudMaterial.uniforms.nightAlpha.value = ink ? 0.1 : 1;
+      if (cloudMaterial) cloudMaterial.uniforms.nightAlpha.value = cloudNightAlphaFor(ink);
       coronaMaterial.uniforms.strength.value = ink ? 0.9 : immersive ? 1.25 : 0.85;
       sunMaterial.uniforms.intensity.value = immersive ? 3.2 : ink ? 2.6 : 2.2;
       for (const body of bodies) {

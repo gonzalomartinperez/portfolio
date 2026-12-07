@@ -282,3 +282,20 @@
 .projects {
   margin-top: var(--space-5);
 }
+
+/* Phone density: the first screen and the long reading sections share one 12,000 px budget. */
+@media (width < 52rem) {
+  .split > :global(.portrait-frame) {
+    margin-inline: auto;
+    max-width: 12rem;
+  }
+
+  /* Two columns only while a column can hold a label; large text falls back to one. */
+  .facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  }
+
+  .compact {
+    padding-block: var(--space-6);
+  }
+}

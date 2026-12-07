@@ -31,7 +31,14 @@ function trackTextures(page: Page) {
   return textures;
 }
 
-const readingRoutes = ["/cv", "/education", "/contact", "/about", "/this-page-does-not-exist"];
+const readingRoutes = [
+  "/cv",
+  "/education",
+  "/contact",
+  "/about",
+  "/this-page-does-not-exist",
+  "/work/this-project-does-not-exist",
+];
 const prefixes = ["", "/es"];
 
 for (const prefix of prefixes) {
@@ -46,7 +53,9 @@ for (const prefix of prefixes) {
         const { pathname } = new URL(request.url());
         if (pathname.startsWith("/images/scene-poster-")) poster.push(pathname);
       });
-      await page.goto(`${prefix}${route}`);
+      const response = await page.goto(`${prefix}${route}`);
+      if (route.startsWith("/work/") || route.startsWith("/this-page"))
+        expect(response?.status()).toBe(404);
       const field = page.locator("[data-ambient-field]");
       await expect(field).toHaveAttribute("data-scene-mode", "poster");
       await expect(field).toHaveAttribute("data-state", "static");

@@ -12,7 +12,8 @@ export const expectedSecurityHeaders: Record<string, string> = {
   "x-frame-options": "DENY",
 };
 
-/** Content-Security-Policy as a directive map; `script-src` and `default-src` are deliberate gaps. */
+/** Content-Security-Policy as a directive map; `script-src` and `default-src` are deliberate gaps. The per-route
+ * Report-Only `script-src` is added after the build by `tools/csp-report-only.ts`. */
 export const expectedCspDirectives: Record<string, string[]> = {
   "base-uri": ["'self'"],
   "form-action": ["'self'"],

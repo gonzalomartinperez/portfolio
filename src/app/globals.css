@@ -2,7 +2,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "tw-animate-css";
-@import "@xyflow/react/dist/style.css";
+@import "@xyflow/react/dist/base.css";
 @source "../";
 @source not "../../docs";
 
@@ -126,8 +126,9 @@
   --field-far: #aab5c4;
   --field-additive: 0;
 
-  --portrait-filter: contrast(1.02);
-  --portrait-veil: rgb(250 250 251 / 34%);
+  --portrait-filter: contrast(1.02) brightness(1.04);
+  /* Lifts the studio backdrop toward paper while the face, at the center, stays untouched. */
+  --portrait-veil: rgb(226 236 247 / 58%);
   --header-veil: rgb(250 250 251 / 85%);
   --toggle-veil: rgb(255 255 255 / 90%);
 }
@@ -370,12 +371,6 @@
     }
   }
 
-  .card-grid {
-    display: grid;
-    gap: var(--space-4);
-    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  }
-
   /* Metrics: the figure is never shown without its qualifier. */
 
   .metric-grid {
@@ -511,6 +506,21 @@
 }
 :root[data-theme="light"] .portrait-frame {
   background: radial-gradient(ellipse at 52% 38%, #b9d2e9 0, #d7e4f0 55%, #eaf1f7 100%);
+}
+/* The photo is an opaque dark studio shot, so on paper it would read as a black rectangle. A
+   veil that is clear over the subject and strongest at the edges lets it settle into the page. */
+:root[data-theme="light"] .portrait-frame::after {
+  content: "";
+  position: absolute;
+  inset: var(--space-2);
+  border-radius: var(--radius-md);
+  background: radial-gradient(
+    ellipse 62% 66% at 50% 46%,
+    transparent 38%,
+    color-mix(in srgb, var(--portrait-veil) 60%, transparent) 72%,
+    var(--portrait-veil) 100%
+  );
+  pointer-events: none;
 }
 
 /* Some iOS browsers insert detector anchors despite the document metadata. */

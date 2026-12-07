@@ -55,10 +55,13 @@ for (const prefix of ["", "/es"]) {
             mark: !!link.querySelector("img,svg"),
           })),
         );
-      expect(chips.length).toBeGreaterThan(35);
+      // A phone sees the curated 12 to 16 brands until the full list is opened (PF-D10).
+      const visible = chips.filter((chip) => chip.height > 0);
+      expect(visible.length).toBeGreaterThanOrEqual(12);
+      expect(visible.length).toBeLessThanOrEqual(16);
       expect(
-        Math.max(...chips.map((chip) => chip.height)) -
-          Math.min(...chips.map((chip) => chip.height)),
+        Math.max(...visible.map((chip) => chip.height)) -
+          Math.min(...visible.map((chip) => chip.height)),
       ).toBeLessThan(1);
       expect(chips.every((chip) => chip.mark)).toBe(true);
       const actions = await page.locator("main .actions").evaluateAll((groups) =>

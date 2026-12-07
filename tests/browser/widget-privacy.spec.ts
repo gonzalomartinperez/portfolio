@@ -7,9 +7,6 @@ test.describe("@widget privacy", () => {
   test.skip(({ isMobile }) => isMobile, "desktop project only");
 
   test("no session request and no cookie before the first message", async ({ page, context }) => {
-    // Fails today: opening the panel bootstraps the session (GET then POST /api/v1/session)
-    // before the visitor sends anything. PF-M5-W must defer it to the first send.
-    test.fail(true, "PF-M5-W: session bootstrap still happens on open");
     await fixture(page);
     const sessionRequests: string[] = [];
     page.on("request", (request) => {

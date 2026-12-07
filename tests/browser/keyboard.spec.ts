@@ -51,7 +51,8 @@ const focusState = async (page: Page) => {
 test("skip link is visible when focused", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await page.keyboard.press("Tab");
-  const link = page.locator(".skip-link");
+  // Home offers "Skip to projects" first; the focused one is the first skip link.
+  const link = page.locator(".skip-link").first();
   await expect(link).toBeFocused();
   await expect
     .poll(async () => (await link.boundingBox())?.y ?? Number.NEGATIVE_INFINITY)

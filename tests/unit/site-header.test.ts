@@ -84,3 +84,23 @@ describe("SiteHeader pinning", () => {
     view.unmount();
   });
 });
+
+describe("SiteHeader skip links", () => {
+  test("Home has one skip link, and it goes to the projects", () => {
+    const view = mount(
+      createElement(SiteHeader, {
+        skipToProjects: { en: "Skip to projects", es: "Ir a los proyectos" },
+      }),
+    );
+    const links = [...view.container.querySelectorAll("a.skip-link")];
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#projects"]);
+    expect(links[0].textContent).toBe("Skip to projects");
+    view.unmount();
+  });
+
+  test("pages without the prop keep only the skip to content link", () => {
+    const view = mount(createElement(SiteHeader));
+    expect(view.container.querySelectorAll("a.skip-link")).toHaveLength(1);
+    view.unmount();
+  });
+});
