@@ -12,7 +12,7 @@ no claim that these are byte-identical registry outputs.
 
 `components.json` declares the supported Radix Nova flavor. Future CLI additions
 must be reviewed rather than overwriting local behavior blindly. Imports use
-individual Radix packages, and the local `cn` helper uses clsx and tailwind-merge.
+individual Radix packages, and the local `cn` helper is plain clsx (tailwind-merge was removed; see tests/unit/ui-class-conflicts.test.ts).
 No full component registry, paid block collection or alternate animation engine
 is installed. Tailwind utilities intentionally omit Preflight to preserve the
 existing reset and the unaffected 3D scene.
