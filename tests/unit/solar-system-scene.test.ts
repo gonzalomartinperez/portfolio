@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
+  type SolarCamera,
+  type SolarPlanet,
   solarCameraDistance,
   solarCameraPoint,
   solarCameras,
@@ -64,9 +66,9 @@ test("camera distance grows only when the viewport is narrower than tall", () =>
 });
 
 test("camera projection preserves x and rotates y/z by the elevation", () => {
-  const flat = { ...solarCameras.landscape, elevation: 0 };
+  const flat = { ...solarCameras.landscape, elevation: 0 } as unknown as SolarCamera;
   assert.deepEqual(solarCameraPoint(flat, { x: 1, y: 2, z: 3 }), { x: 1, y: 2, depth: 3 });
-  const top = { ...solarCameras.landscape, elevation: 90 };
+  const top = { ...solarCameras.landscape, elevation: 90 } as unknown as SolarCamera;
   const point = solarCameraPoint(top, { x: 1, y: 2, z: 3 });
   near(point.y, -3);
   near(point.depth, 2);
@@ -80,7 +82,12 @@ test("phase uses the portrait angle only in portrait and converts to radians", (
 });
 
 test("orbit point solves Kepler's equation on the orbital plane", () => {
-  const circular = { ...solarPlanets[0], eccentricity: 0, inclination: 0, ascendingNode: 0 };
+  const circular: SolarPlanet = {
+    ...solarPlanets[0],
+    eccentricity: 0,
+    inclination: 0,
+    ascendingNode: 0,
+  } as unknown as SolarPlanet;
   const p = solarOrbitPoint(circular, Math.PI / 2);
   near(p.x, 0, 1e-9);
   near(p.z, circular.orbitRadius, 1e-9);
