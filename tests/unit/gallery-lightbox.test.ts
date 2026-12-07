@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GalleryLightbox } from "../../src/features/project-gallery/presentation/gallery-lightbox.tsx";
 import { act, mount } from "../helpers/dom.ts";
 
@@ -25,6 +25,8 @@ function setup(overrides: Record<string, unknown> = {}) {
   );
   return { view, ...handlers };
 }
+
+afterEach(() => document.body.replaceChildren());
 
 describe("gallery lightbox (PF-M3-1 deferred chunk)", () => {
   it("renders the active slide with its label and navigation", () => {
@@ -58,6 +60,32 @@ describe("gallery lightbox (PF-M3-1 deferred chunk)", () => {
       dialog?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
     expect(onClose).toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it("shows a skeleton until the image loads and a recovery link when it fails", async () => {
+    const { view } = setup();
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe("Loading image");
+    const image = document.body.querySelector("img");
+    await act(async () => {
+      image?.dispatchEvent(new Event("load"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(document.body.querySelector('[role="status"]')).toBeNull();
+    act(() => {
+      image?.dispatchEvent(new Event("error"));
+    });
+    expect(document.body.querySelector('[role="alert"] a')?.getAttribute("href")).toBe("/shot.png");
+    view.unmount();
+  });
+
+  it("words the loading and error states in Spanish", () => {
+    const { view } = setup({ locale: "es" });
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe("Cargando imagen");
+    act(() => {
+      document.body.querySelector("img")?.dispatchEvent(new Event("error"));
+    });
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("No se pudo");
     view.unmount();
   });
 });
