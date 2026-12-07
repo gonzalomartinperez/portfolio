@@ -10,6 +10,7 @@ import type { Metric } from "./types";
 export type SiteCopy = {
   chrome: {
     skipToContent: string;
+    skipToProjects: string;
     roleSubtitle: string;
     mainNavLabel: string;
     footerNavLabel: string;

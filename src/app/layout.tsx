@@ -1,4 +1,5 @@
 import { defaultLocale } from "@config/locales";
+import { getContent } from "@content";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { isAnalyticsEnabled } from "@/features/analytics/application/availability";
@@ -10,6 +11,7 @@ import { AmbientField } from "@/features/solar-system/presentation/ambient-field
 import { solarTextureVersions } from "@/features/solar-system/texture-data";
 import { motionScript } from "@/shared/motion/motion-storage";
 import { PageMotion } from "@/shell/page-motion";
+import { PrivacyDisclosure } from "@/shell/privacy-disclosure";
 import { SiteFooter } from "@/shell/site-footer";
 import { SiteHeader } from "@/shell/site-header";
 import { layoutMetadata, sharedViewport } from "@/views/metadata";
@@ -47,11 +49,33 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       </head>
       <body>
         <AmbientField textureVersions={solarTextureVersions} />
-        <SiteHeader />
+        <SiteHeader
+          skipToProjects={{
+            en: getContent("en").siteCopy.chrome.skipToProjects,
+            es: getContent("es").siteCopy.chrome.skipToProjects,
+          }}
+        />
         <main id="main" tabIndex={-1}>
           <PageMotion>{children}</PageMotion>
         </main>
-        <SiteFooter assistantEnabled={assistantEnabled} analyticsEnabled={analyticsEnabled} />
+        <SiteFooter
+          privacyDisclosure={{
+            en: (
+              <PrivacyDisclosure
+                analyticsEnabled={analyticsEnabled}
+                assistantEnabled={assistantEnabled}
+                locale="en"
+              />
+            ),
+            es: (
+              <PrivacyDisclosure
+                analyticsEnabled={analyticsEnabled}
+                assistantEnabled={assistantEnabled}
+                locale="es"
+              />
+            ),
+          }}
+        />
         <ProfileJsonLd />
         {assistantEnabled ? <AssistantHost /> : null}
         {analyticsUrl ? <AnalyticsHost endpoint={analyticsUrl} /> : null}

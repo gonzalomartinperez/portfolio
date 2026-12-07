@@ -29,11 +29,13 @@ vi.mock("../../src/shell/site-header.tsx", () => ({
   SiteHeader: () => createElement("header", { "data-probe": "header" }),
 }));
 vi.mock("../../src/shell/site-footer.tsx", () => ({
-  SiteFooter: (props: { assistantEnabled: boolean; analyticsEnabled: boolean }) =>
+  SiteFooter: (props: {
+    privacyDisclosure: { en: { props: { assistantEnabled: boolean; analyticsEnabled: boolean } } };
+  }) =>
     createElement("footer", {
       "data-probe": "footer",
-      "data-assistant": String(props.assistantEnabled),
-      "data-analytics": String(props.analyticsEnabled),
+      "data-assistant": String(props.privacyDisclosure.en.props.assistantEnabled),
+      "data-analytics": String(props.privacyDisclosure.en.props.analyticsEnabled),
     }),
 }));
 vi.mock("../../src/shell/page-motion.tsx", () => ({

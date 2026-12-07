@@ -8,6 +8,7 @@ export function PageMotion({ children }: { children: ReactNode }) {
   const paused = usePageMotionPaused();
   const container = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const shownPathname = useRef(pathname);
 
   useEffect(() => {
     const root = container.current;
@@ -19,7 +20,12 @@ export function PageMotion({ children }: { children: ReactNode }) {
       animations.add(animation);
       animation.onfinish = () => animations.delete(animation);
     };
-    animate(root, [{ opacity: 0.94 }, { opacity: 1 }], 180);
+    // The first paint of a document is never faded: that would hold the heading, which is the
+    // largest contentful paint, behind an opacity animation. Only client navigations fade in.
+    if (shownPathname.current !== pathname) {
+      animate(root, [{ opacity: 0.94 }, { opacity: 1 }], 180);
+    }
+    shownPathname.current = pathname;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
