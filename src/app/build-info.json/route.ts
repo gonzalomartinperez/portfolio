@@ -1,4 +1,4 @@
-import { env } from "@config/env";
+import { env } from "@config/env.server";
 
 /** Identifies the deployed build. Values are inlined at build time by `next.config.mjs`. */
 export const dynamic = "force-static";

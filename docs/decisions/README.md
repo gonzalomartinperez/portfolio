@@ -12,3 +12,4 @@ records into this directory is scheduled for milestone M4, so these ADRs keep th
 | [Release automation](../adr/release-automation.md) | VERSION and CHANGELOG driven releases |
 | [Dependabot weekly group](../adr/dependabot-weekly-group.md) | Single weekly dependency PR |
 | [Strict script-src by hash](0011-strict-script-src-by-hash.md) | Per-page hashes generated after the build, Report-Only first |
+| [Split environment modules](0012-split-environment-modules.md) | `config/env.server.ts` and `config/env.public.ts` are the only `process.env` readers |

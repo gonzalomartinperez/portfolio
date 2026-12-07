@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { test } from "vitest";
+import { auditArchitecture, readArchitectureSources } from "../../tools/architecture.ts";
 
 type BiomeReport = {
   summary: { warnings: number; infos: number };
@@ -14,8 +16,6 @@ const ratchet = JSON.parse(
   biomeInfos: number;
   mjsFiles: number;
   guardViolations: number;
-  importCycles: number;
-  knipFindings: number;
 };
 
 test("Biome warnings and infos stay within the static ratchet", () => {
@@ -50,9 +50,11 @@ test("tracked .mjs files stay within the static ratchet", () => {
   );
 });
 
-test("architecture guard, import cycles and knip findings keep an empty baseline", () => {
-  assert.deepEqual(
-    [ratchet.guardViolations, ratchet.importCycles, ratchet.knipFindings],
-    [0, 0, 0],
+test("architecture guard violations stay within the static ratchet", () => {
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const violations = auditArchitecture(readArchitectureSources(root));
+  assert.ok(
+    violations.length <= ratchet.guardViolations,
+    `guard violations ${violations.length} exceed ${ratchet.guardViolations}: ${violations.join("; ")}`,
   );
 });

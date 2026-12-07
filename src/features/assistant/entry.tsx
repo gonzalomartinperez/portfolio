@@ -1,5 +1,5 @@
 "use client";
-import { env } from "@config/env";
+import { publicEnv } from "@config/env.public";
 import { useEffect, useState } from "react";
 import { createHttpTransport } from "./adapters/api";
 import { loadSuggestions } from "./adapters/suggestions";
@@ -7,7 +7,7 @@ import { createAssistant } from "./application/assistant";
 import Chat from "./presentation/chat";
 import type { NativePresentation } from "./presentation/presentation";
 
-const apiOrigin = env.assistantApiUrl ?? "https://assistant.gonzalomartinperez.com";
+const apiOrigin = publicEnv.assistantApiUrl ?? "https://assistant.gonzalomartinperez.com";
 
 export default function Assistant({ presentation }: { presentation: NativePresentation }) {
   const [assistant] = useState(() =>

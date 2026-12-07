@@ -1,4 +1,4 @@
-import { env } from "@config/env";
+import { env } from "@config/env.server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isAssistantEnabled } from "@/features/assistant/application/availability";

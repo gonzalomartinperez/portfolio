@@ -1,1 +1,1 @@
-"use client"; import { usePageMotionPaused } from "../../../shared/motion/motion-state"; export const HeroStage = () => usePageMotionPaused();
+"use client"; const load = () => import("../adapters/gpu/renderer"); import { usePageMotionPaused } from "../../../shared/motion/motion-state"; export const HeroStage = () => [load, usePageMotionPaused()];

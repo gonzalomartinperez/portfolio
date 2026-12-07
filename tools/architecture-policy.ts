@@ -82,7 +82,8 @@ export const contentPaths = new Set([
   "content/types.ts",
 ]);
 export const configPaths = new Set([
-  "config/env.ts",
+  "config/env.public.ts",
+  "config/env.server.ts",
   "config/locales.ts",
   "config/routes.ts",
   "config/site.ts",
@@ -190,37 +191,85 @@ export function appImportViolation(from: string, to: string | undefined): string
 /** G5: modules over this size, and the catalogue data, stay out of the client graph. */
 export const clientModuleBudgetBytes = 20 * 1024;
 const clientForbidden = new Set(["content/technologies.ts", "content/cv-public.json"]);
-/** Transitional G5 exceptions owned by PF-M4-3 (split of the oversized scene modules). */
-export const clientSizeExceptions = new Set([
-  "src/features/hero/adapters/scene-runtime.ts",
-  "src/features/solar-system/adapters/solar-system-engine.ts",
+/**
+ * Transitional G5 ratchet, owner PF-M4-3 (split of the oversized scene modules), expires when that
+ * task merges and no later than 2026-12-31: path -> maximum bytes. Entries only shrink or go away.
+ */
+export const clientSizeExceptions = new Map([
+  ["src/features/hero/adapters/scene-runtime.ts", 24092],
+  ["src/features/solar-system/adapters/solar-system-engine.ts", 25642],
 ]);
+/** G6: the only modules that read `process.env`, and the one client code may never reach. */
+export const envModules = new Set(["config/env.public.ts", "config/env.server.ts"]);
+const serverEnvModule = "config/env.server.ts";
 
 export function clientReachViolation(to: string | undefined, bytes: number): string | null {
   if (!to) return null;
   if (clientForbidden.has(to)) return `client modules cannot reach ${to} (G5)`;
-  if (bytes > clientModuleBudgetBytes && !clientSizeExceptions.has(to))
-    return `client modules cannot reach ${to}, over 20 KB (G5)`;
+  if (to === serverEnvModule) return `client modules cannot reach ${to} (G6)`;
+  if (bytes > (clientSizeExceptions.get(to) ?? clientModuleBudgetBytes))
+    return `client modules cannot reach ${to}, over its size budget (G5)`;
   return null;
 }
 
-/** G9: registered renderer adapters beyond `shared/scene` and `features/*\/adapters/gpu`. */
+/** G9: renderer adapters beyond `shared/scene` and `features/*\/adapters/gpu`; owner PF-M4-3. */
 export const rendererAdapters = new Set([
-  // Transitional until the SceneHost migration (PF-M4-3 / M5): they still create the renderer.
+  // Transitional until the SceneHost migration (PF-M4-3 / M5, expires 2026-12-31).
   "src/features/hero/adapters/field-engine.ts",
   "src/features/solar-system/adapters/solar-system-engine.ts",
 ]);
-/** G11: gsap leaves with PF-D2; these files are the remaining importers until then. */
-export const gsapImporters = new Set([
-  "src/features/hero/adapters/scene-runtime.ts",
-  "src/features/tool-carousel/presentation/tool-carousel-client.tsx",
-]);
-/** G12: registered scene components that mount a continuous render loop. */
-export const sceneComponents = new Set([
-  "src/features/hero/presentation/hero-stage.tsx",
-  "src/features/solar-system/presentation/ambient-field.tsx",
-  "src/features/solar-system/presentation/solar-system.tsx",
-]);
+
+/** True for modules that create GPU contexts: the registered adapters and everything under them. */
+export const isRendererModule = (file: string) =>
+  within(file, "src/shared/scene") ||
+  /^src\/features\/[^/]+\/adapters\/gpu\//.test(file) ||
+  rendererAdapters.has(file);
+
+const motionState = "src/shared/motion/motion-state.ts";
+const motionHook = "usePageMotionPaused";
+
+/** G12: a scene component imports the shared pause hook and calls it. */
+export function sceneMotionViolation(
+  imports: { target?: string | undefined; names: { imported: string; local: string }[] }[],
+  calls: Set<string>,
+): string | null {
+  const locals = imports
+    .filter((link) => link.target === motionState)
+    .flatMap((link) => link.names.filter((name) => name.imported === motionHook))
+    .map((name) => name.local);
+  return locals.some((local) => calls.has(local))
+    ? null
+    : `scene components must import and call ${motionHook} from the shared motion state (G12)`;
+}
+
+/** Replaces comments with spaces (newlines kept) so rules never match prose; strings are kept. */
+export function stripComments(source: string): string {
+  let out = "";
+  let quote = "";
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i] as string;
+    const next = source[i + 1];
+    if (quote) {
+      out += c;
+      if (c === "\\") out += source[++i] ?? "";
+      else if (c === quote) quote = "";
+    } else if (c === "/" && next === "/") {
+      const end = source.indexOf("\n", i);
+      const stop = end < 0 ? source.length : end;
+      out += " ".repeat(stop - i);
+      i = stop - 1;
+    } else if (c === "/" && next === "*") {
+      const end = source.indexOf("*/", i + 2);
+      const stop = end < 0 ? source.length : end + 2;
+      out += source.slice(i, stop).replace(/[^\n]/g, " ");
+      i = stop - 1;
+    } else {
+      if (c === '"' || c === "'" || c === "`") quote = c;
+      out += c;
+    }
+  }
+  return out;
+}
 
 const lineOf = (source: string, index: number) => source.slice(0, index).split("\n").length;
 const blank = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
@@ -252,28 +301,40 @@ function cssViolations(source: string): string[] {
 
 /** Text rules G6, G9, G11 and G12 for one tracked source or stylesheet; messages start with the line. */
 export function sourceRuleViolations(file: string, source: string): string[] {
-  if (!within(file, "src")) return [];
-  if (file.endsWith(".css")) return cssViolations(source);
+  if (file.endsWith(".css")) return within(file, "src") ? cssViolations(source) : [];
+  if (!/\.[cm]?[jt]sx?$/.test(file)) return [];
+  const code = stripComments(source);
   const found: string[] = [];
   const hit = (pattern: RegExp, message: string) => {
-    const match = pattern.exec(source);
-    if (match) found.push(`${lineOf(source, match.index)}: ${message}`);
+    const match = pattern.exec(code);
+    if (match) found.push(`${lineOf(code, match.index)}: ${message}`);
   };
-  hit(/\bprocess\.env\b/, "process.env is read only in config/env.ts (G6)");
-  const gpuAllowed =
-    within(file, "src/shared/scene") ||
-    /^src\/features\/[^/]+\/adapters\/gpu\//.test(file) ||
-    rendererAdapters.has(file);
-  if (!gpuAllowed)
+  if (["src", "config", "content"].some((directory) => within(file, directory))) {
+    if (!envModules.has(file))
+      hit(
+        /\bprocess\s*(?:\??\.\s*env\b|\[\s*["'`]env["'`]\s*\])|\{[^}]*\benv\b[^}]*\}\s*=\s*process\b/,
+        "process.env is read only in config/env.server.ts and config/env.public.ts (G6)",
+      );
+    if (file === serverEnvModule && !/^\s*import\s+["']server-only["']/m.test(code))
+      found.push('1: config/env.server.ts must start with import "server-only" (G6)');
+    if (file === "config/env.public.ts")
+      for (const match of code.matchAll(/process\.env\.(\w+)/g))
+        if (!match[1]?.startsWith("NEXT_PUBLIC_"))
+          found.push(
+            `${lineOf(code, match.index)}: config/env.public.ts reads only NEXT_PUBLIC_ names (G6)`,
+          );
+  }
+  if (!within(file, "src")) return found;
+  if (!isRendererModule(file))
     hit(
-      /new\s+WebGLRenderer\b|getContext\(\s*["'`]webgl|\bOffscreenCanvas\b/,
+      /\bnew\s+(?:\w+\.)*(?:WebGLRenderer|OffscreenCanvas)\b|\bgetContext\(\s*["'`]\s*(?:experimental-)?webgl|\.transferControlToOffscreen\b/,
       "GPU contexts are created only in registered scene adapters (G9)",
     );
-  if (!gsapImporters.has(file))
-    hit(/(?:\bfrom\s*|\bimport\s*\(\s*)["']gsap(?:\/[^"']*)?["']/, "gsap is forbidden (G11)");
-  if (sceneComponents.has(file) && !/\busePageMotionPaused\b/.test(source))
-    found.push("1: scene components must read usePageMotionPaused (G12)");
-  if (file === "src/shared/motion/motion-storage.ts" && !/prefers-reduced-motion/.test(source))
+  hit(
+    /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)["']gsap(?:\/[^"']*)?["']/,
+    "gsap is forbidden (G11)",
+  );
+  if (file === "src/shared/motion/motion-storage.ts" && !/prefers-reduced-motion/.test(code))
     found.push("1: the shared motion pause state must honour prefers-reduced-motion (G12)");
   return found;
 }

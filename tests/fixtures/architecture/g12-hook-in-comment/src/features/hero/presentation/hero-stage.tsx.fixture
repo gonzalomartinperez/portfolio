@@ -1,0 +1,2 @@
+"use client"; const load = () => import("../adapters/gpu/renderer"); // usePageMotionPaused is read elsewhere
+export const HeroStage = () => render;

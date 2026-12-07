@@ -1,4 +1,4 @@
-import { env } from "@config/env";
+import { env } from "@config/env.server";
 import { defaultLocale } from "@config/locales";
 import { getContent } from "@content";
 import type { Metadata, Viewport } from "next";

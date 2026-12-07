@@ -4,6 +4,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "vitest";
 import { auditArchitecture, readArchitectureSources } from "../../tools/architecture.ts";
+import {
+  clientReachViolation,
+  clientSizeExceptions,
+  stripComments,
+} from "../../tools/architecture-policy.ts";
 
 const audit = (sources: Record<string, string | null>) =>
   auditArchitecture(new Map(Object.entries(sources)));
@@ -72,7 +77,7 @@ test("legitimate composition, independent domain, adapters and resource imports 
       "src/app/page.tsx": 'import { View } from "@/views/home"; export default View;',
       "src/views/home.tsx": 'export { Hero } from "@/features/hero/presentation/hero-stage";',
       "src/features/hero/presentation/hero-stage.tsx":
-        '"use client"; import { orbit } from "../domain/orbit"; // usePageMotionPaused\nexport const Hero = () => <div>{orbit}</div>;',
+        '"use client"; import { orbit } from "../domain/orbit";\nexport const Hero = () => <div>{orbit}</div>;',
       "src/features/hero/domain/orbit.ts": "export const orbit = 1;",
       "src/features/solar-system/adapters/texture-versions.ts":
         'import "server-only"; import manifest from "../../../../public/manifest.json" with { type: "json" }; export default manifest;',
@@ -823,18 +828,24 @@ function fixtureSources(name: string): Map<string, string | null> {
   return sources;
 }
 
+const g12 = /scene components must import and call usePageMotionPaused .* \(G12\)/;
+const g3 =
+  /src\/app may import only views, shell, shared, config, content and registered feature entries \(G3\)/;
 const negativeFixtures: Record<string, RegExp> = {
   "g1-presentation-adapter": /presentation cannot statically import adapters \(G1\)/,
-  "g3-app-adapter": /explicit entry file/,
-  "g3-app-media": /src\/app may import only .* \(G3\)/,
+  "g3-app-public": g3,
+  "g3-app-media": g3,
   "g5-client-technologies": /cannot reach content\/technologies\.ts \(G5\)/,
-  "g6-process-env": /^src\/app\/page\.tsx: 1: process\.env is read only in config\/env\.ts \(G6\)/m,
+  "g6-process-env":
+    /^src\/app\/page\.tsx: 1: process\.env is read only in config\/env\.server\.ts and config\/env\.public\.ts \(G6\)/m,
+  "g6-client-env-server": /cannot reach config\/env\.server\.ts \(G6\)/,
   "g9-webgl-view": /src\/views\/home\.tsx: 1: GPU contexts .* \(G9\)/,
   "g11-transition-all": /card\.module\.css: 1: transition: all is forbidden \(G11\)/,
   "g11-layout-transition": /transitions of layout properties are forbidden \(G11\)/,
   "g11-layout-keyframes": /keyframes animating layout properties are forbidden \(G11\)/,
   "g11-gsap": /home\.tsx: 1: gsap is forbidden \(G11\)/,
-  "g12-scene-without-hook": /scene components must read usePageMotionPaused \(G12\)/,
+  "g12-hook-in-comment": g12,
+  "g12-hook-imported-not-called": g12,
   "g12-motion-storage-without-preference": /honour prefers-reduced-motion \(G12\)/,
 };
 
@@ -863,7 +874,7 @@ test("G3 and G5 accept registered entries and enforce the client size budget", (
         '"use client"; import { big } from "./big"; export const C = big;',
       "src/shared/ui/big.ts": large,
     },
-    /cannot reach src\/shared\/ui\/big\.ts, over 20 KB \(G5\)/,
+    /cannot reach src\/shared\/ui\/big\.ts, over its size budget \(G5\)/,
   );
   assert.deepEqual(
     audit({
@@ -879,7 +890,8 @@ test("G1 allows lazy and type-only presentation links, G9 allows registered scen
   assert.deepEqual(
     audit({
       "src/features/hero/presentation/static-constellation.tsx":
-        'import type { A } from "../adapters/gpu/a"; export const load = () => import("../adapters/gpu/a"); export type T = A;',
+        'import type { A } from "../adapters/gpu/a"; import { usePageMotionPaused as paused } from "../../../shared/motion/motion-state"; export const load = () => [import("../adapters/gpu/a"), paused()]; export type T = A;',
+      "src/shared/motion/motion-state.ts": "export const usePageMotionPaused = () => false;",
       "src/features/hero/adapters/gpu/a.ts":
         "export type A = number; export const r = new WebGLRenderer();",
     }),
@@ -908,5 +920,82 @@ test("G11 accepts stylesheets that animate only compositor properties", () => {
   rejects(
     { "src/views/a.module.css": ".a {\n  transition-property: margin-top;\n}" },
     /a\.module\.css: 2: transitions of layout/,
+  );
+});
+
+test("G6 sees every spelling of an environment read but ignores prose", () => {
+  for (const code of [
+    "export const a = process.env.X;",
+    'export const a = process["env"];',
+    "const { env } = process; export const a = env;",
+    "export const a = process?.env.X;",
+  ])
+    rejects({ "src/shared/ui/a.ts": code }, /\(G6\)/);
+  assert.deepEqual(
+    audit({
+      "src/shared/ui/a.ts": '// process.env.X\n/* process["env"] */ export const a = 1;',
+    }),
+    [],
+  );
+  rejects({ "content/a.ts": "export const a = process.env.X;" }, /\(G6\)/);
+});
+
+test("G6 keeps the server and public environment modules apart", () => {
+  rejects({ "config/env.server.ts": "export const env = process.env.X;" }, /import "server-only"/);
+  rejects({ "config/env.public.ts": "export const e = process.env.SECRET;" }, /NEXT_PUBLIC_/);
+  assert.deepEqual(
+    audit({
+      "config/env.server.ts": 'import "server-only";\nexport const e = process.env.X;',
+      "config/env.public.ts": "export const e = process.env.NEXT_PUBLIC_X;",
+    }),
+    [],
+  );
+});
+
+test("G9 sees namespaced renderers but not types or prose", () => {
+  rejects({ "src/shared/ui/a.ts": "export const r = new THREE.WebGLRenderer();" }, /\(G9\)/);
+  rejects(
+    { "src/shared/ui/a.ts": "export const c = canvas.transferControlToOffscreen();" },
+    /\(G9\)/,
+  );
+  assert.deepEqual(
+    audit({
+      "src/shared/ui/a.ts":
+        "// new WebGLRenderer() and OffscreenCanvas\nexport const f = (c: OffscreenCanvas, r: WebGLRenderer) => [c, r];",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    audit({ "src/shared/ui/a.ts": 'export const gsap = "gsap"; // import "gsap"' }),
+    [],
+  );
+});
+
+test("G12 derives scene components from the import graph", () => {
+  const sources = {
+    "src/features/hero/adapters/gpu/a.ts": "export const r = new WebGLRenderer();",
+    "src/features/hero/presentation/inner.tsx":
+      'import { r } from "../adapters/gpu/a"; export const Inner = () => r;',
+    "src/features/hero/presentation/outer.tsx":
+      'import { Inner } from "./inner"; export const Outer = () => Inner;',
+  };
+  const report = audit(sources).filter((line) => line.includes("(G12)"));
+  assert.equal(report.length, 2);
+  assert.match(report.join("\n"), /inner\.tsx/);
+  assert.match(report.join("\n"), /outer\.tsx/);
+});
+
+test("clientSizeExceptions is a shrinking ratchet per path", () => {
+  assert.equal(clientReachViolation("src/a.ts", 20 * 1024), null);
+  assert.match(clientReachViolation("src/a.ts", 20 * 1024 + 1) ?? "", /size budget/);
+  const [path, max] = [...clientSizeExceptions][0] as [string, number];
+  assert.equal(clientReachViolation(path, max), null);
+  assert.match(clientReachViolation(path, max + 1) ?? "", /size budget/);
+});
+
+test("stripComments keeps strings and line structure", () => {
+  assert.equal(
+    stripComments("a // x\nb /* y\nz */ \"// no\" '/* no */'"),
+    "a     \nb     \n     \"// no\" '/* no */'",
   );
 });
