@@ -12,7 +12,7 @@ Part of the [master plan](README.md). Policy (ecosystem 7): any new runtime depe
 | `gsap` 3.15.0 | `ScrollTrigger` progress in `scene-runtime.ts`, carousel tween in `tool-carousel-client.tsx` | tens of KB gz; vendor license, not OSI | custom (GreenSock) | **Remove** in PF-M3-1 (PF-D2): `ScrollProgress` and CSS carousel replace it |
 | `@xyflow/react` 12.12.0 | Architecture diagrams (case studies only) | lazy chunk | MIT | Keep; loader stays lazy; accessibility fixes (PF-M3-9) |
 | `@radix-ui/react-dialog` 1.3.1, `@radix-ui/react-slot` 1.5.0 | Accessible dialog and `asChild` | small | MIT | Keep; owned shadcn-derived primitives, no UI kit |
-| `class-variance-authority` 0.7.1, `clsx` 2.1.1, `tailwind-merge` 3.7.0 | Variants, class composition | small | Apache-2.0 / MIT | Keep (owned CVA primitives, O4) |
+| `class-variance-authority` 0.7.1, `clsx` 2.1.1 | Variants, class composition (`tailwind-merge` removed: conflicts are fixed at the source and guarded by `tests/unit/ui-class-conflicts.test.ts`) | small | Apache-2.0 / MIT | Keep (owned CVA primitives, O4) |
 | `lucide-react` 1.61.0 | Icons through a generated sprite | via sprite | ISC | Keep; sprite already enforced by `budget.test` |
 | `react-markdown` 10.1.0, `remark-gfm` 4.0.1, `rehype-sanitize` 6.0.0 | Assistant message rendering | only in the assistant chunk (not emitted when disabled) | MIT | Keep; verify no code in the disabled build |
 
