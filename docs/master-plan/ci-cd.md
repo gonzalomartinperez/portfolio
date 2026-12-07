@@ -48,7 +48,7 @@ Duration budgets (public site): PR p50 5 min and p95 10 min (lint and types <= 2
 | CodeQL | Default setup, JS/TS and `actions`, free on public repos | absent |
 | Dependency review | `dependency-review-action` on PRs; osv-scanner daily (updates one tracking issue labelled `vuln` silently; the Monday summary notifies, OD-75; no PR) | `npm audit` only |
 | Scorecard | Weekly with SARIF and badge; fail on a drop > 1 point | absent |
-| SBOM | CycloneDX (Syft) as a CI artifact of the site build (no image) | absent |
+| SBOM | CycloneDX as a CI artifact of the site build (no image); implemented in `release.yml` with `npm sbom` from the lockfile, attested and attached to the release | absent |
 | Provenance | Cannot cover Hostinger's own build; compensate with `main` ruleset, `v*` tag ruleset, post-deploy `build-info.json` check against the merge SHA, long cooldown, post-build scan of `.next` for forbidden strings (G7) | Partial |
 | Egress | `step-security/harden-runner` audit then block with allow-list on publish jobs only | absent |
 | Install-time code | `npm ci --ignore-scripts` with an allow-list | to add (PF-M1-4) |
@@ -96,7 +96,7 @@ Repo specifics: the `@types/node` major ignore and the `typescript` major ignore
 
 | Step | Standard here |
 |---|---|
-| Versioning | Conventional Commits, SemVer, `VERSION` plus `CHANGELOG.md` (Keep a Changelog); a version-bump PR on `develop` and `release.yml` on `main` that tags `vX.Y.Z` and creates the GitHub Release (OD-78, no release-please; [ADR](../adr/release-automation.md)); `docs/release-history.md` seeded into the changelog once (PF-M1-6) |
+| Versioning | Conventional Commits, SemVer, `VERSION` plus `CHANGELOG.md` (Keep a Changelog); a version-bump PR on `develop` and `release.yml` on `main` that tags `vX.Y.Z` and creates the GitHub Release (OD-78, no release-please; [ADR](../decisions/0013-release-automation.md)); `docs/release-history.md` seeded into the changelog once (PF-M1-6) |
 | Promotion | `develop` to `main` PR only at M7 (no hotfix before M7; OD-11, DR-01); `release` profile green; merge commit; tag `vX.Y.Z` and an immutable GitHub Release created by workflow on `main` (assets: SBOM) |
 | Deploy | Hostinger autodeploys `main`; one deploy per release; the post-deploy workflow reads `/build-info.json` (merge SHA, build time) and fails if it does not equal the release SHA; a merged PR and green CI do not prove deployment |
 | Rollback | Revert PR to `main` (hotfix rule: only with explicit owner authorization) or redeploy the previous tag in hPanel; no image digests |

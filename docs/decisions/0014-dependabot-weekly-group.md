@@ -1,7 +1,10 @@
-# ADR: one weekly grouped Dependabot PR
+---
+status: accepted # accepted (PF-M1-3); final in-place refresh observation due 2026-11-16
+date: 2026-11-14
+decision-makers: Gonzalo Martin Perez
+---
 
-Date: 2026-11-14
-Status: accepted (PF-M1-3); final in-place refresh observation due 2026-11-16
+# One weekly grouped Dependabot PR
 
 ## Context
 
@@ -49,3 +52,7 @@ live; semver cooldown keys are rejected outside package ecosystems.
 - Dependabot-triggered runs get a read-only token, so the guard has no `pull_request` trigger;
   it runs on the Monday schedule and on demand. Until the in-place refresh is observed, the owner
   closes a stale weekly PR to get a fresh complete one.
+
+## Confirmation
+
+`tests/unit/repository.test.ts` and `tests/unit/dependency-policy.test.ts` pin the Dependabot configuration and the dependency policy; `.github/workflows/deps-weekly-guard.yml` guards the weekly PR.

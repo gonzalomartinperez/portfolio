@@ -8,7 +8,7 @@ and GitHub Actions changes against `develop` through the `weekly` multi-ecosyste
 group sets the limit (one open PR), the `chore(deps)` commit prefix and the `dependencies`
 label; cooldowns are 7/14/3 days on npm and 7 days on Actions. The Node type-major and the
 generator's TypeScript-major exclusions are kept. The decision and the sandbox evidence are in
-the [weekly group ADR](../adr/dependabot-weekly-group.md).
+the [weekly group ADR](../decisions/0014-dependabot-weekly-group.md).
 
 The `dependencies` label is a routing signal, never a merge permission. No workflow approves,
 arms auto-merge or merges a dependency PR. Frameworks, compilers, runtimes, native modules,
