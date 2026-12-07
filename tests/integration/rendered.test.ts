@@ -126,7 +126,14 @@ test("each page advertises both languages and a canonical URL", () => {
 test("each page exposes landmarks and a skip link", () => {
   for (const [route, page] of pages) {
     assert.match(page.body, /<main[^>]*id="main"/, `${route} main landmark`);
-    assert.match(page.body, /class="skip-link"[^>]*href="#main"/, `${route} skip link`);
+    // Home carries the single "Skip to projects" link; every other page skips to the main landmark.
+    const target = route === "/" || route === "/es" ? "projects" : "main";
+    assert.match(
+      page.body,
+      new RegExp(`class="skip-link"[^>]*href="#${target}"`),
+      `${route} skip link`,
+    );
+    if (target === "projects") assert.match(page.body, /id="projects"/, `${route} projects target`);
     assert.match(page.body, /<header/, `${route} header`);
     assert.match(page.body, /<footer/, `${route} footer`);
   }

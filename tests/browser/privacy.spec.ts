@@ -128,6 +128,14 @@ for (const locale of ["en", "es"] as const) {
     await assistantPrivacy.locator("summary").focus();
     await page.keyboard.press("Enter");
     await expect(assistantPrivacy).toHaveAttribute("open", "");
+    // The retention period comes from the session, which exists only after the first send.
+    await expect(assistantPrivacy).not.toContainText(locale === "en" ? "7 days" : "7 días");
+    await page
+      .locator("#question")
+      .fill(locale === "en" ? "Describe Gonzalo" : "Describe a Gonzalo");
+    await page
+      .getByRole("button", { name: locale === "en" ? "Send" : "Enviar", exact: true })
+      .click();
     await expect(assistantPrivacy).toContainText(locale === "en" ? "7 days" : "7 días");
     await expect(assistantPrivacy).toContainText(
       locale === "en" ? "session cookies" : "cookies de sesión",
@@ -139,6 +147,12 @@ for (const locale of ["en", "es"] as const) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const backend = await fixture(page, "unavailable");
     await open(page, locale);
+    await page
+      .locator("#question")
+      .fill(locale === "en" ? "Describe Gonzalo" : "Describe a Gonzalo");
+    await page
+      .getByRole("button", { name: locale === "en" ? "Send" : "Enviar", exact: true })
+      .click();
     await expect(page.locator("#portfolio-assistant").getByRole("alert")).toBeVisible();
     const privacy = page.locator("[data-assistant-privacy]");
     await privacy.locator("summary").click();
