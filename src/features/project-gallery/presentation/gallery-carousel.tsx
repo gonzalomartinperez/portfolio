@@ -1,22 +1,15 @@
 "use client";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { cn } from "@/shared/styles/cn";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
-import { Skeleton } from "@/shared/ui/skeleton";
 import { stepWithinVisible } from "../domain/lightbox-navigation";
 import styles from "./gallery-carousel.module.css";
+import type { GallerySlide } from "./gallery-slide";
 
-export type GallerySlide = {
-  id: string;
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  /** In a uniform frame, `contain` shows the whole capture instead of its top crop. */
-  fit?: "contain";
-};
+export type { GallerySlide } from "./gallery-slide";
+
 export type GalleryFlow = {
   id: string;
   en: string;
@@ -24,42 +17,10 @@ export type GalleryFlow = {
   shots: readonly string[];
 };
 
-function EnlargedImage({ slide, locale }: { slide: GallerySlide; locale: "en" | "es" }) {
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  return (
-    <div className={styles.imageFrame} aria-busy={status === "loading"}>
-      {status === "loading" && (
-        <>
-          <Skeleton className={styles.skeleton} />
-          <span className="sr-only" role="status">
-            {locale === "es" ? "Cargando imagen" : "Loading image"}
-          </span>
-        </>
-      )}
-      {status !== "error" && (
-        <Image
-          alt={slide.alt}
-          src={slide.src}
-          width={slide.width}
-          height={slide.height}
-          sizes="96vw"
-          unoptimized
-          className={styles.fullImage}
-          onLoad={() => setStatus("ready")}
-          onError={() => setStatus("error")}
-        />
-      )}
-      {status === "error" && (
-        <p role="alert" className={styles.imageError}>
-          {locale === "es" ? "No se pudo cargar la imagen. " : "The image could not be loaded. "}
-          <a href={slide.src}>
-            {locale === "es" ? "Abrir el archivo original" : "Open the original file"}
-          </a>
-        </p>
-      )}
-    </div>
-  );
-}
+/** The lightbox (Radix dialog, focus scope) loads on first use: no visitor needs it to read the page. */
+const loadLightbox = () => import("./gallery-lightbox").then((module) => module.GalleryLightbox);
+const GalleryLightbox = dynamic(loadLightbox, { ssr: false });
+
 const filomenaFlows: readonly GalleryFlow[] = [
   {
     id: "access",
@@ -126,6 +87,7 @@ export function GalleryCarousel({
 }) {
   const [filter, setFilter] = useState("all");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [lightboxRequested, setLightboxRequested] = useState(false);
   const triggerRef = useRef<HTMLAnchorElement | null>(null);
   const activeSlide = activeIndex === null ? undefined : slides[activeIndex];
   const selectedFlow = flows.find((flow) => flow.id === filter);
@@ -171,11 +133,14 @@ export function GalleryCarousel({
               <a
                 className={styles.enlarge}
                 href={slide.src}
+                onPointerEnter={() => void loadLightbox()}
+                onFocus={() => void loadLightbox()}
                 aria-label={`${enlargeLabel}: ${slide.alt}`}
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   triggerRef.current = event.currentTarget;
+                  setLightboxRequested(true);
                   setActiveIndex(slides.indexOf(slide));
                 }}
               >
@@ -197,58 +162,22 @@ export function GalleryCarousel({
           </li>
         ))}
       </ul>
-      <Dialog
-        open={activeIndex !== null}
-        onOpenChange={(open) => {
-          if (!open) setActiveIndex(null);
-        }}
-      >
-        <DialogContent
-          className={cn(styles.dialog, frame === "uniform" && styles.uniformDialog)}
+      {lightboxRequested && (
+        <GalleryLightbox
+          open={activeIndex !== null}
+          frame={frame}
+          label={label}
           closeLabel={closeLabel}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            triggerRef.current?.focus();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-              event.preventDefault();
-              navigate(event.key === "ArrowRight" ? 1 : -1);
-            }
-          }}
-        >
-          <div className={styles.toolbar}>
-            <DialogTitle>{label}</DialogTitle>
-            <p aria-live="polite">{activeIndex === null ? "" : slideLabels[activeIndex]}</p>
-          </div>
-          <DialogDescription aria-live="polite">{activeSlide?.alt}</DialogDescription>
-          {activeSlide && (
-            <EnlargedImage key={activeSlide.id} slide={activeSlide} locale={locale} />
-          )}
-          <div className={styles.navigation}>
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              className={styles.control}
-              aria-label={previousLabel}
-              onClick={() => navigate(-1)}
-            >
-              ← {previousLabel}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              className={styles.control}
-              aria-label={nextLabel}
-              onClick={() => navigate(1)}
-            >
-              {nextLabel} →
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+          previousLabel={previousLabel}
+          nextLabel={nextLabel}
+          slideLabel={activeIndex === null ? "" : (slideLabels[activeIndex] ?? "")}
+          slide={activeSlide}
+          locale={locale}
+          onClose={() => setActiveIndex(null)}
+          onNavigate={navigate}
+          onCloseFocus={() => triggerRef.current?.focus()}
+        />
+      )}
     </section>
   );
 }
