@@ -9,7 +9,6 @@
     "tests/**/*.ts"
   ],
   "playwright": false,
-  "ignoreIssues": { "src/shared/ui/*.tsx": ["exports", "types"] },
   "ignoreDependencies": [
     "@next/swc-wasm-nodejs",
     "@stryker-mutator/typescript-checker",

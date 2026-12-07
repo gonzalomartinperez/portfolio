@@ -67,4 +67,5 @@ function DialogDescription({
   );
 }
 
+/** @public Part of the design-system kit; composition parts that no view uses yet. */
 export { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger };
