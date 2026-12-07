@@ -20,10 +20,7 @@ const credentialMarks: Record<string, string> = {
 
 function Grade({ value, locale }: { value: number | "AP"; locale: Locale }) {
   return (
-    <Badge
-      className={cn("rounded-sm px-2 py-0.5 font-normal text-muted-foreground", styles.grade)}
-      data-academic-grade={value}
-    >
+    <Badge variant="grade" shape="compact" className={styles.grade} data-academic-grade={value}>
       {value === "AP" ? (locale === "es" ? "AP · Aprobado" : "AP · Passed") : `${value} / 10`}
     </Badge>
   );
@@ -329,7 +326,7 @@ export function EducationView({ locale }: { locale: Locale }) {
                 <p>{link.description}</p>
                 <div className={styles.documentActions}>
                   <a
-                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-md")}
+                    className={buttonVariants({ variant: "outline", size: "sm", shape: "soft" })}
                     href={link.href}
                     aria-label={`${openDocumentLabel}: ${title}`}
                   >
@@ -337,7 +334,7 @@ export function EducationView({ locale }: { locale: Locale }) {
                     <span aria-hidden="true">↗</span>
                   </a>
                   <a
-                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-md")}
+                    className={buttonVariants({ variant: "outline", size: "sm", shape: "soft" })}
                     href={link.href}
                     download
                     aria-label={`${locale === "es" ? "Descargar" : "Download"}: ${title}`}
