@@ -10,7 +10,7 @@ vi.mock("next/link", () => ({
 const { TechConstellation } = await import(
   "../../src/features/hero/presentation/tech-constellation.tsx"
 );
-const { mobileCatalogueIds } = await import("../../src/features/hero/domain/mobile-catalogue.ts");
+const { mobileCatalogueIds } = await import("../../src/shared/technology/curated-catalogue.ts");
 
 const render = (locale: "en" | "es") =>
   renderToString(createElement(TechConstellation, { heading: "Heading", note: "Note", locale }));

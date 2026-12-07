@@ -9,6 +9,8 @@ export const toolCarouselCopy: Record<
     resume: string;
     catalogue: string;
     row: string;
+    featured: string;
+    showAll: string;
   }
 > = {
   es: {
@@ -19,6 +21,8 @@ export const toolCarouselCopy: Record<
     resume: "Reanudar tecnologías",
     catalogue: "Explorar el stack completo",
     row: "Tecnologías",
+    featured: "Tecnologías destacadas",
+    showAll: "Ver todas las herramientas",
   },
   en: {
     heading: "Tools I build with",
@@ -27,5 +31,7 @@ export const toolCarouselCopy: Record<
     resume: "Resume technologies",
     catalogue: "Explore the full stack",
     row: "Technologies",
+    featured: "Featured technologies",
+    showAll: "Show all tools",
   },
 };

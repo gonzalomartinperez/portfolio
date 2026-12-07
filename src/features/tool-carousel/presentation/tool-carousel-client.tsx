@@ -185,9 +185,12 @@ function TechnologyRow({
 export function ToolCarouselClient({
   locale,
   rows,
+  featured,
 }: {
   locale: Locale;
   rows: CarouselTechnology[][];
+  /** The curated brands shown first when motion is off. */
+  featured: CarouselTechnology[];
 }) {
   const copy = toolCarouselCopy[locale];
   const id = useId();
@@ -227,6 +230,23 @@ export function ToolCarouselClient({
     });
     return () => cancelAnimationFrame(frame);
   }, [keyboardGrid]);
+
+  const total = rows.reduce((sum, row) => sum + row.length, 0);
+  const rowsBlock = (
+    <div id={`${id}-rows`} className={styles.rows}>
+      {rows.map((tools, index) => (
+        <TechnologyRow
+          key={index === 0 ? "left" : "right"}
+          tools={tools}
+          locale={locale}
+          direction={index === 0 ? -1 : 1}
+          paused={localPaused || globalPaused}
+          animated={motionAllowed && !keyboardGrid}
+          label={`${copy.row} ${index + 1}`}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <section
@@ -283,19 +303,28 @@ export function ToolCarouselClient({
           </button>
         )}
       </div>
-      <div id={`${id}-rows`} className={styles.rows}>
-        {rows.map((tools, index) => (
-          <TechnologyRow
-            key={index === 0 ? "left" : "right"}
-            tools={tools}
-            locale={locale}
-            direction={index === 0 ? -1 : 1}
-            paused={localPaused || globalPaused}
-            animated={motionAllowed && !keyboardGrid}
-            label={`${copy.row} ${index + 1}`}
-          />
-        ))}
-      </div>
+      {motionAllowed ? (
+        rowsBlock
+      ) : (
+        // Reduced motion: a short curated list and a native disclosure instead of a 158-tile grid
+        // that would stretch the page and sit in the keyboard order. Closed content is not focusable.
+        <>
+          <ul className={styles.featured} aria-label={copy.featured}>
+            {featured.map((tool) => (
+              <li key={tool.id} className={styles.chip} data-featured-id={tool.id}>
+                <TechnologyMark technology={tool} size={20} />
+                {tool.name}
+              </li>
+            ))}
+          </ul>
+          <details className={styles.all} data-tool-all>
+            <summary className={styles.summary}>
+              {copy.showAll} <span>({total})</span>
+            </summary>
+            {rowsBlock}
+          </details>
+        </>
+      )}
       <Link className={styles.catalogue} href={localePath(locale, "/stack")}>
         {copy.catalogue}
         <span aria-hidden="true"> ↗</span>
