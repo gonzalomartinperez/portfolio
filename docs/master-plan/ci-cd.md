@@ -48,7 +48,7 @@ Duration budgets (public site): PR p50 5 min and p95 10 min (lint and types <= 2
 | CodeQL | Default setup, JS/TS and `actions`, free on public repos | absent |
 | Dependency review | `dependency-review-action` on PRs; osv-scanner daily (updates one tracking issue labelled `vuln` silently; the Monday summary notifies, OD-75; no PR) | `npm audit` only |
 | Scorecard | Weekly with SARIF and badge; fail on a drop > 1 point | absent |
-| SBOM | CycloneDX (Syft) as a CI artifact of the site build (no image) | absent |
+| SBOM | CycloneDX as a CI artifact of the site build (no image); implemented in `release.yml` with `npm sbom` from the lockfile, attested and attached to the release | absent |
 | Provenance | Cannot cover Hostinger's own build; compensate with `main` ruleset, `v*` tag ruleset, post-deploy `build-info.json` check against the merge SHA, long cooldown, post-build scan of `.next` for forbidden strings (G7) | Partial |
 | Egress | `step-security/harden-runner` audit then block with allow-list on publish jobs only | absent |
 | Install-time code | `npm ci --ignore-scripts` with an allow-list | to add (PF-M1-4) |

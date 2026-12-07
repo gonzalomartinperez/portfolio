@@ -39,7 +39,14 @@ no App and no PAT.
   governed by that document; this workflow skips a release that already exists and fails when the tag exists on a different commit, so the M7 release must bump `VERSION` past `1.0.0` (the `v1.0.0` tag already exists on `954b78d`).
 - `docs/release-history.md` stays as the historical record of tag anchors; new entries go to
   `CHANGELOG.md`.
+- The workflow also writes a CycloneDX SBOM of the locked dependency tree with the built-in
+  `npm sbom` (the plan names Syft; `npm sbom` needs no extra binary and reads the same lockfile),
+  attests it with `actions/attest-build-provenance` (SHA-pinned) in a separate `sbom` job that alone
+  holds `id-token: write` and `attestations: write`, and attaches it when the release is created
+  (releases are immutable, so assets cannot be added later). Hostinger builds the site, so this
+  workflow produces no build artifact: the attestation covers the SBOM file only and says nothing
+  about the deployed bundle. The deployed commit is checked through `build-info.json` instead.
 
 ## Confirmation
 
-`tests/unit/release.test.ts` enforces `VERSION`, `package.json` and the `CHANGELOG.md` section; `tests/unit/workflow-policy.test.ts` enforces the pinning and permission rules on `.github/workflows/release.yml`.
+`tests/unit/release.test.ts` enforces `VERSION`, `package.json` and the `CHANGELOG.md` section; `tests/unit/release.test.ts` also parses `.github/workflows/release.yml` and enforces SHA pinning, empty top-level permissions, that only the `sbom` job holds `id-token` and `attestations`, and that the SBOM is generated, attested and attached; `tests/unit/workflow-policy.test.ts` covers the CI and nightly profiles.

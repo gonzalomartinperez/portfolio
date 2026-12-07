@@ -3,6 +3,10 @@
 # when the release PR reaches main this workflow creates the tag vX.Y.Z on the merge commit and a
 # GitHub Release with that CHANGELOG section. Nothing happens when the release already exists.
 # main changes only at the M7 release, so this workflow is inert until then.
+# The `sbom` job writes a CycloneDX SBOM of the locked dependency tree with the npm built-in
+# `npm sbom` (no extra tool) and attests it; the release job attaches it when the release is
+# created, because releases are immutable. The site is built by Hostinger, not here, so there
+# is no build artifact to attest: provenance covers the SBOM file only (see ADR 0013).
 name: release
 
 on:
@@ -16,7 +20,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sbom:
+    name: SBOM and attestation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Generate the CycloneDX SBOM from the lockfile
+        run: |
+          mkdir sbom
+          npm sbom --sbom-format cyclonedx --package-lock-only > sbom/portfolio-sbom.cdx.json
+          test -s sbom/portfolio-sbom.cdx.json
+      - name: Attest the SBOM
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: sbom/portfolio-sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/portfolio-sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 7
+
   release:
+    needs: sbom
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -28,6 +68,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Download the attested SBOM
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom
       - name: Read version and release notes
         id: notes
         shell: python
@@ -78,5 +123,6 @@ jobs:
             fi
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$tag" \
-            --notes-file "$RUNNER_TEMP/notes.md" --latest
+            --notes-file "$RUNNER_TEMP/notes.md" --latest \
+            "$RUNNER_TEMP/sbom/portfolio-sbom.cdx.json"
           echo "created $tag at $SHA"

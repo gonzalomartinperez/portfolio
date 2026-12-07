@@ -9,11 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases 
 
 ## [Unreleased]
 
+### Added
+
+- The release workflow attaches a CycloneDX SBOM (`npm sbom`) to the release and attests it with
+  `actions/attest-build-provenance`; `docs/reference/slo.md` records the service level objectives.
+
 ### Changed
 
 - Documentation is organized with Diataxis under `docs/` (`tutorials/`, `how-to/`, `reference/`,
   `explanation/`, plus `architecture/` and `decisions/`). Guides, reference pages, diagrams and
-  research notes moved with `git mv`; existing ADRs keep their `docs/adr/` paths.
+  research notes moved with `git mv`; the ADRs moved from `docs/adr/` to `docs/decisions/` with numbers (PF-M4-7).
 - The README follows the ecosystem template (80-180 lines); the removed gallery, technology
   badges, architecture detail, command list and source map now live in `docs/`.
 
