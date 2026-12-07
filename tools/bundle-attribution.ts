@@ -191,7 +191,10 @@ export function measureBuild(root: string): RouteReport[] {
 }
 
 export function main(argv: string[]) {
-  const option = (name: string) => argv[argv.indexOf(name) + 1];
+  const option = (name: string) => {
+    const at = argv.indexOf(name);
+    return at < 0 ? undefined : argv[at + 1];
+  };
   const root = path.resolve(option("--root") ?? fileURLToPath(new URL("../", import.meta.url)));
   let reports = measureBuild(root);
   const only = argv.includes("--route") ? option("--route") : undefined;

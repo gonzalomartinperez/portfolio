@@ -1,6 +1,5 @@
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cloudEntrance, layoutCloud } from "../domain/cloud-layout";
+import { easeProgress, journeyProgress } from "../domain/scroll-progress";
 import { createFieldEngine, type FieldEngine } from "./field-engine";
 
 export type SceneRuntime = {
@@ -92,7 +91,6 @@ function bindScene(
   engine: FieldEngine,
   previous: Handoff | undefined,
 ): SceneRuntime {
-  gsap.registerPlugin(ScrollTrigger);
   let paused = false;
   let onScreen = true;
   let frame = 0;
@@ -242,18 +240,21 @@ function bindScene(
       );
     }
   };
-  const trigger = ScrollTrigger.create({
-    trigger: journey ?? stage,
-    start: "top top",
-    end: () =>
-      `+=${Math.max(1, (journey?.offsetHeight ?? innerHeight * 3) - (viewport?.offsetHeight ?? innerHeight) - readingHold)}`,
-    onUpdate: (self) => {
-      targetProgress = self.progress;
-    },
-    onRefresh: (self) => {
-      targetProgress = self.progress;
-    },
-  });
+  // Scroll progress of the journey: 0 when its top meets the viewport top, 1 after the pinned span.
+  // Geometry is read on every scroll (reads only, no writes) so layout shifts never leave a stale span.
+  const measureJourney = () => {
+    const box = (journey ?? stage).getBoundingClientRect();
+    targetProgress = journeyProgress(
+      scrollY,
+      box.top + scrollY,
+      journey?.offsetHeight ?? innerHeight * 3,
+      viewport?.offsetHeight ?? innerHeight,
+      readingHold,
+    );
+  };
+  const onScroll = measureJourney;
+  addEventListener("scroll", onScroll, { passive: true });
+  measureJourney();
   const measureQuality = (delta: number) => {
     sampleTime += delta;
     sampleFrames += 1;
@@ -293,7 +294,7 @@ function bindScene(
     const delta = Math.min(rawDelta, 0.05);
     lastTime = now;
     elapsed += delta;
-    visualProgress += (targetProgress - visualProgress) * (1 - Math.exp(-delta * 12));
+    visualProgress = easeProgress(visualProgress, targetProgress, rawDelta);
     update(Math.round(Math.min(1, Math.max(0, visualProgress)) * 100000) / 100000);
     if (now > impulseUntil) {
       if (compact.matches) {
@@ -521,7 +522,7 @@ function bindScene(
     appliedProgress = -1;
     update(progress);
     // This unpinned scene can refresh its bounds without resetting the page scroll.
-    trigger.refresh();
+    measureJourney();
   };
   const resizeObserver = new ResizeObserver(resize);
   if (viewport) resizeObserver.observe(viewport);
@@ -578,7 +579,7 @@ function bindScene(
     observer.disconnect();
     resizeObserver.disconnect();
     themeObserver.disconnect();
-    trigger.kill();
+    removeEventListener("scroll", onScroll);
     stage.removeEventListener("pointermove", pointerMove);
     stage.removeEventListener("pointerleave", pointerLeave);
     stage.removeEventListener("pointerdown", pointerDown);
