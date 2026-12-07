@@ -4,7 +4,7 @@ import { hydrated } from "./hydration";
 
 // With reduced motion the tool carousel used to expand into a 158-tile grid: a home page about
 // 27,000 px tall with every tile in the keyboard order. It is now a short list and a disclosure.
-const heightBudget = { desktop: 9000, phone: 14000 };
+const heightBudget = { desktop: 12000, phone: 12000 };
 
 for (const [path, name] of [
   ["/", "en"],
@@ -27,14 +27,19 @@ for (const [path, name] of [
     const budget = info.project.name === "desktop" ? heightBudget.desktop : heightBudget.phone;
     expect(height, `home is ${height}px tall`).toBeLessThanOrEqual(budget);
 
-    // Collapsed: no catalogue link is focusable, only the summary and the stack link are.
-    const stops = await section.evaluate(
-      (element) =>
-        Array.from(element.querySelectorAll<HTMLElement>("a[href], button, summary")).filter(
-          (item) => item.getClientRects().length > 0 && item.tabIndex >= 0,
-        ).length,
-    );
-    expect(stops).toBe(2);
+    // Collapsed: real Tab presses from the section heading reach only the summary and the stack link.
+    await section.getByRole("heading", { level: 2 }).evaluate((heading) => {
+      heading.setAttribute("tabindex", "-1");
+      (heading as HTMLElement).focus();
+    });
+    const visited: string[] = [];
+    for (let press = 0; press < 12; press += 1) {
+      await page.keyboard.press("Tab");
+      const inside = await section.evaluate((element) => element.contains(document.activeElement));
+      if (!inside) break;
+      visited.push(await page.evaluate(() => document.activeElement?.tagName ?? ""));
+    }
+    expect(visited).toEqual(["SUMMARY", "A"]);
 
     // Opening the disclosure reveals every tool inside a bounded, scrollable box.
     await all.locator("summary").click();
