@@ -2,13 +2,12 @@
 
 import { defaultLocale, type Locale, localePath } from "@config/locales";
 import { navigationPath } from "@config/routes";
-import { email } from "@config/site";
 import { chrome } from "@content/chrome";
 import { contactChannels, contactLinks, profile } from "@content/en/profile";
 import { contactChannels as spanishContactChannels } from "@content/es/profile";
-import { privacy } from "@content/privacy";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { ExternalLink } from "@/shared/navigation/external-link";
 import { SolarExplorer } from "../features/solar-system/presentation/solar-explorer";
 import { ContactIcons } from "../shared/contact/contact-links";
@@ -25,15 +24,12 @@ function localeFromPath(pathname: string): Locale {
  * client-side navigation. Contact links and the identity line are language-independent.
  */
 export function SiteFooter({
-  assistantEnabled = false,
-  analyticsEnabled = false,
+  privacyDisclosure,
 }: {
-  assistantEnabled?: boolean;
-  analyticsEnabled?: boolean;
+  privacyDisclosure: Record<Locale, ReactNode>;
 }) {
   const locale = localeFromPath(navigationPath(usePathname()));
   const copy = chrome[locale];
-  const privacyCopy = privacy[locale];
 
   const routes = [
     { path: "/about", label: copy.nav.about },
@@ -111,26 +107,7 @@ export function SiteFooter({
       <p className={`frame ${styles.privacyNote}`} data-privacy-note>
         {copy.footerPrivacyNote}
       </p>
-      <div className="frame">
-        <details className={styles.privacyNote} data-privacy-disclosure>
-          <summary>{privacyCopy.title}</summary>
-          <div className="prose">
-            <p>{privacyCopy.introduction}</p>
-            <p>{privacyCopy.theme}</p>
-            <p>{privacyCopy.hosting}</p>
-            <p>{privacyCopy.external}</p>
-            <p data-privacy-assistant={assistantEnabled ? "enabled" : "disabled"}>
-              {assistantEnabled ? privacyCopy.assistantOn : privacyCopy.assistantOff}
-            </p>
-            <p data-privacy-analytics={analyticsEnabled ? "enabled" : "disabled"}>
-              {analyticsEnabled ? privacyCopy.analyticsOn : privacyCopy.analyticsOff}
-            </p>
-            <p>
-              {privacyCopy.contact} <a href={`mailto:${email}`}>{email}</a>.
-            </p>
-          </div>
-        </details>
-      </div>
+      <div className="frame">{privacyDisclosure[locale]}</div>
       <p className={`frame ${styles.credits}`} data-visual-credits>
         <span>{copy.planetTextureCredit}</span>
         <ExternalLink href="https://www.solarsystemscope.com/textures/" locale={locale}>

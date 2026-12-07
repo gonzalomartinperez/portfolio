@@ -10,6 +10,16 @@
   grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
 }
 
+@media (width < 52rem) {
+  /* Two link columns on a phone: the tap targets stay 44 px and the footer stops being a page of its own. */
+  .inner {
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  }
+  .inner > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .identity {
   display: flex;
   flex-direction: column;

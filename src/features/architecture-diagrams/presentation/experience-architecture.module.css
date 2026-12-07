@@ -97,6 +97,8 @@
 }
 
 .canvas :global(.react-flow__controls) {
+  display: flex;
+  flex-direction: column;
   box-shadow: none;
   border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
@@ -147,6 +149,7 @@
   width: 5px;
   height: 5px;
   border: 0;
+  border-radius: 100%;
   background: var(--accent);
 }
 
@@ -230,9 +233,35 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+/* The package's default theme is not imported; these are the control button rules the diagram uses. */
 .canvas :global(.react-flow__controls-button) {
-  width: 44px;
+  align-items: center;
+  background: var(--xy-controls-button-background-color);
+  border: 0;
+  border-bottom: 1px solid var(--xy-controls-button-border-color);
+  color: var(--xy-controls-button-color);
+  cursor: pointer;
+  display: flex;
   height: 44px;
+  justify-content: center;
+  padding: 4px;
+  width: 44px;
+}
+.canvas :global(.react-flow__controls-button:hover) {
+  background: var(--xy-controls-button-background-color-hover);
+}
+.canvas :global(.react-flow__controls-button:disabled) {
+  pointer-events: none;
+}
+.canvas :global(.react-flow__controls-button:disabled svg) {
+  fill-opacity: 0.4;
+}
+.canvas :global(.react-flow__controls-button:last-child) {
+  border-bottom: 0;
+}
+.canvas :global(.react-flow__node.selectable:focus),
+.canvas :global(.react-flow__node.selectable:focus-visible) {
+  outline: none;
 }
 .canvas :global(.react-flow__pane),
 .canvas :global(.react-flow__viewport),

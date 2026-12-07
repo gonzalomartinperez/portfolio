@@ -2,7 +2,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "tw-animate-css";
-@import "@xyflow/react/dist/style.css";
+@import "@xyflow/react/dist/base.css";
 @source "../";
 @source not "../../docs";
 
@@ -369,12 +369,6 @@
       transform: var(--control-press);
       box-shadow: none;
     }
-  }
-
-  .card-grid {
-    display: grid;
-    gap: var(--space-4);
-    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   }
 
   /* Metrics: the figure is never shown without its qualifier. */
