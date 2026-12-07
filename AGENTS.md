@@ -52,7 +52,7 @@ private data access, account changes, or bypassing the PR workflow.
 ## Physical module ownership
 
 Use the paired-site layout in [architecture](docs/architecture/overview.md#source-module-contract)
-and [the placement decision](docs/adr/site-architecture-parity.md). Public authored
+and [the placement decision](docs/decisions/0001-site-architecture-parity.md). Public authored
 inputs live in `content/`, build/runtime configuration in `config/`, imported API
 snapshots in `contracts/assistant-api/`, source identity assets in `media/identity/`
 and executable repository tooling in `tools/`. Production modules must not import

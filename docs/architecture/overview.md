@@ -102,7 +102,7 @@ contract files and three identity inputs by exact path. The two solar texture
 modules belong to the solar feature: a pure domain contract and a server-only
 adapter reached through its narrow entry. This is an enforced atomic cutover,
 not an exemption for arbitrary files under a root. See the
-[placement decision](../adr/site-architecture-parity.md) and
+[placement decision](../decisions/0001-site-architecture-parity.md) and
 [migration acceptance](../specs/common-site-layout.md).
 
 Domain and application code take explicit time values or clock ports. Bounded AST

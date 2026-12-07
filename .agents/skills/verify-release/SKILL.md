@@ -9,7 +9,7 @@ metadata:
 
 # Verify Release
 
-Release flow is OD-78 ([ADR](../../../docs/adr/release-automation.md)): a version-bump PR on `develop`,
+Release flow is OD-78 ([ADR](../../../docs/decisions/0013-release-automation.md)): a version-bump PR on `develop`,
 then a release PR `develop` -> `main`; `.github/workflows/release.yml` tags `vX.Y.Z` and publishes the
 GitHub Release from the CHANGELOG section when `main` is pushed. Only `develop` may open that PR.
 Never push to `main`, force-push, bypass checks or merge without explicit authorization.

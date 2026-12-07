@@ -1,12 +1,15 @@
-# ADR 0010: Vitest as the test runner, StrykerJS with the Vitest runner
+---
+status: accepted # accepted (PF-M2-1, spike E7; decides for the four TypeScript repositories per DR-09)
+date: 2026-11-14
+decision-makers: Gonzalo Martin Perez
+---
 
-Date: 2026-11-14
-Status: accepted (PF-M2-1, spike E7; decides for the four TypeScript repositories per DR-09)
+# Vitest as the test runner, Stryker with the Vitest runner
 
 ## Context
 
 DR-09 asks one spike to choose the unit and integration runner for the four TypeScript
-repositories: Vitest preferred if StrykerJS works with TypeScript 7, otherwise `node:test` with
+repositories: Vitest preferred if Stryker works with TypeScript 7, otherwise `node:test` with
 the Stryker `tap-runner`. The repository runs TypeScript 7.0.2 (the native compiler), whose npm
 package exposes no JavaScript compiler API until 7.1 (`typescript` exports only `version`
 and `unstable/*` entry points). Tests today are 43 `node:test` files (18 `.mjs`) executed by
@@ -33,7 +36,7 @@ and it did not.
 
 - Vitest 5 is the runner for unit and integration tests (`tests/unit`, `tests/integration`);
   Playwright stays for `tests/browser`. Browser Mode is not used.
-- StrykerJS 10 with `@stryker-mutator/vitest-runner`; no TypeScript checker until TypeScript
+- Stryker 10 with `@stryker-mutator/vitest-runner`; no TypeScript checker until TypeScript
   7.1 ships the compiler API (re-evaluate then; `tsc --noEmit` in CI still rejects type errors).
 - Conversion keeps `node:assert/strict` and maps `t.after()` to Vitest `onTestFinished()`,
   `before`/`after` to `beforeAll`/`afterAll`; `testTimeout` is raised for the geometry suites.
@@ -48,3 +51,7 @@ and it did not.
   killed by tests rather than skipped); mutation runs are CPU-heavy (about 2 s per mutant here),
   so PR scope stays limited to changed files (PF-D30).
 - Follow-ups: PF-M2-2 (conversion), PF-M2-3 (coverage), PF-M2-4 (mutation), PF-M2-9 (fast-check).
+
+## Confirmation
+
+`vitest.config.ts` and `stryker.config.json` (`testRunner: vitest`) exist; `tests/unit/mutation-scope.test.ts` pins the changed-file mutation scope read from `stryker.config.json`.

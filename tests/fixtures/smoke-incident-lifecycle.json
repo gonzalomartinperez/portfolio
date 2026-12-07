@@ -1,0 +1,51 @@
+{
+  "$comment": "Probe sequences for the synthetic smoke incident lifecycle. `expect` lists, per probe, the issue state after the report job: open or closed, the comments posted and how many times the issue was reopened so far.",
+  "scenarios": [
+    {
+      "name": "two failures then recovery never open an incident",
+      "probes": ["fail", "fail", "pass"],
+      "expect": [
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 }
+      ]
+    },
+    {
+      "name": "three consecutive failures open one incident, recovery closes it",
+      "probes": ["fail", "fail", "fail", "fail", "pass"],
+      "expect": [
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "open", "comments": 1, "reopens": 1 },
+        { "issue": "open", "comments": 1, "reopens": 1 },
+        { "issue": "closed", "comments": 2, "reopens": 1 }
+      ]
+    },
+    {
+      "name": "a pass in the middle resets the streak",
+      "probes": ["fail", "fail", "pass", "fail", "fail", "fail"],
+      "expect": [
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "open", "comments": 1, "reopens": 1 }
+      ]
+    },
+    {
+      "name": "a second incident reuses the same issue",
+      "probes": ["fail", "fail", "fail", "pass", "fail", "fail", "fail", "pass"],
+      "expect": [
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "closed", "comments": 0, "reopens": 0 },
+        { "issue": "open", "comments": 1, "reopens": 1 },
+        { "issue": "closed", "comments": 2, "reopens": 1 },
+        { "issue": "closed", "comments": 2, "reopens": 1 },
+        { "issue": "closed", "comments": 2, "reopens": 1 },
+        { "issue": "open", "comments": 3, "reopens": 2 },
+        { "issue": "closed", "comments": 4, "reopens": 2 }
+      ]
+    }
+  ]
+}
