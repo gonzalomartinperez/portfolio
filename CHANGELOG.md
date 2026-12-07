@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are created by
 `.github/workflows/release.yml` from `VERSION` and the matching section below; see
-[the release automation ADR](docs/adr/release-automation.md).
+[the release automation ADR](docs/decisions/0013-release-automation.md).
 
 ## [Unreleased]
 

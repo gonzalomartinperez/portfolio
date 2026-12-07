@@ -1,7 +1,10 @@
-# ADR: shared physical site architecture
+---
+status: accepted # accepted design; implementation verification recorded separately
+date: 2026-10-18
+decision-makers: Gonzalo Martin Perez
+---
 
-Date: 2026-10-18
-Status: accepted design; implementation verification recorded separately
+# Shared physical site architecture (ADR 0001)
 
 ## Context
 
@@ -63,3 +66,7 @@ This decision does not claim runtime acceptance. The migration specification
 records source, build, browser and protected-CI evidence for the actual candidate.
 Analytics acceptance against a disposable native API/database/backoffice is a
 separate opt-in fixture, never production activation or a model-provider test.
+
+## Confirmation
+
+`npm run test:architecture` runs `tests/unit/architecture.test.ts` and `tools/architecture.ts` against the registered roots in `tools/architecture-policy.ts`; a file outside the registered roots fails the guard.

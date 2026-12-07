@@ -1,7 +1,10 @@
-# ADR: release automation without release-please
+---
+status: accepted # accepted (PF-M1-6, owner decision OD-78)
+date: 2026-11-14
+decision-makers: Gonzalo Martin Perez
+---
 
-Date: 2026-11-14
-Status: accepted (PF-M1-6, owner decision OD-78)
+# Release automation without release-please
 
 ## Context
 
@@ -36,3 +39,7 @@ no App and no PAT.
   governed by that document; this workflow skips a release that already exists and fails when the tag exists on a different commit, so the M7 release must bump `VERSION` past `1.0.0` (the `v1.0.0` tag already exists on `954b78d`).
 - `docs/release-history.md` stays as the historical record of tag anchors; new entries go to
   `CHANGELOG.md`.
+
+## Confirmation
+
+`tests/unit/release.test.ts` enforces `VERSION`, `package.json` and the `CHANGELOG.md` section; `tests/unit/workflow-policy.test.ts` enforces the pinning and permission rules on `.github/workflows/release.yml`.
