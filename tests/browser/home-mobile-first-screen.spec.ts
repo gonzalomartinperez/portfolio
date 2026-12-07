@@ -94,11 +94,13 @@ test.describe("page height at 390 px", () => {
   test.use({ viewport: phone });
 
   // The scene journey is part of the measured height, so wait for it to run.
-  test.fixme("the home page stays within the 12,000 px budget", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator("[data-scene]")).toHaveAttribute("data-mode", "running");
-    await page.evaluate(() => document.fonts.ready);
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    expect(height).toBeLessThanOrEqual(heightBudget);
-  });
+  for (const { path } of routes) {
+    test(`${path} stays within the 12,000 px budget`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("[data-scene]")).toHaveAttribute("data-mode", "running");
+      await page.evaluate(() => document.fonts.ready);
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      expect(height).toBeLessThanOrEqual(heightBudget);
+    });
+  }
 });
