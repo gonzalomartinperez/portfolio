@@ -240,7 +240,7 @@
     padding-top: 1rem;
   }
   .stage:is([data-mode="running"], [data-mode="paused"]) .journey {
-    height: calc(225svh + var(--scene-reading-hold, 0px));
+    height: calc(180svh + var(--scene-reading-hold, 0px));
   }
   .logoCloud :global(.scene-logo) svg,
   .logoCloud :global(.scene-logo) img {

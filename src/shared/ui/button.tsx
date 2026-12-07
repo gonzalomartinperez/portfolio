@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/shared/styles/cn";
 
 const buttonVariants = cva(
-  "ui-action inline-flex items-center justify-center gap-2 rounded-full border border-solid text-[length:var(--text-small)] font-medium no-underline cursor-pointer transition-[transform,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "ui-action inline-flex items-center justify-center gap-2 border border-solid font-medium no-underline cursor-pointer transition-[transform,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -15,13 +15,14 @@ const buttonVariants = cva(
         link: "border-transparent bg-transparent text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "min-h-11 px-6 py-2",
+        default: "min-h-11 px-6 py-2 text-[length:var(--text-small)]",
         sm: "min-h-11 px-4 py-2 text-sm",
-        lg: "min-h-14 px-8 py-3",
-        icon: "size-11 shrink-0 p-2",
+        lg: "min-h-14 px-8 py-3 text-[length:var(--text-small)]",
+        icon: "size-11 shrink-0 p-2 text-[length:var(--text-small)]",
       },
+      shape: { pill: "rounded-full", soft: "rounded-md" },
     },
-    defaultVariants: { variant: "default", size: "default" },
+    defaultVariants: { variant: "default", size: "default", shape: "pill" },
   },
 );
 
@@ -29,6 +30,7 @@ function Button({
   className,
   variant,
   size,
+  shape,
   asChild = false,
   ...props
 }: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
@@ -36,7 +38,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(buttonVariants({ variant, size, shape }), className)}
       {...(!asChild ? { type: "button" as const } : {})}
       {...props}
     />

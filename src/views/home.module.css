@@ -296,6 +296,15 @@
   }
 
   .compact {
-    padding-block: var(--space-6);
+    padding-block: var(--space-5);
+  }
+
+  /* The full timeline lives on /work; the Rampy role is already the card above. */
+  .roles {
+    display: none;
+  }
+
+  .desktopOnly {
+    display: none;
   }
 }
