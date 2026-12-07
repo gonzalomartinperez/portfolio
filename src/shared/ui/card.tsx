@@ -3,9 +3,9 @@ import type { ComponentProps } from "react";
 import { cn } from "@/shared/styles/cn";
 
 const cardVariants = cva(
-  "min-w-0 rounded-[var(--radius-lg)] border border-solid border-border bg-card text-card-foreground",
+  "min-w-0 rounded-[var(--radius-lg)] border border-solid border-border text-card-foreground",
   {
-    variants: { variant: { default: "", subtle: "bg-secondary" } },
+    variants: { variant: { default: "bg-card", subtle: "bg-secondary" } },
     defaultVariants: { variant: "default" },
   },
 );
