@@ -506,3 +506,93 @@ test("a legacy-named check cannot replace the canonical full aggregate", async (
     reason: "protection-not-confirmed",
   });
 });
+
+test("classifyUpdate rejects non-object snapshots and manifests without devDependencies", () => {
+  const base = snapshots();
+  for (const key of ["before", "after", "beforeLock", "afterLock"] as const)
+    for (const bad of [null, [], "text", undefined])
+      assert.equal(classifyUpdate({ ...base, [key]: bad }), "manual-invalid-json");
+  for (const key of ["before", "after"] as const) {
+    const input = snapshots();
+    input[key].devDependencies = [];
+    assert.equal(classifyUpdate(input), "manual-invalid-manifest");
+    const missing = snapshots();
+    delete missing[key].devDependencies;
+    assert.equal(classifyUpdate(missing), "manual-invalid-manifest");
+  }
+});
+
+test("a manifest without runtime dependencies is still a candidate; adding one is manual", () => {
+  const input = snapshots();
+  for (const doc of [
+    input.before,
+    input.after,
+    input.beforeLock.packages[""],
+    input.afterLock.packages[""],
+  ])
+    delete doc.dependencies;
+  delete input.beforeLock.packages["node_modules/react"];
+  delete input.afterLock.packages["node_modules/react"];
+  assert.equal(classifyUpdate(input), "patch-candidate-manual-merge");
+  const promoted = snapshots();
+  promoted.after.dependencies = { "@types/react": "19.3.1" };
+  assert.equal(classifyUpdate(promoted), "manual-not-stable-patch");
+});
+
+test("a lock entry without integrity or with a malformed one is never a candidate", () => {
+  const missing = snapshots();
+  delete missing.afterLock.packages["node_modules/@types/react"].integrity;
+  assert.equal(classifyUpdate(missing), "manual-package-lock");
+  const short = snapshots();
+  short.afterLock.packages["node_modules/@types/react"].integrity = "sha512-abc==";
+  assert.equal(classifyUpdate(short), "manual-package-lock");
+});
+
+test("identity rejects a missing head ref, head sha or base sha without throwing", () => {
+  for (const mutate of [
+    (input: MutableFixture) => {
+      delete input.pr.head.ref;
+    },
+    (input: MutableFixture) => {
+      delete input.pr.head.sha;
+    },
+    (input: MutableFixture) => {
+      delete input.pr.base.sha;
+    },
+    (input: MutableFixture) => {
+      input.pr.head.sha = "A".repeat(40);
+    },
+    (input: MutableFixture) => {
+      input.pr.base.sha = "b".repeat(39);
+    },
+  ]) {
+    const input = metadata();
+    mutate(input);
+    assert.equal(
+      identityReason(input.pr, input.commits, input.files, revision("b")),
+      "manual-identity-or-base",
+    );
+  }
+  assert.equal(identityReason(null, [], [], revision("b")), "manual-identity-or-base");
+});
+
+test("identity requires every changed file to carry a blob sha and an unrenamed modified status", () => {
+  for (const mutate of [
+    (file: MutableFixture) => {
+      delete file.sha;
+    },
+    (file: MutableFixture) => {
+      file.status = "renamed";
+    },
+    (file: MutableFixture) => {
+      file.previous_filename = "old.json";
+    },
+  ]) {
+    const input = metadata();
+    mutate(input.files[0]);
+    assert.equal(
+      identityReason(input.pr, input.commits, input.files, revision("b")),
+      "manual-file-scope",
+    );
+  }
+});
