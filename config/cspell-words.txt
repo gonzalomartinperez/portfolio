@@ -250,3 +250,6 @@ referrerpolicy
 Diataxis
 jetbrains
 iphone
+stryker
+sbom
+syft
