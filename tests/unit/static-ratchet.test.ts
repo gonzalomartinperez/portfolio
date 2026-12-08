@@ -18,7 +18,11 @@ const ratchet = JSON.parse(
   guardViolations: number;
 };
 
-test("Biome warnings and infos stay within the static ratchet", () => {
+// Stryker runs the suite inside an instrumented sandbox where Biome rightly rejects the mutated
+// sources, so the Biome subprocess check runs only in the normal unit and CI lanes.
+const underStryker = process.env.STRYKER_MUTATOR_WORKER !== undefined;
+
+test.skipIf(underStryker)("Biome warnings and infos stay within the static ratchet", () => {
   const report = execFileSync("npx", ["biome", "check", ".", "--reporter=json"], {
     cwd: new URL("../..", import.meta.url),
     encoding: "utf8",
