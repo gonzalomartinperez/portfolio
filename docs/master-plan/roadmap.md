@@ -97,13 +97,13 @@ Exit: P0 and P1 closed. Risk: performance work weakening the scenes (acceptance:
 
 | ID | Task | Acceptance | Effort | Depends | Files | Status |
 |---|---|---|---|---|---|---|
-| PF-M4-1 | Convert 37 `.mjs` files to TypeScript; keep `next.config.mjs` and `postcss.config.mjs` as documented exceptions | `.mjs` count 2 in `ratchets/static.json`; G10 enforced | M, 8 h | PF-M3-15 | `tools/*.mjs`, `scripts/*.mjs`, `ratchets/static.json` | in-progress (PR #263) |
-| PF-M4-2 | Guard G1-G12 with negative fixtures; Biome `noImportCycles`; knip; enforce with empty baseline | 0 violations; fixtures fail as expected | M, 10 h | PF-M4-1 | `tools/architecture.ts`, `tests/fixtures/architecture/`, `biome.json`, `knip.json` | todo |
+| PF-M4-1 | Convert 37 `.mjs` files to TypeScript; keep `next.config.mjs` and `postcss.config.mjs` as documented exceptions | `.mjs` count 2 in `ratchets/static.json`; G10 enforced | M, 8 h | PF-M3-15 | `tools/*.mjs`, `scripts/*.mjs`, `ratchets/static.json` | done (PR #263, 21bd3b4) |
+| PF-M4-2 | Guard G1-G12 with negative fixtures; Biome `noImportCycles`; knip; enforce with empty baseline | 0 violations; fixtures fail as expected | M, 10 h | PF-M4-1 | `tools/architecture.ts`, `tests/fixtures/architecture/`, `biome.json`, `knip.json` | in-progress (PR #277: guards G1, G3, G5, G6, G9, G11, G12, import cycles and knip; G7 and G8 not enforced yet) |
 | PF-M4-3 | Split `scene-runtime.ts`, `solar-system-engine.ts` responsibilities and `content/technologies.ts`; extract view sections where complexity exceeds budget | Cognitive complexity <= 15 ratcheting to 10; client bundles do not import the technologies catalogue (G5) | L, 20 h (3-4 d) | PF-M4-2 | `src/features/hero/adapters/scene-runtime.ts`, `src/features/hero/adapters/field-engine.ts`, `src/content/technologies.ts` | todo |
 | PF-M4-4 | tsconfig strictness set; `allowJs` off | `tsc` 0 errors | M, 6 h | PF-M4-1 | `tsconfig.json` | todo |
 | PF-M4-5 | Token pipeline (DTCG, Style Dictionary v5) with aliases and no pixel change | Visual baselines unchanged; `theme.css` snapshot | M, 8 h | PF-M2-5, E13 | `tools/build-tokens.ts`, `src/design/theme.css`, `src/app/globals.css` | todo |
 | PF-M4-6 | CSP and SRI spike: strict `script-src` in Report-Only | ADR 0011 with measured result | M, 8 h | PF-M1-4 | `next.config.mjs`, `docs/decisions/0011-*.md` | in-progress (spike merged in PR #262 with ADR 0011; Report-Only emission via `tools/csp-report-only.ts` is PF-M4-6b, in review) |
-| PF-M4-7 | ADRs 0002-0014 | Each has a Confirmation section met | S, 5 h | PF-M4-2, PF-M4-6 | `docs/decisions/` | todo |
+| PF-M4-7 | ADRs 0002-0014 | Each has a Confirmation section met | S, 5 h | PF-M4-2, PF-M4-6 | `docs/decisions/` | in-progress (PR #278: ADRs 0001, 0002, 0004, 0005, 0009, 0010, 0013 to 0019 with Confirmation sections; 0003, 0006, 0007, 0008 wait for their work, 0012 arrives with #277) |
 | PF-M4-8 | Content schema, EN/ES parity in types, facts snapshot loader | Type errors on missing keys | M, 7 h | PF-M4-4 | `src/content/`, `content/` | todo |
 | PF-M4-9 | RUM contract handoff (cross-repo): `web-vital` event proposal to `portfolio-assistant-api` | Handoff issue accepted; no code emitted before | S, 2 h | PF-M4-8 | cross-repo issue (no code) | todo |
 

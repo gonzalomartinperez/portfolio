@@ -4,7 +4,7 @@ Part of the [master plan](README.md). Rubrics: [rubrics.md](rubrics.md) (ecosyst
 
 Scores marked **prov.** are planner estimates from the measured evidence; they are replaced by the first independent evaluator run (PF-M2-15) and rubric v2 is frozen once that run is recorded. Measured values are exact and dated 2026-11-09 at `develop` `0a1ff56`.
 
-> **Status note (2026-12-05).** Sections 1 to 3 hold the 2026-11-09 planner baselines. They are not the current scores. The independent audit of 2026-12-05 puts the current ranges at D1 84, D2 70, D3 68, D4 78, D5 80, D6 39-50, D7 68, D8 80, P1-P6 72-86 and R1-R7 82-88. D6 (performance) is the weakest axis. The first independent evaluator run (PF-M2-15) has not replaced the provisional values yet.
+> **Status note (2026-12-08).** Sections 1 to 3 hold the 2026-11-09 planner baselines. The first evaluator run (PF-M2-15, 2026-11-14) is recorded in `ratchets/scorecard.json`; the strict independent re-score of 2026-12-08 is in the section "Strict re-score (2026-12-08)" at the end of this file and supersedes both. D6 (performance) is the weakest axis.
 
 ## 1. Lens 1: senior developer (D1-D8)
 
@@ -96,3 +96,33 @@ Automatic axes: nightly and per release. Judgement axes: per milestone from M2 (
 | D1, D2, D5, D7, D8 | violation counts and presence checks, each criterion equal weight within its row of section 1 | see section 1 evidence | prov. as listed |
 
 Rows other than D6 keep the provisional marker because the planner did not run the computation; D6 is also provisional (the evaluator flagged that 42 was stated as measured). The first `tools/scorecard.ts` run (PF-M2-11) replaces every provisional value and the mapping table is then frozen with rubric v2.
+
+## Strict re-score (2026-12-08)
+
+An independent reviewer scored every axis from `origin/develop` at `3b1afdb` and current CI evidence, applying the rubric caps (no credit for plans, warn-mode gates that never ran, local provisional baselines, workflows that exist only on `develop`, or field data that does not exist). Rendered quality (P and R axes) was not inspected, so those scores are upper bounds. The scores below are the reviewer's, taken as given; the reasons are the reviewer's verified evidence.
+
+| Axis | Score | Main reason it is not higher |
+|---|---|---|
+| D1 Architecture | 84 | Guards G1 to G12, knip and cycle checks are in open PR #277; `scene-runtime.ts` and `solar-system-engine.ts` are not split (PF-M4-3) |
+| D2 Code quality | 72 | `tsconfig.json` is not at the strict set and `allowJs` is on; no knip, complexity gate or erasable-syntax setting on `develop` |
+| D3 Tests | 68 | Coverage floors 61/64/62/61 against the plan floor of 75; mutation baseline is a local subset; no visual baselines, no nightly on `develop`, no 30-day flake data |
+| D4 CI/CD | 76 | Push CI takes about 17 minutes; Branch policy and Dependency policy end in `startup_failure` on every PR; Nightly, release and post-deploy have never run on `develop` |
+| D5 Security | 78 | CodeQL runs only on `main` (16 high alerts open there); `main` still carries the Next advisories; the SBOM and attestation have never run |
+| D6 Performance | 45 | Initial JS 158 to 170 KiB against 90 and 110; no CI Lighthouse or fluidity baseline; app-level wins are exhausted |
+| D7 Observability | 62 | The synthetic probe and post-deploy check have never run; no field data |
+| D8 Docs and DX | 80 | Master-plan docs contradicted each other (fixed in this PR) |
+| P1 Visual system | 70 | No token pipeline; 67 hex literals in CSS |
+| P2 Interaction and motion | 80 | Motion tokens, view transitions and a state matrix not built (M5) |
+| P3 Accessibility | 80 | `ratchets/a11y.json` is `local-partial`; no CI Lighthouse accessibility score; no forced-colors or zoom spec |
+| P4 Responsive and cross-browser | 76 | No visual baselines; Firefox and desktop WebKit cover only the assistant and analytics lanes |
+| P5 Theme parity | 75 | No per-theme evaluator pass or visual baseline since the light-mode fixes |
+| P6 Consistency and identity | 84 | No component-inventory lint; literal drift |
+| R1 First-screen clarity | 80 | LCP unmeasured in CI; production on `main` still serves the November site |
+| R2 Proof | 78 | Metrics and case-study details are owner-gated (PF-D26) |
+| R3 Writing | 84 | Copy refresh (M6) not done |
+| R4 Credibility | 85 | |
+| R5 Calls to action | 82 | Tab stops to the primary action are 12 against a target of 6 until PR #280 merges |
+| R6 Polish | 76 | No visual regression or fluidity baseline |
+| R7 Differentiation | 82 | Hero v2 (M5) not done |
+
+Minimum: D6 at 45. Lens averages: developer 70.6, designer 77.5, recruiter 81.6.
