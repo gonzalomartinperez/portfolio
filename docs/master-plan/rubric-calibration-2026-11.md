@@ -55,7 +55,7 @@ Both axes need one more calibrated pair at the M3 re-score (PF-M3-15). That run 
 - **Observability on a static site.** Logs and request ids do not apply. The applicable criteria are `build-info.json`, post-deploy verification, synthetic smoke and SLOs. Undefined SLOs mean a critical criterion is unmet.
 - **D8 evidence:**
   - A reviewed README resync PR is evidence of template conformity.
-  - "ADR 0010" is `docs/adr/test-runner-vitest.md`.
+  - "ADR 0010" is `docs/decisions/0010-test-runner-vitest.md`.
   - Structure-only skill validation without activation runs is unmet.
 - **Band placement when a critical criterion is unmet:** 80–84 for one, 74–79 for two, 66–73 for three or more. D2 is placed by the exact count: 0 → 90, 1 → 82, 2 → 77, 3 → 70.
 

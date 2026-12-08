@@ -9,7 +9,7 @@ metadata:
 
 # Update Dependencies
 
-Policy: one weekly grouped PR per repository ([ADR](../../../docs/adr/dependabot-weekly-group.md),
+Policy: one weekly grouped PR per repository ([ADR](../../../docs/decisions/0014-dependabot-weekly-group.md),
 [manual review](../../../docs/how-to/handle-the-weekly-dependency-pr.md)). Metadata assessment and the `dependencies` label
 never authorize a merge. Never open a second PR, use `--force`, `--legacy-peer-deps` or ignore errors.
 

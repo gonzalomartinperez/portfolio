@@ -98,24 +98,41 @@ for (const locale of ["en", "es"]) {
         return list ? list.offsetWidth + Number.parseFloat(getComputedStyle(list).columnGap) : 0;
       }),
     );
+    for (const width of cycleWidths) expect(width).toBeGreaterThan(0);
     const before = await positions();
-    await page.waitForTimeout(350);
-    const after = await positions();
-    const movement = after.map((offset, index) => {
-      const cycleWidth = cycleWidths[index];
-      expect(cycleWidth).toBeGreaterThan(0);
-      const shift = offset - before[index];
-      return shift - Math.round(shift / cycleWidth) * cycleWidth;
-    });
-    expect(movement[0]).toBeLessThan(0);
-    expect(movement[1]).toBeGreaterThan(0);
+    // Wait on state, not on time: poll until both rows have moved, in opposite directions, by a
+    // visible amount. A starved machine only makes the poll take longer.
+    await expect
+      .poll(async () => {
+        const after = await positions();
+        const movement = after.map((offset, index) => {
+          const cycleWidth = cycleWidths[index];
+          const shift = offset - before[index];
+          return shift - Math.round(shift / cycleWidth) * cycleWidth;
+        });
+        return movement[0] < -0.1 && movement[1] > 0.1;
+      })
+      .toBe(true);
     const pause = section.getByRole("button", {
       name: locale === "es" ? "Pausar tecnologías" : "Pause technologies",
     });
     await pause.click();
     await expect(rows.nth(0)).toHaveAttribute("data-motion", "paused");
     const pausedPositions = await positions();
-    await page.waitForTimeout(200);
+    // Let the page run a fixed number of animation frames instead of a fixed wall-clock wait, so
+    // "still paused" is checked against the loop's own cadence at any machine load.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          let frames = 0;
+          const tick = () => {
+            frames += 1;
+            if (frames >= 20) resolve();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
     expect(await positions()).toEqual(pausedPositions);
     await section.getByRole("button").click();
     await page.mouse.move(0, 0);
