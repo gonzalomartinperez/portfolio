@@ -53,6 +53,6 @@ Everything else was delegated and resolved on 2026-11-09 (README). Standing rule
 - GitHub identity is `gonzalomartinperez` only in commits and `gh`.
 - Every animation honours `prefers-reduced-motion`, animates transform and opacity only, and ships a pause control for anything that runs over 5 s.
 - Guard hooks block destructive commands; do not work around a block, ask the owner.
-- Keep at least 100 GB free on Windows drive C: before disk-heavy work.
+- Keep at least 50 GB free on Windows drive C: (owner decision 2026-11-14, see `AGENTS.md`) before disk-heavy work.
 - No hotfixes before M7 (OD-11, DR-01): nothing reaches `main` before the M7 release, including the consent change, which ships with the refactor.
 - Decisions registers: [owner-decisions.md](owner-decisions.md) and [owner-decisions-existing.md](owner-decisions-existing.md); read before acting and never contradict them.
