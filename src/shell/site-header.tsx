@@ -12,6 +12,7 @@ import { LocaleSwitcher } from "./locale-switcher";
 import { MotionToggle } from "./motion-toggle";
 import styles from "./site-header.module.css";
 import { ThemeToggle } from "./theme-toggle";
+import { useRovingTabindex } from "./use-roving-tabindex";
 
 function localeFromPath(pathname: string): Locale {
   return pathname === "/es" || pathname.startsWith("/es/") ? "es" : defaultLocale;
@@ -26,6 +27,8 @@ export function SiteHeader({ skipToProjects }: { skipToProjects?: Record<Locale,
   const locale = localeFromPath(pathname);
   const copy = chrome[locale];
   const headerRef = useRef<HTMLElement>(null);
+  const mainNav = useRovingTabindex<HTMLElement>(pathname);
+  const controls = useRovingTabindex<HTMLDivElement>(pathname);
 
   // Stop pinning the header when it would cover too much of the viewport (large text, short screens).
   useEffect(() => {
@@ -94,7 +97,7 @@ export function SiteHeader({ skipToProjects }: { skipToProjects?: Record<Locale,
             </span>
           </Link>
 
-          <nav aria-label={copy.mainNavLabel} className={styles.nav}>
+          <nav aria-label={copy.mainNavLabel} className={styles.nav} {...mainNav}>
             <ul className={styles.list}>
               {routes.map((route) => {
                 const href = localePath(locale, route.path);
@@ -116,7 +119,12 @@ export function SiteHeader({ skipToProjects }: { skipToProjects?: Record<Locale,
             </ul>
           </nav>
 
-          <div className={styles.controls}>
+          <div
+            aria-label={copy.controlsLabel}
+            className={styles.controls}
+            role="toolbar"
+            {...controls}
+          >
             <LocaleSwitcher label={copy.languageLabel} locale={locale} pathname={pathname} />
             <MotionToggle label={copy.pauseMotion} />
             <ThemeToggle
