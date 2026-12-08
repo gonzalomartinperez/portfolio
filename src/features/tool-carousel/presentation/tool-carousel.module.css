@@ -162,31 +162,9 @@
   max-height: min(32rem, 70vh);
   overflow-y: auto;
 }
+/* Reduced motion swaps in the compact list after mount; without JavaScript the noscript rules apply. */
 @media (prefers-reduced-motion: reduce) {
-  .section[data-animated="true"] .viewport {
-    overflow: visible;
-    mask-image: none;
-  }
-  .section[data-animated="true"] .rail {
-    display: grid;
-    width: auto;
-  }
-  .section[data-animated="true"] .rail li {
-    min-width: 0;
-    width: auto;
-    will-change: auto;
-  }
-  .control {
-    display: none;
-  }
   .tile {
     transition: none;
-  }
-  .section[data-animated="true"] .tile {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .section[data-animated="true"] .tile > span:last-child {
-    white-space: normal;
   }
 }
