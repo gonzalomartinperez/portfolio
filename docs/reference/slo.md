@@ -12,7 +12,7 @@ that: few, measurable with what exists today, and honest about what is not measu
 
 | Objective | Target | Window | Measured by | Status |
 | --- | --- | --- | --- | --- |
-| Availability of `/`, `/es`, `/cv`, `/work` and `/build-info.json` | 99.5 percent of probes pass | rolling 30 days | `synthetic-smoke` workflow, `tools/live-smoke.ts` | measured by the probe; no dashboard yet |
+| Availability of `/`, `/es`, `/cv`, `/work` and `/build-info.json` | 99.5 percent of probes pass | rolling 30 days | `synthetic-smoke` workflow, `tools/live-smoke.ts` | defined but not measured yet: the workflow has never run (it reaches `main` with the first release); no dashboard yet |
 | Time to notice an outage | an issue is open within 90 minutes of the first failure | per incident | three consecutive failed probes at `7,37 * * * *` | enforced by `tools/smoke-incident.ts` |
 | Lab LCP, route budget | at most 2.0 s | every nightly run | `ratchets/lighthouse.json` `budgets.lcpMaxMs` | warn mode, provisional baseline |
 | Lab CLS | at most 0.05 | every nightly run | `ratchets/lighthouse.json` `budgets.clsMax` | warn mode |
