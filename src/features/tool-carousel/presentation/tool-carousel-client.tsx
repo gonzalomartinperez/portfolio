@@ -309,11 +309,15 @@ export function ToolCarouselClient({
         // Reduced motion: a short curated list and a native disclosure instead of a 158-tile grid
         // that would stretch the page and sit in the keyboard order. Closed content is not focusable.
         <>
-          <ul className={styles.featured} aria-label={copy.featured}>
+          <ul className={styles.rail} aria-label={copy.featured}>
             {featured.map((tool) => (
-              <li key={tool.id} className={styles.chip} data-featured-id={tool.id}>
-                <TechnologyMark technology={tool} size={20} />
-                {tool.name}
+              <li key={tool.id} data-featured-id={tool.id}>
+                <span className={styles.tile}>
+                  <span className={styles.mark}>
+                    <TechnologyMark technology={tool} size={32} />
+                  </span>
+                  <span>{tool.name}</span>
+                </span>
               </li>
             ))}
           </ul>
