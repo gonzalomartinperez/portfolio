@@ -2,6 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { hydrated } from "./hydration";
 
+/**
+ * WebKit reports a fetch that the reload cancelled (an RSC route prefetch or an analytics beacon)
+ * as a page error ending in "due to access control checks". That is navigation noise, not a defect
+ * of the page, so only those cancelled requests are ignored; every other page error still fails.
+ */
+const cancelledByReload =
+  /(\?_rsc=[\w-]+|\/api\/v1\/analytics\/events) due to access control checks\.$/;
+
 const routes = [
   "",
   "/about",
@@ -31,15 +39,25 @@ async function expectThemeTokens(page: Page) {
         const body = getComputedStyle(document.body);
         const cards = document.querySelectorAll('[data-slot="card"].bg-card');
         const actions = document.querySelectorAll("main .ui-action.text-foreground");
-        return [
-          body.backgroundColor === color("--surface-void"),
-          body.color === primary,
-          ...Array.from(cards).flatMap((card) => {
+        const checks: [string, string, string][] = [
+          ["body background", body.backgroundColor, color("--surface-void")],
+          ["body color", body.color, primary],
+          ...Array.from(cards).flatMap((card, index): [string, string, string][] => {
             const style = getComputedStyle(card);
-            return [style.backgroundColor === color("--surface-raised"), style.color === primary];
+            return [
+              [`card ${index} background`, style.backgroundColor, color("--surface-raised")],
+              [`card ${index} color`, style.color, primary],
+            ];
           }),
-          ...Array.from(actions).map((action) => getComputedStyle(action).color === primary),
-        ].filter((matches) => !matches);
+          ...Array.from(actions).map((action, index): [string, string, string] => [
+            `action ${index} color`,
+            getComputedStyle(action).color,
+            primary,
+          ]),
+        ];
+        return checks
+          .filter(([, actual, expected]) => actual !== expected)
+          .map(([label, actual, expected]) => `${label}: ${actual} expected ${expected}`);
       }),
     )
     .toEqual([]);
@@ -115,7 +133,7 @@ for (const locale of ["", "/es"]) {
         await expectThemeTokens(page);
         await expectAccessibleAndContained(page, url, theme);
       }
-      expect(errors).toEqual([]);
+      expect(errors.filter((message) => !cancelledByReload.test(message))).toEqual([]);
     });
   }
 }
