@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import {
   mobileCatalogueIds,
   selectMobileCatalogue,
-} from "../../src/features/hero/domain/mobile-catalogue.ts";
+} from "../../src/shared/technology/curated-catalogue.ts";
 
 test("the phone catalogue is a curated set of 12 to 16 distinct brands", () => {
   expect(mobileCatalogueIds.length).toBeGreaterThanOrEqual(12);

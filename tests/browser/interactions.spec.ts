@@ -140,6 +140,8 @@ test("lightbox stays inside the active gallery filter", async ({ page }) => {
   );
   expect(visible.length).toBeGreaterThan(1);
   await triggers.first().click();
+  // The lightbox loads on first use: keys pressed before it mounts would go to the page.
+  await expect(page.getByRole("dialog")).toBeVisible();
   const image = page.getByRole("dialog").locator("img");
   const endsWith = (path: string | null | undefined) =>
     new RegExp(`${(path ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);

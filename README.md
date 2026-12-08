@@ -4,7 +4,6 @@
   <h1>Gonzalo Martin Perez: AI engineer portfolio</h1>
   <p>Applied AI, RAG and evals in two languages and two themes, with a realistic 3D solar scene.</p>
   <a href='https://github.com/gonzalomartinperez/portfolio/actions/workflows/ci.yml'><img alt="CI" src='https://github.com/gonzalomartinperez/portfolio/actions/workflows/ci.yml/badge.svg?branch=develop'></a>
-  <a href='https://github.com/gonzalomartinperez/portfolio/releases'><img alt="Release" src='https://img.shields.io/github/v/release/gonzalomartinperez/portfolio'></a>
   <a href='LICENSE'><img alt="License" src='https://img.shields.io/github/license/gonzalomartinperez/portfolio'></a>
 </div>
 
@@ -27,7 +26,7 @@ before they ship; the measured gaps against that aim are recorded in the
 - Interactive, keyboard-accessible architecture diagrams for three roles (Rampy, Teamcubation, Cooperativa Obrera); the other roles have none.
 - A lazy Three.js hero and a single-pass solar scene with complete static fallbacks ([architecture status](docs/explanation/architecture-status.md)).
 - An AST guard enforces module ownership, cycles and client/server separation ([module contract](docs/architecture/overview.md#source-module-contract)).
-- Required CI checks, ratchet files and the scorecard record quality instead of hand-written numbers ([CI workflow](.github/workflows/ci.yml), [ratchets](ratchets/), [scorecard](docs/master-plan/scorecard.md)).
+- Required CI checks and ratchet files record quality, with the gaps stated openly: the scorecard tool exists but has not produced a CI artifact yet, and the Lighthouse and fluidity baselines wait for the first release ([CI workflow](.github/workflows/ci.yml), [ratchets](ratchets/), [scorecard](docs/master-plan/scorecard.md)).
 
 ## Architecture
 
@@ -73,8 +72,8 @@ Start with the [first-change tutorial](docs/tutorials/first-change.md) or the
 | Lint and types | Biome, TypeScript strict | zero errors in `npm run check` |
 | Module boundaries | `npm run test:architecture` | negative fixtures reject violations |
 | Accessibility | axe in Playwright | [a11y ratchet](ratchets/a11y.json) |
-| Performance | Lighthouse | [Lighthouse ratchet](ratchets/lighthouse.json) |
-| Tests | Vitest, mutation testing | [coverage](ratchets/coverage.json) and [mutation](ratchets/mutation.json) ratchets |
+| Performance | Bundle ceilings in CI; Lighthouse is a provisional local baseline, not yet a CI gate | [bundle ratchet](ratchets/bundle.json), [Lighthouse ratchet](ratchets/lighthouse.json) |
+| Tests | Vitest with a whole-scope coverage floor, mutation testing on changed files | [coverage ratchet](ratchets/coverage.json) (61/64/62/61, plan target 75 for branches); the full mutation baseline is still a local subset |
 
 Current scores: [scorecard](docs/master-plan/scorecard.md). Latest runs:
 [CI](https://github.com/gonzalomartinperez/portfolio/actions/workflows/ci.yml).
