@@ -288,8 +288,11 @@ function cssViolations(source: string): string[] {
   for (const m of css.matchAll(/@keyframes\s+[\w-]+\s*\{/g)) {
     let depth = 1;
     let end = m.index + m[0].length;
-    while (depth && end < css.length)
-      depth += css[end++] === "{" ? 1 : css[end - 1] === "}" ? -1 : 0;
+    while (depth && end < css.length) {
+      const character = css[end++];
+      if (character === "{") depth++;
+      else if (character === "}") depth--;
+    }
     const body = css.slice(m.index + m[0].length, end);
     if (new RegExp(`(?<![-\\w])${layoutProperty}\\s*:`).test(body))
       found.push(
