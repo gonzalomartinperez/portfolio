@@ -3,6 +3,7 @@ import { localePath, locales } from "../../config/locales";
 import { siteRoutes } from "../../config/routes";
 import { measuring, readRatchet, recordMaximum } from "../helpers/a11y-ratchet";
 import { fixture, open } from "../helpers/assistant-fixture";
+import { hydrated } from "./hydration";
 
 test.skip(({ isMobile }) => isMobile, "These journeys set their own widths on the desktop project");
 
@@ -69,6 +70,9 @@ for (const locale of locales) {
       await page.goto(url, { waitUntil: "load" });
       const cta = page.locator("main :is(.actions a, a.ui-action, button.ui-action)").first();
       await expect(cta).toBeVisible();
+      // The header groups collapse into single tab stops once React has mounted.
+      await hydrated(page.locator("header nav").first());
+      await expect(page.locator('header [role="toolbar"] [tabindex="-1"]').first()).toBeAttached();
       let stops = 0;
       for (; stops < 60; stops += 1) {
         await page.keyboard.press("Tab");
@@ -95,6 +99,40 @@ for (const locale of locales) {
     });
   }
 }
+
+test("header groups use one tab stop each and arrow keys move inside them", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/about", { waitUntil: "load" });
+  await hydrated(page.locator("header nav").first());
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const toolbar = page.getByRole("toolbar", { name: "Language and display" });
+  await expect(nav.locator('a[tabindex="0"]')).toHaveCount(1);
+  await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("tabindex", "0");
+  await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
+  await nav.getByRole("link", { name: "About" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(nav.getByRole("link", { name: "Work" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(nav.getByRole("link", { name: "Contact" })).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(nav.getByRole("link", { name: "About" })).toBeFocused();
+  // Tab leaves the group in one press, and every control stays reachable by arrow keys.
+  await page.keyboard.press("Tab");
+  await expect(toolbar.locator(":focus")).toHaveCount(1);
+  const reached = new Set<string>();
+  for (let index = 0; index < 8; index += 1) {
+    reached.add(
+      await page.evaluate(
+        () =>
+          document.activeElement?.getAttribute("aria-label") ??
+          document.activeElement?.textContent ??
+          "",
+      ),
+    );
+    await page.keyboard.press("ArrowRight");
+  }
+  expect(reached.size).toBeGreaterThanOrEqual(3);
+});
 
 for (const locale of locales) {
   test(`${locale} assistant dialog closes with Escape and returns focus to its launcher`, async ({

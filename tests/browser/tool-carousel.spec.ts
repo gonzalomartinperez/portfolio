@@ -13,8 +13,10 @@ for (const locale of ["en", "es"]) {
     await page.goto(prefix || "/");
     const section = page.locator("[data-tool-carousel]");
     await section.scrollIntoViewIfNeeded();
-    await expect(section.locator("[data-tool-row]")).toHaveCount(2);
     await expect(section).toHaveAttribute("data-animated", "false");
+    // Reduced motion shows a curated list; the full catalogue sits in a native disclosure.
+    await section.locator("details[data-tool-all] summary").click();
+    await expect(section.locator("[data-tool-row]")).toHaveCount(2);
     const ids = await section
       .locator("[data-tool-id]")
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-tool-id")));

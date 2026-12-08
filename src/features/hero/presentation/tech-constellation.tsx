@@ -6,8 +6,8 @@ import {
   technologyGroups,
 } from "@content/technologies";
 import Link from "next/link";
+import { selectMobileCatalogue } from "@/shared/technology/curated-catalogue";
 import { TechnologyMark } from "@/shared/technology/technology-mark";
-import { selectMobileCatalogue } from "../domain/mobile-catalogue";
 import { getSceneMarkIdentity } from "../domain/scene-technologies";
 import { CollapsibleCatalogue } from "./collapsible-catalogue";
 import styles from "./tech-constellation.module.css";

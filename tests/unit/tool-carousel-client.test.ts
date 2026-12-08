@@ -12,6 +12,8 @@ const rows = [
   [{ id: "c", name: "Gamma", icon: undefined, category: "language" }],
 ];
 
+const featured = [rows[0][0]];
+
 let callbacks: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
 const visible = (entries: { isIntersecting: boolean }[]) => {
   for (const callback of callbacks) callback(entries);
@@ -62,7 +64,7 @@ function runFrame(ms: number) {
 }
 
 function mountCarousel() {
-  const view = mount(createElement(ToolCarouselClient, { locale: "en", rows }));
+  const view = mount(createElement(ToolCarouselClient, { locale: "en", rows, featured }));
   for (const item of view.container.querySelectorAll<HTMLElement>("[data-tool-id]")) {
     Object.defineProperty(item, "offsetWidth", { value: 100, configurable: true });
     Object.defineProperty(item, "offsetLeft", { value: 0, configurable: true });
@@ -136,6 +138,30 @@ describe("ToolCarouselClient native motion", () => {
     expect(view.container.querySelector("button")).toBeNull();
     expect(frames).toHaveLength(0);
     expect(view.container.querySelector<HTMLElement>("[data-tool-id]")?.style.transform).toBe("");
+    view.unmount();
+  });
+
+  test("reduced motion shows the featured brands and keeps every tool in a closed disclosure", () => {
+    stubBrowser(true);
+    const view = mountCarousel();
+    const all = view.container.querySelector("details[data-tool-all]") as HTMLDetailsElement;
+    expect(all.open).toBe(false);
+    expect(all.querySelector("summary")?.textContent).toBe("Show all tools (3)");
+    expect(all.querySelectorAll("[data-tool-id]")).toHaveLength(3);
+    const chips = view.container.querySelectorAll("[data-featured-id]");
+    expect([...chips].map((chip) => chip.textContent)).toEqual(["Alpha"]);
+    // Featured chips are plain text, not links: they add no tab stops.
+    expect(
+      view.container.querySelectorAll("ul[aria-label='Featured technologies'] a"),
+    ).toHaveLength(0);
+    view.unmount();
+  });
+
+  test("with motion allowed there is no disclosure", () => {
+    stubBrowser(false);
+    const view = mountCarousel();
+    expect(view.container.querySelector("details")).toBeNull();
+    expect(view.container.querySelector("[data-featured-id]")).toBeNull();
     view.unmount();
   });
 });
