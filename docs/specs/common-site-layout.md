@@ -18,7 +18,7 @@ repositories retain their own source, runtime and release ownership.
 - **AC-2:** Use root `config`, `content`, `contracts`, `media` and `tools`, with
   `src/app`, `views`, `shell`, named `features` and `shared` capabilities. Tests
   belong to actual `unit`, `browser`, `helpers`, `integration` and `rollout` roles.
-  Enforce the [placement decision](../adr/site-architecture-parity.md).
+  Enforce the [placement decision](../decisions/0001-site-architecture-parity.md).
 - **AC-3:** Inventory every production module and exact frozen input. Reject
   unregistered and legacy roots, forbidden layer dependencies, cycles and
   transitive client/server leaks through relative, dynamic, re-export and type

@@ -140,7 +140,9 @@ export function HomeView({ locale }: { locale: Locale }) {
               <Link href={localePath(locale, "/work/pequeverso")}>{pequeversoCaseStudy.title}</Link>
             </h3>
             <p className={styles.featureContext}>{pequeversoCaseStudy.overview.body[0]}</p>
-            <p className={styles.featureContext}>{pequeversoCaseStudy.built.body[2]}</p>
+            <p className={cn(styles.featureContext, styles.desktopOnly)}>
+              {pequeversoCaseStudy.built.body[2]}
+            </p>
             <p className={styles.featureContext}>{copy.home.pequeversoStatus}</p>
             <div className="actions">
               <Link className={buttonVariants()} href={localePath(locale, "/work/pequeverso")}>
@@ -371,7 +373,7 @@ export function HomeView({ locale }: { locale: Locale }) {
           <h2>{copy.home.educationHeading}</h2>
           <p>{copy.home.educationBody}</p>
         </div>
-        <div className="flow">
+        <div className={cn("flow", styles.desktopOnly)}>
           <MetricList metrics={academicResults} />
         </div>
         <div className="actions flow">

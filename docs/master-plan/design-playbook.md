@@ -40,7 +40,7 @@ Tailwind 4 wiring: semantic values are plain variables on `:root`; `@theme inlin
 @custom-variant dark (&:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *));
 ```
 
-Rules: no `bg-[#...]` or arbitrary length values outside an allowlist (G8); `cn()` is `clsx` plus `tailwind-merge` with the custom text sizes registered; Biome sorts classes; logical properties (`ms-`, `ps-`); container queries for cards; `motion-safe:` convention. The existing `data-theme` attribute stays the only theme authority; default is dark regardless of the system preference (the identity is luminous points on night), light applies from a stored choice replayed before first paint, mirrored in a cookie so the server renders the right theme (no flash).
+Rules: no `bg-[#...]` or arbitrary length values outside an allowlist (G8); `cn()` is plain `clsx` (no `tailwind-merge`: primitives never emit two utilities of one group, guarded by `tests/unit/ui-class-conflicts.test.ts`); Biome sorts classes; logical properties (`ms-`, `ps-`); container queries for cards; `motion-safe:` convention. The existing `data-theme` attribute stays the only theme authority; default is dark regardless of the system preference (the identity is luminous points on night), light applies from a stored choice replayed before first paint, mirrored in a cookie so the server renders the right theme (no flash).
 
 Old names map to the shared names and stay as aliases until the end of M5 (a lint then bans them): `--surface-void` to `canvas`, `--surface-base` to `surface`, `--surface-raised` to `surface-raised`, `--line-strong` to `line`, `--text-primary/secondary/muted` to `fg/fg-secondary/fg-muted`, `--accent-deep` to `accent-hover`, `--field-near/far/additive` to `hero-*`.
 

@@ -16,7 +16,7 @@
       "split": "train"
     },
     {
-      "query": "Create docs/adr for the choice of exact dependency pins.",
+      "query": "Create docs/decisions for the choice of exact dependency pins.",
       "should_trigger": true,
       "split": "train"
     },
