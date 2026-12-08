@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { act, mount } from "../helpers/dom.ts";
 
 const lightbox = vi.fn((_props: Record<string, unknown>) => null);
-vi.mock("next/dynamic", () => ({
-  default: () => (props: Record<string, unknown>) => lightbox(props),
+vi.mock("../../src/features/project-gallery/presentation/gallery-lightbox.tsx", () => ({
+  GalleryLightbox: (props: Record<string, unknown>) => lightbox(props),
 }));
 
 const { GalleryCarousel } = await import(
@@ -49,11 +49,14 @@ describe("gallery carousel hands the lightbox over lazily (PF-M3-1)", () => {
     view.unmount();
   });
 
-  it("opens, navigates within the filter and closes", () => {
+  it("opens, navigates within the filter and closes", async () => {
     lightbox.mockClear();
     const view = render();
     const links = view.container.querySelectorAll<HTMLAnchorElement>("a[href]");
-    act(() => links[1]?.click());
+    await act(async () => {
+      links[1]?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(lastProps()).toMatchObject({
       open: true,
       slideLabel: "2 / 3",

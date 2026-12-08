@@ -1,11 +1,11 @@
 "use client";
-import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { type ComponentType, useRef, useState } from "react";
 import { cn } from "@/shared/styles/cn";
 import { Button } from "@/shared/ui/button";
 import { stepWithinVisible } from "../domain/lightbox-navigation";
 import styles from "./gallery-carousel.module.css";
+import type { GalleryLightboxProps } from "./gallery-lightbox";
 import type { GallerySlide } from "./gallery-slide";
 
 export type { GallerySlide } from "./gallery-slide";
@@ -19,7 +19,6 @@ export type GalleryFlow = {
 
 /** The lightbox (Radix dialog, focus scope) loads on first use: no visitor needs it to read the page. */
 const loadLightbox = () => import("./gallery-lightbox").then((module) => module.GalleryLightbox);
-const GalleryLightbox = dynamic(loadLightbox, { ssr: false });
 
 const filomenaFlows: readonly GalleryFlow[] = [
   {
@@ -87,7 +86,7 @@ export function GalleryCarousel({
 }) {
   const [filter, setFilter] = useState("all");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [lightboxRequested, setLightboxRequested] = useState(false);
+  const [Lightbox, setLightbox] = useState<ComponentType<GalleryLightboxProps> | null>(null);
   const triggerRef = useRef<HTMLAnchorElement | null>(null);
   const activeSlide = activeIndex === null ? undefined : slides[activeIndex];
   const selectedFlow = flows.find((flow) => flow.id === filter);
@@ -140,7 +139,7 @@ export function GalleryCarousel({
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   triggerRef.current = event.currentTarget;
-                  setLightboxRequested(true);
+                  void loadLightbox().then((component) => setLightbox(() => component));
                   setActiveIndex(slides.indexOf(slide));
                 }}
               >
@@ -162,8 +161,8 @@ export function GalleryCarousel({
           </li>
         ))}
       </ul>
-      {lightboxRequested && (
-        <GalleryLightbox
+      {Lightbox && (
+        <Lightbox
           open={activeIndex !== null}
           frame={frame}
           label={label}

@@ -46,6 +46,21 @@ function EnlargedImage({ slide, locale }: { slide: GallerySlide; locale: "en" | 
   );
 }
 
+export type GalleryLightboxProps = {
+  open: boolean;
+  frame: "natural" | "uniform";
+  label: string;
+  closeLabel: string;
+  previousLabel: string;
+  nextLabel: string;
+  slideLabel: string;
+  slide: GallerySlide | undefined;
+  locale: "en" | "es";
+  onClose: () => void;
+  onNavigate: (delta: number) => void;
+  onCloseFocus: () => void;
+};
+
 export function GalleryLightbox({
   open,
   frame,
@@ -59,20 +74,7 @@ export function GalleryLightbox({
   onClose,
   onNavigate,
   onCloseFocus,
-}: {
-  open: boolean;
-  frame: "natural" | "uniform";
-  label: string;
-  closeLabel: string;
-  previousLabel: string;
-  nextLabel: string;
-  slideLabel: string;
-  slide: GallerySlide | undefined;
-  locale: "en" | "es";
-  onClose: () => void;
-  onNavigate: (delta: number) => void;
-  onCloseFocus: () => void;
-}) {
+}: GalleryLightboxProps) {
   return (
     <Dialog
       open={open}
