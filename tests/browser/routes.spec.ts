@@ -2,6 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { hydrated } from "./hydration";
 
+/**
+ * WebKit reports a fetch that the reload cancelled (an RSC route prefetch or an analytics beacon)
+ * as a page error ending in "due to access control checks". That is navigation noise, not a defect
+ * of the page, so only those cancelled requests are ignored; every other page error still fails.
+ */
+const cancelledByReload =
+  /(\?_rsc=[\w-]+|\/api\/v1\/analytics\/events) due to access control checks\.$/;
+
 const routes = [
   "",
   "/about",
@@ -31,28 +39,49 @@ async function expectThemeTokens(page: Page) {
         const body = getComputedStyle(document.body);
         const cards = document.querySelectorAll('[data-slot="card"].bg-card');
         const actions = document.querySelectorAll("main .ui-action.text-foreground");
-        return [
-          body.backgroundColor === color("--surface-void"),
-          body.color === primary,
-          ...Array.from(cards).flatMap((card) => {
+        const checks: [string, string, string][] = [
+          ["body background", body.backgroundColor, color("--surface-void")],
+          ["body color", body.color, primary],
+          ...Array.from(cards).flatMap((card, index): [string, string, string][] => {
             const style = getComputedStyle(card);
-            return [style.backgroundColor === color("--surface-raised"), style.color === primary];
+            return [
+              [`card ${index} background`, style.backgroundColor, color("--surface-raised")],
+              [`card ${index} color`, style.color, primary],
+            ];
           }),
-          ...Array.from(actions).map((action) => getComputedStyle(action).color === primary),
-        ].filter((matches) => !matches);
+          ...Array.from(actions).map((action, index): [string, string, string] => [
+            `action ${index} color`,
+            getComputedStyle(action).color,
+            primary,
+          ]),
+        ];
+        return checks
+          .filter(([, actual, expected]) => actual !== expected)
+          .map(([label, actual, expected]) => `${label}: ${actual} expected ${expected}`);
       }),
     )
     .toEqual([]);
 }
 
+/**
+ * Waits until running animations have finished and a few frames have passed, so axe reads settled
+ * styles. (Root cause of the former WebKit "stale heading colour" defect: the reduced-motion reset
+ * used 1 ms transitions, which WebKit advanced only on rendering updates, leaving off-screen
+ * headings on the previous theme colour for 4-14 s. The reset now disables transitions.)
+ */
+async function settleStyles(page: Page) {
+  await page.evaluate(async () => {
+    await Promise.all(
+      document.getAnimations().map((animation) => animation.finished.catch(() => {})),
+    );
+    for (let frame = 0; frame < 3; frame += 1)
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+}
+
 /** Axe (WCAG 2.1 AA) and horizontal overflow for the page in its current theme. */
 async function expectAccessibleAndContained(page: Page, url: string, theme: Theme) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }),
-  );
+  await settleStyles(page);
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
@@ -104,32 +133,22 @@ for (const locale of ["", "/es"]) {
         await expectThemeTokens(page);
         await expectAccessibleAndContained(page, url, theme);
       }
-      expect(errors).toEqual([]);
+      expect(errors.filter((message) => !cancelledByReload.test(message))).toEqual([]);
     });
   }
 }
 
-// Known WebKit defect, isolated here so it cannot hide failures elsewhere: after a live switch
-// from dark to light, iPhone WebKit keeps the dark heading colour (axe reports 1.1:1 contrast).
-// Both initial themes pass in the test above. Owner: PF-M3-10 (docs/master-plan/roadmap.md, audit F9).
-test(
-  "/ keeps heading contrast after a live switch from dark to light",
-  {
-    tag: "@journey",
-  },
-  async ({ page }, testInfo) => {
-    test.fail(
-      testInfo.project.name === "iphone-webkit",
-      "PF-M3-10: WebKit keeps the dark heading colour after a live switch to the light theme",
-    );
-    await openRoute(page, "/", "");
-    await reloadWithTheme(page, "dark");
-    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expectThemeTokens(page);
-    await expectAccessibleAndContained(page, "/", "light");
-  },
-);
+// A live dark-to-light switch must leave readable headings on every engine.
+test("/ keeps heading contrast after a live switch from dark to light", {
+  tag: "@journey",
+}, async ({ page }) => {
+  await openRoute(page, "/", "");
+  await reloadWithTheme(page, "dark");
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expectThemeTokens(page);
+  await expectAccessibleAndContained(page, "/", "light");
+});
 
 test("keyboard users can skip navigation", { tag: "@journey" }, async ({ page }) => {
   await page.goto("/about");

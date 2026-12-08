@@ -27,6 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { rovingTarget } from "@/shared/navigation/roving-focus";
 import { roundedRoute, routeConnection } from "../domain/architecture-edge-routing";
 import type {
   ArchitectureGroup,
@@ -45,7 +46,6 @@ import {
   filomenaMobilePositions,
   filomenaSteps,
 } from "../domain/filomena-architecture-layout";
-import { rovingTarget } from "../domain/roving-focus";
 import styles from "./experience-architecture.module.css";
 
 type DiagramNode = Node<

@@ -110,7 +110,8 @@
   height: 2.25rem;
 }
 .tile:focus-visible,
-.control:focus-visible {
+.control:focus-visible,
+.summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
@@ -144,30 +145,26 @@
     height: 2rem;
   }
 }
+.all {
+  margin-top: var(--space-4);
+}
+.summary {
+  color: var(--accent);
+  cursor: pointer;
+  display: inline-block;
+  font-weight: 600;
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+}
+/* Bounded so opening the list never stretches the page; it scrolls inside. */
+.all[open] > .rows {
+  margin-top: var(--space-3);
+  max-height: min(32rem, 70vh);
+  overflow-y: auto;
+}
+/* Reduced motion swaps in the compact list after mount; without JavaScript the noscript rules apply. */
 @media (prefers-reduced-motion: reduce) {
-  .section[data-animated="true"] .viewport {
-    overflow: visible;
-    mask-image: none;
-  }
-  .section[data-animated="true"] .rail {
-    display: grid;
-    width: auto;
-  }
-  .section[data-animated="true"] .rail li {
-    width: auto;
-    will-change: auto;
-  }
-  .control {
-    display: none;
-  }
   .tile {
     transition: none;
-  }
-  .section[data-animated="true"] .tile {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .section[data-animated="true"] .tile > span:last-child {
-    white-space: normal;
   }
 }
