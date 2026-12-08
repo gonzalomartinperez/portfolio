@@ -14,18 +14,18 @@
   },
   "measured": {
     "date": "2026-12-07",
-    "commit": "develop abb42ed plus audit item 14 tests (f57a0dc)",
-    "lines": 61.22,
-    "branches": 63.56,
-    "functions": 61.7,
-    "statements": 60.98
+    "commit": "develop 65120f7 plus audit item 14 tests (6b94fb8)",
+    "lines": 61.39,
+    "branches": 64.47,
+    "functions": 62.21,
+    "statements": 61.22
   },
   "floors": {
     "lines": 61,
-    "branches": 63,
-    "functions": 61,
-    "statements": 60
+    "branches": 64,
+    "functions": 62,
+    "statements": 61
   },
   "planFloor": { "branches": 75 },
-  "deviation": "2026-12-07: develop had grown to 62.74% branches before this lane (60.51% lines); audit item 14 tests lifted it to 63.56%, still below the 75% plan floor. Remaining gap is browser-only glue (WebGL scene runtime, chat and canvas presentation) plus tools main() entry points. Historical note (2026-11-14): measured branch coverage (45.15%) was below the 75% plan floor because the scope now includes all of src/ (UI, presentation and adapters are covered by Playwright, not unit tests) instead of the former tools-dominated 91% figure. The floor is the measured value, not 75, and no files were excluded to inflate it. Raise it by unit-testing domain/application modules and by PF-M2-9 and later tasks; reconsider the plan floor in the roadmap."
+  "deviation": "2026-12-07: develop had grown to 62.74% branches before this lane (60.51% lines); audit item 14 tests lifted it to 64.47%, still below the 75% plan floor. Remaining gap is browser-only glue (WebGL scene runtime, chat and canvas presentation) plus tools main() entry points. Historical note (2026-11-14): measured branch coverage (45.15%) was below the 75% plan floor because the scope now includes all of src/ (UI, presentation and adapters are covered by Playwright, not unit tests) instead of the former tools-dominated 91% figure. The floor is the measured value, not 75, and no files were excluded to inflate it. Raise it by unit-testing domain/application modules and by PF-M2-9 and later tasks; reconsider the plan floor in the roadmap."
 }
