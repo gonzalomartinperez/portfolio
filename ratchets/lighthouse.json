@@ -1,8 +1,11 @@
 {
-  "$comment": "Lighthouse ratchet (PF-M2-7). mode warn: budget misses are warnings, a regression beyond `noise` against `baseline` fails. warnSince is read by PF-M2-11, which rejects a gate that stays in warn mode for over 14 days. The nightly Lighthouse job uploads summary.json; a follow-up PR re-records the baseline from that artifact with `--update --source ci-nightly` (warnSince changes only when mode changes). Provisional baseline measured 2026-11-14 on a 4 vCPU WSL host at load average 45-100: no3d lane is the median of 3 runs on / and /cv, default lane is 1 run on / and /cv; the other six routes have no baseline yet and are checked against budgets only. TBT and LCP are inflated by host load (audit.md measured the quiet-machine reference); treat as an upper bound until the baseline is re-recorded from the nightly artifact.",
+  "$comment": "Lighthouse ratchet (PF-M2-7). mode warn: budget misses are warnings, a regression beyond `noise` against `baseline` fails. warnSince is read by PF-M2-11, which rejects a gate that stays in warn mode past enforceAfterDays (extended to 2027-01-31 by ADR 0017). The nightly Lighthouse job uploads summary.json; a follow-up PR re-records the baseline from that artifact with `--update --source ci-nightly` (warnSince changes only when mode changes). Provisional baseline measured 2026-11-14 on a 4 vCPU WSL host at load average 45-100: no3d lane is the median of 3 runs on / and /cv, default lane is 1 run on / and /cv; the other six routes have no baseline yet and are checked against budgets only. TBT and LCP are inflated by host load (audit.md measured the quiet-machine reference); treat as an upper bound until the baseline is re-recorded from the nightly artifact.",
   "version": 1,
   "mode": "warn",
   "warnSince": "2026-12-05",
+  "enforceAfterDays": 57,
+  "reason": "The baseline is source local-provisional (2026-11-14, loaded host, 6 of 8 routes without baseline); budget misses cannot be enforced until a CI nightly re-records it with `--update --source ci-nightly`, which first runs when nightly.yml reaches main in the M7 release.",
+  "adr": "ADR 0017",
   "source": "local-provisional",
   "tool": "lighthouse 13.5.0",
   "date": "2026-11-14",

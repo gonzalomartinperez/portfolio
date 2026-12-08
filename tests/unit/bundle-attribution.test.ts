@@ -73,13 +73,14 @@ test("summarizeRoute sums gzip bytes of the loaded scripts and ranks contributor
   assert.equal(kib(2048), 2);
 });
 
+const route = (name: string, kb: number) => ({
+  route: name,
+  scripts: [],
+  initialGzipBytes: kb * 1024,
+  contributors: [],
+});
+
 test("checkRatchet fails growth and unrecorded routes, and reports targets in warn mode", () => {
-  const route = (name: string, kb: number) => ({
-    route: name,
-    scripts: [],
-    initialGzipBytes: kb * 1024,
-    contributors: [],
-  });
   const ratchet: BundleRatchet = {
     mode: "warn",
     targetsKiB: { reading: 90, home: 110 },
@@ -94,4 +95,31 @@ test("checkRatchet fails growth and unrecorded routes, and reports targets in wa
   assert.equal(bad.failures.length, 2);
   const enforced = checkRatchet([route("/cv", 139)], { ...ratchet, mode: "enforce" });
   assert.match(enforced.failures.join(), /target 90/);
+
+  const advisory = checkRatchet([route("/cv", 139)], {
+    ...ratchet,
+    mode: "enforce",
+    targetsMode: "advisory",
+  });
+  assert.deepEqual(advisory.failures, []);
+  assert.equal(advisory.aboveTarget.length, 1);
+});
+
+test("advisory targets never fail a route, but an exceeded ceiling still does", () => {
+  const ratchet: BundleRatchet = {
+    mode: "enforce",
+    targetsMode: "advisory",
+    targetsKiB: { reading: 90, home: 110 },
+    homeRoutes: ["/"],
+    slackKiB: 1,
+    measuredKiB: { "/": 150, "/cv": 140 },
+  };
+  const within = checkRatchet([route("/", 151), route("/cv", 140)], ratchet);
+  assert.deepEqual(within.failures, []);
+  assert.equal(within.aboveTarget.length, 2);
+  const over = checkRatchet([route("/", 151.1), route("/cv", 140)], ratchet);
+  assert.equal(over.failures.length, 1);
+  assert.match(over.failures[0] ?? "", /above its ceiling 150 KiB/);
+  const unrecorded = checkRatchet([route("/new", 10)], ratchet);
+  assert.match(unrecorded.failures.join(), /no recorded ceiling/);
 });

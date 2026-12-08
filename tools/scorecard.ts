@@ -55,7 +55,14 @@ export function addDays(date: string, days: number): string {
   return start.toISOString().slice(0, 10);
 }
 
-/** A ratchet in warn mode must be enforced (or removed) within `enforceAfterDays` (default 14). */
+const ADR_REFERENCE = /^ADR \d{4}\b/;
+
+/**
+ * A ratchet in warn mode must be enforced (or removed) within `enforceAfterDays` (default 14).
+ * A longer window is a recorded extension: it needs `reason` and `adr` (ADR 0017). A ratchet with
+ * `targetsMode: "advisory"` (mode enforce) enforces its ceilings while its targets only report;
+ * it needs the same two fields.
+ */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isIsoDate = (value: unknown): value is string =>
   typeof value === "string" && ISO_DATE.test(value) && !Number.isNaN(Date.parse(value));
@@ -68,7 +75,18 @@ export function warnAgeFindings(ratchets: Record<string, Json>, today: string): 
     fail("clock", `today must be YYYY-MM-DD, got ${JSON.stringify(today)}`);
     return findings;
   }
+  const documented = (ratchet: Json) =>
+    typeof ratchet.reason === "string" &&
+    ratchet.reason.trim().length > 0 &&
+    typeof ratchet.adr === "string" &&
+    ADR_REFERENCE.test(ratchet.adr);
   for (const [name, ratchet] of Object.entries(ratchets)) {
+    if (ratchet.targetsMode !== undefined) {
+      if (ratchet.targetsMode !== "advisory" || ratchet.mode !== "enforce")
+        fail(name, 'targetsMode must be "advisory" and only valid together with mode enforce');
+      else if (!documented(ratchet))
+        fail(name, "targetsMode advisory needs a non-empty reason and an adr like `ADR 0017`");
+    }
     if (ratchet.mode !== "warn") continue;
     if (!isIsoDate(ratchet.warnSince)) {
       fail(name, "mode warn without a valid YYYY-MM-DD warnSince");
@@ -83,6 +101,13 @@ export function warnAgeFindings(ratchets: Record<string, Json>, today: string): 
       continue;
     }
     const days = configured ?? DEFAULT_WARN_DAYS;
+    if (days > DEFAULT_WARN_DAYS && !documented(ratchet)) {
+      fail(
+        name,
+        `enforceAfterDays ${days} extends the ${DEFAULT_WARN_DAYS}-day default and needs a non-empty reason and an adr like \`ADR 0017\``,
+      );
+      continue;
+    }
     const deadline = addDays(ratchet.warnSince, days);
     if (today > deadline)
       fail(

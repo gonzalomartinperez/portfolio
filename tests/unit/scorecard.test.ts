@@ -26,7 +26,13 @@ test("addDays rolls months and rejects invalid dates", () => {
 test("warn-mode age rule uses a fixed clock and the enforceAfterDays default", () => {
   const ratchets = {
     lighthouse: { mode: "warn", warnSince: "2026-11-14" },
-    widget: { mode: "warn", warnSince: "2026-11-14", enforceAfterDays: 30 },
+    widget: {
+      mode: "warn",
+      warnSince: "2026-11-14",
+      enforceAfterDays: 30,
+      reason: "No panel chunk to measure yet.",
+      adr: "ADR 0017",
+    },
     coverage: { mode: "enforce", warnSince: "2020-01-01" },
     fluidity: { mode: "warn" },
   };
@@ -410,4 +416,52 @@ test("a stale or undated OpenSSF result is not fresh for D5", () => {
   assert.equal(card.axes.D5.measured, null);
   assert.equal(card.axes.D5.inputs.ossfScorecard.value, null);
   assert.equal(card.verdict, "incomplete");
+});
+
+const adrFields = { reason: "No CI measurement exists yet.", adr: "ADR 0017" };
+
+test("a warn window longer than the default needs a recorded reason and ADR", () => {
+  const bare = { widget: { mode: "warn", warnSince: "2026-12-05", enforceAfterDays: 57 } };
+  const rejected = warnAgeFindings(bare, "2026-12-08");
+  assert.equal(rejected.length, 1);
+  assert.match(rejected[0]?.message ?? "", /needs a non-empty reason and an adr/);
+  for (const bad of [
+    { reason: "  ", adr: "ADR 0017" },
+    { reason: "x", adr: "0017" },
+    { reason: "x" },
+    { adr: "ADR 0017" },
+  ])
+    assert.equal(warnAgeFindings({ widget: { ...bare.widget, ...bad } }, "2026-12-08").length, 1);
+  const documented = { widget: { ...bare.widget, ...adrFields } };
+  assert.deepEqual(warnAgeFindings(documented, "2027-01-31"), []);
+  assert.equal(warnAgeFindings(documented, "2027-02-01").length, 1);
+});
+
+test("targetsMode advisory is valid only with mode enforce, a reason and an ADR", () => {
+  const ok = { bundle: { mode: "enforce", targetsMode: "advisory", ...adrFields } };
+  assert.deepEqual(warnAgeFindings(ok, "2030-01-01"), []);
+  const cases = [
+    { mode: "warn", warnSince: "2026-12-05", targetsMode: "advisory", ...adrFields },
+    { mode: "enforce", targetsMode: "off", ...adrFields },
+    { mode: "enforce", targetsMode: "advisory" },
+  ];
+  for (const bundle of cases)
+    assert.equal(warnAgeFindings({ bundle }, "2026-12-08").length, 1, JSON.stringify(bundle));
+});
+
+test("the repository ratchets pass today, after 2026-12-19 and until 2027-01-31, then fail", () => {
+  const run = (today: string) => {
+    const lines: string[] = [];
+    const code = main(["--ratchets", "ratchets", "--ratchets-only", "--today", today], {}, (l) =>
+      lines.push(l),
+    );
+    return { code, text: lines.join("") };
+  };
+  for (const today of ["2026-12-08", "2026-12-19", "2026-12-20", "2027-01-30", "2027-01-31"])
+    assert.equal(run(today).code, 0, today);
+  const late = run("2027-02-01");
+  assert.equal(late.code, 1);
+  for (const gate of ["fluidity", "lighthouse", "widget"])
+    assert.match(late.text, new RegExp(gate));
+  assert.doesNotMatch(late.text, /bundle/);
 });

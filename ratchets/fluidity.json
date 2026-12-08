@@ -2,7 +2,9 @@
   "version": 1,
   "mode": "warn",
   "warnSince": "2026-12-05",
-  "enforceAfterDays": 14,
+  "enforceAfterDays": 57,
+  "reason": "No CI fluidity baseline exists: ratchets/fluidity.json baseline.source is \"none\" and the only lane that records it is the nightly fluidity job, which runs from the default branch only and reaches main with the M7 release. Lifted by the first green nightly baseline recorded with `tools/fluidity-budget.ts record` (PF-M2-11).",
+  "adr": "ADR 0017",
   "thresholds": {
     "frameP95Ms": 20,
     "frameP99Ms": 33,
