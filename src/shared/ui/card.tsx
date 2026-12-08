@@ -49,4 +49,5 @@ function CardFooter({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
+/** @public Part of the design-system kit; composition parts that no view uses yet. */
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, cardVariants };

@@ -1,0 +1,1 @@
+/* transition: all is allowed in comments */ .card { transition: opacity 0.2s ease, transform 0.2s; } .field { min-width: 0; margin: 0; } @keyframes fade { from { opacity: 0; } to { opacity: 1; } }

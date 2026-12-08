@@ -26,8 +26,6 @@ export const pequeversoGallery = [
   { id: "backoffice-access" },
 ] as const satisfies readonly { id: string; fit?: "contain" }[];
 
-export type PequeversoShot = (typeof pequeversoGallery)[number]["id"];
-
 export const pequeversoGalleryFlows = [
   { id: "store", en: "Store", es: "Tienda", shots: ["store-home", "store-support"] },
   {

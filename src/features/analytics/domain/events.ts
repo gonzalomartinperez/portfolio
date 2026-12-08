@@ -10,10 +10,10 @@ export const sections = [
 ] as const;
 
 export type Section = (typeof sections)[number];
-export type Locale = "en" | "es";
+type Locale = "en" | "es";
 export type PageContext = { section: Section; locale: Locale };
 
-export type EventName =
+type EventName =
   | "page_view"
   | "navigation_click"
   | "section_open"
@@ -28,7 +28,7 @@ const targets = {
   company_link_open: ["rampy", "teamcubation", "cooperativa-obrera"],
 } as const;
 
-export type Target = (typeof targets)[keyof typeof targets][number];
+type Target = (typeof targets)[keyof typeof targets][number];
 export type EventIntent = PageContext & { event_name: EventName; target?: Target };
 
 /** Validate event-specific dimensions, rejecting rather than stripping extra data. */

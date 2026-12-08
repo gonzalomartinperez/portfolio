@@ -1,0 +1,1 @@
+import avatar from "@media/identity/avatar.png"; export default avatar;

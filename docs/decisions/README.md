@@ -15,6 +15,7 @@ Numbers follow that list where the decision matches; 0013 and 0014 hold the two 
 | 0009 | [Hosting contract](0009-hosting-contract-next-start-node-24.md) | Next.js server on Hostinger, Node 24, no static export |
 | 0010 | [Test runner: Vitest](0010-test-runner-vitest.md) | Unit test runner choice and Stryker with the Vitest runner |
 | 0011 | [Strict script-src by hash](0011-strict-script-src-by-hash.md) | Per-page hashes generated after the build, Report-Only first |
+| 0012 | [Split environment modules](0012-split-environment-modules.md) | `config/env.server.ts` and `config/env.public.ts` are the only `process.env` readers |
 | 0013 | [Release automation](0013-release-automation.md) | VERSION and CHANGELOG driven releases |
 | 0014 | [Dependabot weekly group](0014-dependabot-weekly-group.md) | Single weekly dependency PR |
 | 0015 | [Bundle ratchet](0015-bundle-ratchet.md) | Per-route JavaScript sizes that only go down |
@@ -27,5 +28,5 @@ Numbers follow that list where the decision matches; 0013 and 0014 hold the two 
 
 0003 (Instrument blue tokens), 0006 (hero particle system), 0008 (motion system and View Transitions)
 and 0007 (GSAP removal) are reserved by the target state for decisions whose work is not merged or
-has no confirming check yet. 0012 is reserved for the environment split arriving in PR #277.
+has no confirming check yet.
 0020 is the next free number.

@@ -5,11 +5,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import {
+  appImportViolation,
+  clientReachViolation,
   isNeutralShared,
+  isRendererModule,
   isSharedPresentation,
   javascriptViolations,
   placementViolation,
+  presentationAdapterViolation,
   publicEntries,
+  sceneMotionViolation,
+  sourceRuleViolations,
 } from "./architecture-policy.ts";
 
 // Babel AST nodes are walked structurally and every access is guarded by a `type` check at
@@ -33,6 +39,8 @@ interface Binding extends DefaultInit {
 interface ImportRecord {
   specifier: string;
   runtime: boolean;
+  dynamic: boolean;
+  names: { imported: string; local: string }[];
   line: number;
   target?: string | undefined;
 }
@@ -43,10 +51,12 @@ interface EffectRecord {
 interface ModuleInfo {
   imports: ImportRecord[];
   effects: EffectRecord[];
+  calls: Set<string>;
   client: boolean;
 }
 
 const codePattern = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+const textPattern = /\.(?:[cm]?[jt]s|[jt]sx|css)$/;
 const nodeModules = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));
 
 export function readArchitectureSources(root: string): Sources {
@@ -58,7 +68,7 @@ export function readArchitectureSources(root: string): Sources {
       else
         sources.set(
           name,
-          codePattern.test(name) ? readFileSync(path.join(root, name), "utf8") : null,
+          textPattern.test(name) ? readFileSync(path.join(root, name), "utf8") : null,
         );
     }
   }
@@ -241,6 +251,7 @@ function dependencies(source: string, file: string): ModuleInfo {
   });
   const imports: ImportRecord[] = [];
   const effects: EffectRecord[] = [];
+  const calls = new Set<string>();
   const { scopes, declarations } = lexicalScopes(ast.program);
   const environmentObjects = new Set([
     "window",
@@ -257,11 +268,23 @@ function dependencies(source: string, file: string): ModuleInfo {
     "setTimeout",
     "setInterval",
   ]);
-  function add(node: AstNode, specifier: AstNode, runtime: boolean): void {
+  function add(
+    node: AstNode,
+    specifier: AstNode,
+    runtime: boolean,
+    dynamic = false,
+    names: ImportRecord["names"] = [],
+  ): void {
     if (specifier?.type !== "StringLiteral") {
       throw new Error(`${file}:${node.loc.start.line}: computed module imports cannot be audited`);
     }
-    imports.push({ specifier: specifier.value, runtime, line: node.loc.start.line });
+    imports.push({
+      specifier: specifier.value,
+      runtime,
+      dynamic,
+      names,
+      line: node.loc.start.line,
+    });
   }
   function visit(node: AstNode): void {
     if (!node || typeof node !== "object") return;
@@ -306,6 +329,8 @@ function dependencies(source: string, file: string): ModuleInfo {
         ["WebSocket", "XMLHttpRequest", "EventSource", "Worker"].includes(node.callee.name))
     )
       effects.push({ name: node.callee.name, line: node.loc.start.line });
+    if (node.type === "CallExpression" && node.callee.type === "Identifier")
+      calls.add(node.callee.name);
     if (node.type === "ImportDeclaration") {
       add(
         node,
@@ -313,6 +338,18 @@ function dependencies(source: string, file: string): ModuleInfo {
         node.importKind !== "type" &&
           (node.specifiers.length === 0 ||
             node.specifiers.some((item: AstNode) => item.importKind !== "type")),
+        false,
+        node.importKind === "type"
+          ? []
+          : node.specifiers
+              .filter((item: AstNode) => item.importKind !== "type")
+              .map((item: AstNode) => ({
+                imported:
+                  item.type === "ImportSpecifier"
+                    ? (item.imported.name ?? item.imported.value)
+                    : "default",
+                local: item.local.name,
+              })),
       );
     } else if (
       (node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") &&
@@ -327,7 +364,7 @@ function dependencies(source: string, file: string): ModuleInfo {
             node.specifiers.some((item: AstNode) => item.exportKind !== "type")),
       );
     } else if (node.type === "ImportExpression") {
-      add(node, node.source, true);
+      add(node, node.source, true, true);
     } else if (node.type === "TSImportType") {
       add(node, node.argument ?? node.source, false);
     } else if (
@@ -352,6 +389,7 @@ function dependencies(source: string, file: string): ModuleInfo {
   return {
     imports,
     effects,
+    calls,
     client: ast.program.directives.some((item: AstNode) => item.value.value === "use client"),
   };
 }
@@ -398,6 +436,8 @@ function resolveInternal(from: string, specifier: string, sources: Sources): str
   return candidates.find((candidate) => sources.has(candidate));
 }
 
+const byteLength = (source: string | null | undefined) =>
+  typeof source === "string" ? Buffer.byteLength(source) : 0;
 const within = (file: string, directory: string) => file.startsWith(`${directory}/`);
 const feature = (file: string) => file.match(/^src\/features\/([^/]+)\//)?.[1];
 
@@ -502,6 +542,36 @@ function boundaryViolation(
   return null;
 }
 
+/**
+ * G12: scene components are derived, not listed. A presentation component is one when it imports a
+ * module that reaches a GPU context (a scene adapter) or another scene component.
+ */
+function sceneComponentViolations(modules: Map<string, ModuleInfo>): string[] {
+  const reachesRenderer = new Set([...modules.keys()].filter(isRendererModule));
+  const component = (file: string) => /^src\/features\/[^/]+\/presentation\/.+\.tsx$/.test(file);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [file, module] of modules)
+      if (
+        !reachesRenderer.has(file) &&
+        module.imports.some((link) => link.target && reachesRenderer.has(link.target))
+      ) {
+        reachesRenderer.add(file);
+        changed = true;
+      }
+  }
+  return [...modules]
+    .filter(
+      ([file, module]) =>
+        component(file) &&
+        module.imports.some((link) => link.target && reachesRenderer.has(link.target)),
+    )
+    .flatMap(([file, module]) => {
+      const reason = sceneMotionViolation(module.imports, module.calls);
+      return reason ? [`${file}: ${reason}`] : [];
+    });
+}
+
 /** Audits repository-relative source text; null entries represent non-code assets. */
 export function auditArchitecture(sources: Sources): string[] {
   const violations: string[] = [];
@@ -511,6 +581,8 @@ export function auditArchitecture(sources: Sources): string[] {
     if (reason) violations.push(`${file}: ${reason}`);
     if (file.startsWith("media/") && (codePattern.test(file) || typeof source === "string"))
       violations.push(`${file}: media contains resources only`);
+    if (typeof source === "string")
+      violations.push(...sourceRuleViolations(file, source).map((reason) => `${file}: ${reason}`));
     if (!codePattern.test(file) || typeof source !== "string") continue;
     try {
       modules.set(file, dependencies(source, file));
@@ -544,10 +616,14 @@ export function auditArchitecture(sources: Sources): string[] {
         violations.push(
           `${file}:${dependency.line}: application modules cannot import tools or tests`,
         );
-      const reason = boundaryViolation(file, target, dependency.specifier, dependency.runtime);
+      const reason =
+        boundaryViolation(file, target, dependency.specifier, dependency.runtime) ??
+        appImportViolation(file, target) ??
+        presentationAdapterViolation(file, target, dependency);
       if (reason) violations.push(`${file}:${dependency.line}: ${reason}: ${dependency.specifier}`);
     }
   }
+  violations.push(...sceneComponentViolations(modules));
   const complete = new Set<string>();
   const active = new Set<string>();
   const stack: string[] = [];
@@ -582,6 +658,11 @@ export function auditArchitecture(sources: Sources): string[] {
           nodeModules.has(dependency.specifier.replace(/^node:/, ""))
         )
           violations.push(`Client runtime reaches a server-only dependency: ${next.join(" -> ")}`);
+        const reach = clientReachViolation(
+          dependency.target,
+          byteLength(sources.get(dependency.target as string)),
+        );
+        if (reach) violations.push(`${reach}: ${next.join(" -> ")}`);
         if (modules.has(dependency.target as string)) check(dependency.target as string, next);
       }
     }

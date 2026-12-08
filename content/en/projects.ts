@@ -1,5 +1,5 @@
 import { technologyNames } from "../technologies";
-import type { EvidenceLink, Metric, Project } from "../types";
+import type { Project } from "../types";
 
 export const filomena: Project = {
   slug: "filomena",
@@ -302,10 +302,6 @@ export const filomenaCaseStudy = {
     ],
   } satisfies CaseStudySection,
 };
-
-export const filomenaEvidence: EvidenceLink[] = filomena.links;
-
-export const filomenaHighlights: Metric[] = filomena.metrics;
 
 /**
  * Client project. Facts come from the approved brief and the three public Pequeverso

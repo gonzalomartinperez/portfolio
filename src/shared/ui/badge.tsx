@@ -39,4 +39,5 @@ function Badge({
   );
 }
 
+/** @public Part of the design-system kit; not every variant helper is consumed yet. */
 export { Badge, badgeVariants };

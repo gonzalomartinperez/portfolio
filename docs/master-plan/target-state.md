@@ -27,7 +27,7 @@ src/
     assistant/, analytics/, architecture-diagrams/, technology-catalogue/, tool-carousel/, project-gallery/
   shared/            ui, editorial, identity (mark, monogram), motion, scene, technology, navigation, contact, styles
 content/             typed EN/ES copy, CV snapshot, facts, technologies/*.ts (split)
-config/              locales, routes, site, solar-textures, env.ts
+config/              locales, routes, site, solar-textures, env.server.ts, env.public.ts
 contracts/assistant-api/   imported snapshot (revision + SHA-256)
 media/               source masters (identity, company originals)
 tools/               TypeScript scripts, guard, scorecard; tools/api-contract (isolated)
@@ -48,7 +48,7 @@ The guard stays `tools/architecture.ts` (converted from `.mjs`) plus its policy 
 | G3 | `src/app` imports only `views`, `shell`, `config`, `content`, `shared` and registered feature entries | route importing a feature adapter |
 | G4 | Production modules never import `tools/` or `tests/` | `src/` importing `tools/` |
 | G5 | Client modules (`"use client"` and their imports) never import `content/technologies/*`, `content/cv-public.json` or any module over 20 KB; they receive serialisable props | client component importing the technologies catalogue |
-| G6 | `process.env` is read only in `config/env.ts` (and `next.config.mjs`) | `src/` reading `process.env.X` |
+| G6 | `process.env` is read only in `config/env.server.ts` (`server-only`) and `config/env.public.ts` (`NEXT_PUBLIC_*` only), and no client module reaches `env.server.ts` ([ADR 0012](../decisions/0012-split-environment-modules.md)) | `src/` reading `process.env.X` |
 | G7 | No provider key, analytics write key or secret-shaped string in client output (forbidden-string scan of `.next/static`) | fixture build containing a fake key |
 | G8 | No colour, spacing, z-index, duration, easing or breakpoint literals in CSS, CSS Modules or TSX class strings outside `src/design` and a listed allowlist (`tools/css-policy.ts`) | `color: #fff` in a module |
 | G9 | `WebGLRenderer`, `getContext("webgl*")` and `OffscreenCanvas` allowed only in registered scene adapters under `shared/scene` and `features/*/adapters/gpu`; every renderer is created through `SceneHost` | `new WebGLRenderer` in a view |
@@ -56,7 +56,9 @@ The guard stays `tools/architecture.ts` (converted from `.mjs`) plus its policy 
 | G11 | No `gsap` import (after PF-D2), no `transition: all`, no animation of layout properties (`width`, `height`, `top`, `left`, `margin`) in CSS | `transition: all` |
 | G12 | A component that mounts a continuous render loop reads `usePageMotionPaused` and `prefers-reduced-motion` (registered scene components only) | scene component without the hook |
 
-Additional static gates: Biome `noImportCycles`, `noRestrictedImports`, `noPrivateImports`, `noUndeclaredDependencies`, `knip` (unused files, exports, dependencies), cognitive complexity <= 15 ratcheting to 10 (`noExcessiveCognitiveComplexity`; Biome has no cyclomatic rule, so the deviation from "complexity <= 10" is the cognitive metric at the same ratchet). The violation baseline is empty at M4; until then the guard runs in report mode with the count in `ratchets/static.json`.
+Additional static gates: Biome `noImportCycles`, `noRestrictedImports`, `noPrivateImports`, `noUndeclaredDependencies`, `knip` (unused files, exports, dependencies), cognitive complexity <= 15 ratcheting to 10 (`noExcessiveCognitiveComplexity`; Biome has no cyclomatic rule, so the deviation from "complexity <= 10" is the cognitive metric at the same ratchet). Transitional guard exceptions, owner PF-M4-3, expiring when that task merges and no later than 2026-12-31 (each shrinks or disappears, never grows): G5 size ratchet `clientSizeExceptions` in `tools/architecture-policy.ts` (`scene-runtime.ts` 24092 bytes, `solar-system-engine.ts` 25642 bytes) and G9 `rendererAdapters` (`field-engine.ts`, `solar-system-engine.ts`, until they create the renderer through `SceneHost`). G12 derives scene components from the import graph, so it needs no list.
+
+The violation baseline is empty at M4; until then the guard runs in report mode with the count in `ratchets/static.json`.
 
 ## 4. Server and client boundaries
 

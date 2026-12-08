@@ -1,0 +1,1 @@
+import { mountScene } from "../adapters/scene-runtime"; export const Stage = () => mountScene;

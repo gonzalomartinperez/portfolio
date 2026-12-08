@@ -10,5 +10,3 @@ const registry = { en, es };
 export function getContent(locale: Locale) {
   return registry[locale];
 }
-
-export type Content = ReturnType<typeof getContent>;

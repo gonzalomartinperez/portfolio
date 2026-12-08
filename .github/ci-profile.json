@@ -32,6 +32,7 @@
         "tsconfig*.json",
         "biome.json",
         "cspell.json",
+        "knip.json",
         "components.json",
         "next.config.mjs",
         "postcss.config.mjs",
