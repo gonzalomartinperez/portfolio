@@ -16,6 +16,7 @@ import {
   Position,
   ReactFlow,
 } from "@xyflow/react";
+import "@xyflow/react/dist/base.css";
 import {
   createContext,
   useCallback,
