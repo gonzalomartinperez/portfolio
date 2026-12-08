@@ -1,9 +1,10 @@
 {
-  "$comment": "Initial JavaScript ratchet (PF-M3-1, audit F1). `measuredKiB` is the gzip size of the scripts each prerendered route loads, recorded by `node tools/bundle-attribution.ts --write-ratchet` after `npm run build`; tests/integration/budget.test.ts fails when a route exceeds its measured value by more than `slackKiB`, so it can only go down. `targetsKiB` is the goal: mode warn reports routes above it, mode enforce fails them. warnSince is read by tools/scorecard.ts, which rejects a gate that stays in warn mode past enforceAfterDays. The /assistant ceilings were first recorded from a build with the assistant disabled (130.9 KiB); the CI build enables it, where the route measures 190.6 KiB, so both /assistant ceilings use the CI configuration and no other route changed.",
+  "$comment": "Initial JavaScript ratchet (PF-M3-1, audit F1). `measuredKiB` is the gzip size of the scripts each prerendered route loads, recorded by `node tools/bundle-attribution.ts --write-ratchet` after `npm run build`; tests/integration/budget.test.ts fails when a route exceeds its measured value by more than `slackKiB`, so it can only go down. `targetsKiB` is the goal: with targetsMode advisory (D-1207-5, ADR 0017 amendment 2026-12-08) routes above it are reported and never fail, while mode enforce fails every route above its ceiling. tools/scorecard.ts requires reason and adr next to targetsMode. The /assistant ceilings were first recorded from a build with the assistant disabled (130.9 KiB); the CI build enables it, where the route measures 190.6 KiB, so both /assistant ceilings use the CI configuration and no other route changed.",
   "version": 1,
-  "mode": "warn",
-  "warnSince": "2026-12-05",
-  "enforceAfterDays": 14,
+  "mode": "enforce",
+  "targetsMode": "advisory",
+  "reason": "Ceilings (measuredKiB plus slackKiB) are enforced by tests/integration/budget.test.ts and only tighten. The 90 and 110 KiB targets are goals the routes do not meet yet (measured 158 to 170 KiB), so they are reported and never fail a route (owner decision D-1207-5).",
+  "adr": "ADR 0017",
   "targetsKiB": {
     "reading": 90,
     "home": 110

@@ -3,7 +3,9 @@
   "version": 1,
   "mode": "warn",
   "warnSince": "2026-12-05",
-  "enforceAfterDays": 14,
+  "enforceAfterDays": 57,
+  "reason": "No measurement exists: the panel chunk and INP/LoAF are first measurable when PF-M5-W ships the real panel, so tools/widget-gates.ts reports \"not measured\" and no workflow runs it. Lifted by PF-M5-W recording the real budgets.",
+  "adr": "ADR 0017",
   "budgets": {
     "panelJsGzMaxBytes": 61440,
     "panelCssGzMaxBytes": 8192,

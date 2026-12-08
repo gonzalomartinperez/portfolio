@@ -114,6 +114,8 @@ export function summarizeRoute(
 
 export interface BundleRatchet {
   mode: "warn" | "enforce";
+  /** `advisory`: targets are reported but never fail, even in enforce mode (ADR 0017 amendment). */
+  targetsMode?: "advisory";
   targetsKiB: { reading: number; home: number };
   homeRoutes: string[];
   slackKiB: number;
@@ -123,7 +125,7 @@ export interface BundleRatchet {
 /**
  * Compare measured routes with the ratchet. `failures` are regressions (a route above its recorded
  * ceiling plus slack, or a route without a recorded ceiling); `aboveTarget` lists routes still over
- * their goal, which fail only in enforce mode.
+ * their goal, which fail only in enforce mode unless `targetsMode` is advisory. Ceilings fail in every mode.
  */
 export function checkRatchet(reports: RouteReport[], ratchet: BundleRatchet) {
   const failures: string[] = [];
@@ -140,7 +142,8 @@ export function checkRatchet(reports: RouteReport[], ratchet: BundleRatchet) {
       : ratchet.targetsKiB.reading;
     if (size > target) aboveTarget.push(`${report.route} ${size} KiB > target ${target} KiB`);
   }
-  if (ratchet.mode === "enforce") failures.push(...aboveTarget);
+  if (ratchet.mode === "enforce" && ratchet.targetsMode !== "advisory")
+    failures.push(...aboveTarget);
   return { failures, aboveTarget };
 }
 
